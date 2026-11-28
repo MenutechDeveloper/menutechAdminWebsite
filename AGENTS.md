@@ -177,14 +177,15 @@ demand. The signature is HMAC-SHA256 over `mailgun-email:view:<type>:<id>` using
 `MAILGUN_VIEW_SECRET` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), so the order id alone cannot be
 read; `mailgun-email` must stay deployed with `--no-verify-jwt` for that link to work from an inbox.
 
-Layout: white card on a grey page. Restaurant brand header (logo + name), a darker strip of the
-same brand, then a soft brand-tinted band with the ticket number, date and a `• status` indicator.
-The body keeps 22px between fields and 26px between sections, with dashed ticket separators, a
-brand-tinted item header and a dark navy total bar; the footer is the original dark navy
-(`#1e293b`) with the restaurant details, `@Menutech` and the `EN | ES` switch. Brand colour is
-spread as tints (`tint(colour, 0.07-0.1)`) plus accents, never as a second saturated slab, and the
-status is never a pill or a button. Card is fluid (`width:100%`, `max-width:620px`) with a
-`max-width:620px` media query that stacks the field grid and the footer columns.
+Layout: 620px card on a grey page. Header is the brand colour with the logo above the centred
+restaurant name (as in the original template), then a white row with the ticket number, date and
+a `• status` indicator, then full-width bands: a light grey band with the type/payment/schedule
+facts in three columns split by hairlines, a white two-column block (customer | address and notes)
+split by a hairline, the items table, and a grey totals band closed by a 2px rule. Footer is the
+original dark `#1e293b` band with centred `#94a3b8` text (restaurant name, address, phone,
+`@Menutech`, `EN | ES`) and must not be restyled. Sections are separated by band changes and
+hairlines rather than boxes; the card is fluid (`width:100%`, `max-width:620px`) and a
+`max-width:620px` media query stacks the columns with hairlines between them.
 
 Branding: the logo comes from the restaurant account (`menutech_restaurants.logo_url`, else
 `menutech_web_templates.config.logoImg`, `menutech_footers.config.logo`,
