@@ -177,6 +177,11 @@ demand. The signature is HMAC-SHA256 over `mailgun-email:view:<type>:<id>` using
 `MAILGUN_VIEW_SECRET` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), so the order id alone cannot be
 read; `mailgun-email` must stay deployed with `--no-verify-jwt` for that link to work from an inbox.
 
+Layout: the light card from the original template — brand-coloured header with the restaurant
+logo and name, white body with an info card, item table and totals, dark footer. Keep it
+left-aligned inside the card and free of section headings; the card is fluid (`width:100%`,
+`max-width:600px`) with a `max-width:620px` media query so it works on phones.
+
 Branding: the logo comes from the restaurant account (`menutech_restaurants.logo_url`, else
 `menutech_web_templates.config.logoImg`, `menutech_footers.config.logo`,
 `menutech_tickets.config.logo_url`) and Cloudinary URLs are rewritten to `w_320,h_120,c_limit` for
