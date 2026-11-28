@@ -473,24 +473,34 @@ serve(async (req: Request) => {
   }
 });
 
-/**
- * Receipt-style HTML email templates (English / Spanish, no marketing copy).
- * Every string that comes from the database is already HTML-escaped by
- * sanitizeDeep(); restaurant branding is escaped here.
- */
+/* ---------------------------------------------------------------------------
+ * Receipt-style ticket templates (English / Spanish).
+ *
+ * Rules: labels and order data only. No emoji, no greeting, no headline, no
+ * marketing sentence. Layout is table-based (no flex/grid) and the spacing
+ * lives on <td> cells so Outlook and Gmail render it the same way.
+ *
+ * Values coming from the database are already HTML-escaped by sanitizeDeep();
+ * restaurant branding is escaped here.
+ * ------------------------------------------------------------------------- */
 
 type Lang = "en" | "es";
 type ViewLinks = { en: string; es: string };
 
 const EMAIL_FONT =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const PAGE_BG = "#eef0f3";
+const CARD_BG = "#ffffff";
+const INK = "#111827";
+const MUTED = "#6b7280";
+const LINE = "#e8ebef";
+const SOFT_BG = "#fafbfc";
 
 const TEXT: Record<Lang, Record<string, string>> = {
   en: {
     order: "Order",
     reservation: "Reservation",
     ready: "ready",
-    status: "Status",
     date: "Date",
     time: "Time",
     type: "Type",
@@ -501,13 +511,11 @@ const TEXT: Record<Lang, Record<string, string>> = {
     paid: "Paid",
     unpaid: "Unpaid",
     customer: "Customer",
-    guest: "Guest",
     phone: "Phone",
     email: "Email",
     address: "Address",
     reference: "Reference",
     notes: "Notes",
-    items: "Items",
     itemColumn: "Item",
     amount: "Amount",
     subtotal: "Subtotal",
@@ -518,7 +526,6 @@ const TEXT: Record<Lang, Record<string, string>> = {
     unit: "Unit",
     guests: "Guests",
     requests: "Requests",
-    preorder: "Pre-order",
     preorderTotal: "Pre-order total",
     status_pending: "Pending",
     status_accepted: "Accepted",
@@ -538,7 +545,6 @@ const TEXT: Record<Lang, Record<string, string>> = {
     order: "Pedido",
     reservation: "Reserva",
     ready: "listo",
-    status: "Estado",
     date: "Fecha",
     time: "Hora",
     type: "Tipo",
@@ -549,13 +555,11 @@ const TEXT: Record<Lang, Record<string, string>> = {
     paid: "Pagado",
     unpaid: "Pendiente de pago",
     customer: "Cliente",
-    guest: "Cliente",
     phone: "Teléfono",
     email: "Correo",
     address: "Dirección",
     reference: "Referencia",
     notes: "Notas",
-    items: "Artículos",
     itemColumn: "Artículo",
     amount: "Importe",
     subtotal: "Subtotal",
@@ -566,7 +570,6 @@ const TEXT: Record<Lang, Record<string, string>> = {
     unit: "Unitario",
     guests: "Personas",
     requests: "Solicitudes",
-    preorder: "Pre-pedido",
     preorderTotal: "Total pre-pedido",
     status_pending: "Pendiente",
     status_accepted: "Aceptado",
@@ -652,16 +655,72 @@ function shortId(item: any): string {
   return String(item?.id || "").trim().slice(0, 8).toUpperCase();
 }
 
-function detailRow(label: string, value: string): string {
-  if (!value) return "";
-  return `<tr>
-    <td style="padding:5px 0;font-family:${EMAIL_FONT};font-size:12px;line-height:1.5;color:#6b7280;width:38%;vertical-align:top;">${label}</td>
-    <td style="padding:5px 0;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:#111827;vertical-align:top;">${value}</td>
-  </tr>`;
+/** Colour helpers: the band and the total bar must stay readable for any brand. */
+function rgb(hex: string): { r: number; g: number; b: number } {
+  const clean = String(hex || "").replace("#", "");
+  const full = clean.length === 3 || clean.length === 4
+    ? clean.slice(0, 3).split("").map((char) => char + char).join("")
+    : clean.slice(0, 6).padEnd(6, "0");
+  return {
+    r: parseInt(full.slice(0, 2), 16) || 0,
+    g: parseInt(full.slice(2, 4), 16) || 0,
+    b: parseInt(full.slice(4, 6), 16) || 0,
+  };
 }
 
-function sectionTitle(label: string): string {
-  return `<div style="margin:0 0 8px 0;font-family:${EMAIL_FONT};font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${label}</div>`;
+function relativeLuminance(hex: string): number {
+  const { r, g, b } = rgb(hex);
+  const channel = (value: number) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function darken(hex: string, factor: number): string {
+  const { r, g, b } = rgb(hex);
+  const toHex = (value: number) =>
+    Math.round(Math.min(255, Math.max(0, value * factor))).toString(16).padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function textOn(hex: string): string {
+  return relativeLuminance(hex) > 0.42 ? "#111827" : "#ffffff";
+}
+
+type Cell = { label: string; value: string };
+type RowSpec =
+  | { kind: "pair"; left: Cell | null; right: Cell | null }
+  | { kind: "wide"; cell: Cell };
+
+function labelHtml(label: string): string {
+  return `<div style="font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${MUTED};">${label}</div>`;
+}
+
+function valueHtml(value: string): string {
+  return `<div style="font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:${INK};padding-top:3px;word-break:break-word;">${value}</div>`;
+}
+
+function gridCell(cell: Cell | null, side: "left" | "right", bordered: boolean): string {
+  const padding = side === "left" ? "11px 14px 11px 0" : "11px 0 11px 14px";
+  const border = bordered ? `border-bottom:1px solid ${LINE};` : "";
+  const content = cell ? `${labelHtml(cell.label)}${valueHtml(cell.value)}` : "&nbsp;";
+  const align = side === "right" ? " mt-right" : "";
+  return `<td class="mt-cell${align}" width="50%" style="width:50%;padding:${padding};vertical-align:top;${border}">${content}</td>`;
+}
+
+function detailsTable(rows: RowSpec[]): string {
+  const html = rows.map((row, index) => {
+    const bordered = index < rows.length - 1;
+    if (row.kind === "wide") {
+      const border = bordered ? `border-bottom:1px solid ${LINE};` : "";
+      return `<tr><td class="mt-cell" colspan="2" style="padding:11px 0;vertical-align:top;${border}">
+        ${labelHtml(row.cell.label)}${valueHtml(row.cell.value)}
+      </td></tr>`;
+    }
+    return `<tr>${gridCell(row.left, "left", bordered)}${gridCell(row.right, "right", bordered)}</tr>`;
+  }).join("");
+  return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">${html}</table>`;
 }
 
 function itemMeta(it: any, qty: number, lang: Lang): string {
@@ -675,37 +734,50 @@ function itemMeta(it: any, qty: number, lang: Lang): string {
   ].filter(Boolean).join(" &middot; ");
 }
 
-function itemRow(it: any, lang: Lang): string {
+function itemRow(it: any, lang: Lang, index: number): string {
   const qty = Number(it?.quantity) > 0 ? Number(it.quantity) : 1;
   const line = toNumber(it?.price) * qty;
   const meta = itemMeta(it, qty, lang);
   const name = it?.name || t(lang, "itemColumn");
-  return `<tr>
-    <td style="padding:9px 0;border-bottom:1px solid #eef0f3;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:#111827;vertical-align:top;">
-      ${qty} &times; ${name}
-      ${meta ? `<div style="font-size:11px;color:#6b7280;padding-top:2px;">${meta}</div>` : ""}
+  const zebra = index % 2 === 1 ? ` bgcolor="${SOFT_BG}"` : "";
+  return `<tr${zebra}>
+    <td style="padding:11px 12px 11px 0;border-bottom:1px solid ${LINE};font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:${INK};vertical-align:top;">
+      <strong style="font-weight:600;">${qty}&nbsp;&times;&nbsp;${name}</strong>
+      ${meta ? `<div style="font-size:11px;line-height:1.5;color:${MUTED};padding-top:3px;">${meta}</div>` : ""}
     </td>
-    <td align="right" style="padding:9px 0 9px 12px;border-bottom:1px solid #eef0f3;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:#111827;white-space:nowrap;vertical-align:top;">${money(line)}</td>
+    <td align="right" style="padding:11px 0 11px 12px;border-bottom:1px solid ${LINE};font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:${INK};white-space:nowrap;vertical-align:top;">${money(line)}</td>
   </tr>`;
 }
 
-function itemsTable(rows: string, lang: Lang): string {
+function itemsTable(rows: string[], lang: Lang): string {
   return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
     <tr>
-      <td style="padding:0 0 6px 0;border-bottom:1px solid #d1d5db;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${t(lang, "itemColumn")}</td>
-      <td align="right" style="padding:0 0 6px 12px;border-bottom:1px solid #d1d5db;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${t(lang, "amount")}</td>
+      <td style="padding:0 12px 8px 0;border-bottom:1px solid #d3d8de;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${MUTED};">${t(lang, "itemColumn")}</td>
+      <td align="right" style="padding:0 0 8px 12px;border-bottom:1px solid #d3d8de;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${MUTED};">${t(lang, "amount")}</td>
     </tr>
     ${rows}
   </table>`;
 }
 
-function totalRow(label: string, value: string, emphasis: boolean, brandColor: string): string {
-  const weight = emphasis ? 700 : 400;
-  const size = emphasis ? 15 : 13;
-  const padding = emphasis ? "12px 0 0 0" : "6px 0 0 0";
+function totalBar(label: string, value: string, bandColor: string, bandText: string): string {
+  return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:separate;">
+    <tr>
+      <td bgcolor="${bandColor}" style="background-color:${bandColor};background-image:linear-gradient(135deg, ${bandColor}, ${darken(bandColor, 0.82)});padding:14px 16px;border-radius:8px;">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+          <tr>
+            <td style="font-family:${EMAIL_FONT};font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${bandText};">${label}</td>
+            <td align="right" style="font-family:${EMAIL_FONT};font-size:20px;font-weight:700;color:${bandText};white-space:nowrap;">${value}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>`;
+}
+
+function extraTotalRow(label: string, value: string, top: number): string {
   return `<tr>
-    <td style="padding:${padding};font-family:${EMAIL_FONT};font-size:${size}px;font-weight:${weight};color:${emphasis ? "#111827" : "#6b7280"};">${label}</td>
-    <td align="right" style="padding:${padding};font-family:${EMAIL_FONT};font-size:${size}px;font-weight:${weight};color:${emphasis ? brandColor : "#111827"};white-space:nowrap;">${value}</td>
+    <td style="padding:${top}px 0 8px 0;font-family:${EMAIL_FONT};font-size:12px;color:${MUTED};">${label}</td>
+    <td align="right" style="padding:${top}px 0 8px 0;font-family:${EMAIL_FONT};font-size:12px;color:${INK};white-space:nowrap;">${value}</td>
   </tr>`;
 }
 
@@ -715,18 +787,20 @@ function languageSwitch(lang: Lang, links: ViewLinks | null): string {
   const parts = codes.map((code) => {
     const label = code.toUpperCase();
     return code === lang
-      ? `<span style="font-family:${EMAIL_FONT};font-size:11px;font-weight:700;color:#111827;">${label}</span>`
-      : `<a href="${escapeHtml(links[code])}" style="font-family:${EMAIL_FONT};font-size:11px;color:#6b7280;text-decoration:none;">${label}</a>`;
+      ? `<span style="font-family:${EMAIL_FONT};font-size:11px;font-weight:700;color:${INK};">${label}</span>`
+      : `<a href="${escapeHtml(links[code])}" style="font-family:${EMAIL_FONT};font-size:11px;color:${MUTED};text-decoration:none;">${label}</a>`;
   });
-  return `${parts[0]}<span style="font-family:${EMAIL_FONT};font-size:11px;color:#d1d5db;padding:0 6px;">|</span>${parts[1]}`;
+  return `${parts[0]}<span style="font-family:${EMAIL_FONT};font-size:11px;color:#c7ccd3;padding:0 5px;">|</span>${parts[1]}`;
 }
 
 function htmlShell(opts: {
   lang: Lang;
   title: string;
-  heading: string;
   brand: Branding;
   links: ViewLinks | null;
+  status: string;
+  reference: string;
+  meta: string;
   body: string;
 }): string {
   const name = escapeHtml(opts.brand.name);
@@ -737,6 +811,9 @@ function htmlShell(opts: {
     .join(" &middot; ");
   const logo = safeUrl(opts.brand.logo, "");
   const brandColor = safeColor(opts.brand.color);
+  const bandColor = darken(brandColor, 0.84);
+  const bandText = textOn(bandColor);
+  const pillText = relativeLuminance(brandColor) > 0.55 ? INK : brandColor;
 
   return `<!DOCTYPE html>
 <html lang="${opts.lang}">
@@ -744,44 +821,60 @@ function htmlShell(opts: {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
+  <meta name="x-apple-disable-message-reformatting">
   <title>${opts.title}</title>
+  <style>
+    body, table, td, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+    table { border-collapse:collapse; }
+    img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+    @media only screen and (max-width:620px) {
+      .mt-shell { width:100% !important; }
+      .mt-pad { padding-left:18px !important; padding-right:18px !important; }
+      .mt-cell { display:block !important; width:100% !important; padding-left:0 !important; padding-right:0 !important; }
+      .mt-cell.mt-right { padding-top:10px !important; }
+      .mt-meta { display:block !important; width:100% !important; text-align:left !important; }
+      .mt-meta-right { display:block !important; width:100% !important; text-align:left !important; padding:8px 0 0 0 !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:0;background-color:#f2f3f5;">
-  <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f2f3f5;padding:24px 12px;">
+<body style="margin:0;padding:0;background-color:${PAGE_BG};">
+  <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;background-color:${PAGE_BG};">
     <tr>
-      <td align="center">
-        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;max-width:620px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:6px;">
-
-          <tr><td style="height:3px;background-color:${brandColor};font-size:0;line-height:0;">&nbsp;</td></tr>
+      <td align="center" style="padding:28px 12px;">
+        <table class="mt-shell" width="600" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;max-width:600px;background-color:${CARD_BG};border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,0.06);">
 
           <tr>
-            <td style="padding:24px 28px 18px 28px;">
+            <td bgcolor="${bandColor}" style="background-color:${bandColor};background-image:linear-gradient(135deg, ${bandColor}, ${darken(bandColor, 0.82)});padding:30px 24px 24px 24px;text-align:center;">
+              ${logo ? `<table border="0" cellpadding="0" cellspacing="0" align="center" role="presentation"><tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:9px 14px;border-radius:10px;"><img src="${logo}" alt="${name}" style="display:block;max-height:44px;max-width:170px;border:0;"></td></tr></table>` : ""}
+              <div style="height:${logo ? 14 : 0}px;line-height:${logo ? 14 : 0}px;font-size:0;">&nbsp;</div>
+              <div style="font-family:${EMAIL_FONT};font-size:17px;font-weight:700;letter-spacing:0.02em;color:${bandText};">${name}</div>
+              ${opts.status ? `<table border="0" cellpadding="0" cellspacing="0" align="center" role="presentation" style="margin-top:12px;"><tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:6px 14px;border-radius:999px;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${pillText};white-space:nowrap;">${opts.status}</td></tr></table>` : ""}
+            </td>
+          </tr>
+
+          <tr>
+            <td class="mt-pad" style="padding:22px 28px 0 28px;">
               <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
                 <tr>
-                  <td align="left" style="vertical-align:middle;">
-                    ${logo ? `<img src="${logo}" alt="${name}" style="display:block;max-height:48px;max-width:190px;border:0;margin:0 0 8px 0;">` : ""}
-                    <div style="font-family:${EMAIL_FONT};font-size:16px;font-weight:700;color:#111827;line-height:1.4;">${name}</div>
+                  <td class="mt-meta" style="font-family:${EMAIL_FONT};font-size:20px;font-weight:700;letter-spacing:0.02em;color:${INK};vertical-align:bottom;">${opts.reference || "&nbsp;"}</td>
+                  <td class="mt-meta-right" align="right" style="vertical-align:bottom;white-space:nowrap;">
+                    <div style="font-family:${EMAIL_FONT};font-size:11px;line-height:1.5;color:${MUTED};">${opts.meta || "&nbsp;"}</div>
+                    <div style="padding-top:6px;">${languageSwitch(opts.lang, opts.links)}</div>
                   </td>
-                  <td align="right" style="vertical-align:top;white-space:nowrap;">${languageSwitch(opts.lang, opts.links)}</td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          <tr><td style="padding:0 28px;"><div style="border-top:1px solid #e5e7eb;font-size:0;line-height:0;">&nbsp;</div></td></tr>
+          <tr><td class="mt-pad" style="padding:18px 28px 0 28px;"><div style="border-top:1px solid ${LINE};font-size:0;line-height:0;">&nbsp;</div></td></tr>
+
+          <tr><td class="mt-pad" style="padding:6px 28px 28px 28px;">${opts.body}</td></tr>
 
           <tr>
-            <td style="padding:20px 28px 0 28px;">
-              <div style="font-family:${EMAIL_FONT};font-size:19px;font-weight:700;color:#111827;line-height:1.3;">${opts.heading}</div>
-            </td>
-          </tr>
-
-          <tr><td style="padding:16px 28px 28px 28px;">${opts.body}</td></tr>
-
-          <tr>
-            <td style="padding:16px 28px;background-color:#fafafa;border-top:1px solid #e5e7eb;">
-              <div style="font-family:${EMAIL_FONT};font-size:12px;color:#6b7280;line-height:1.6;">${name}${contact ? `<br>${contact}` : ""}</div>
-              <div style="font-family:${EMAIL_FONT};font-size:11px;color:#9ca3af;padding-top:10px;">@Menutech</div>
+            <td bgcolor="#f6f7f9" class="mt-pad" style="background-color:#f6f7f9;border-top:1px solid ${LINE};padding:20px 28px;text-align:center;">
+              <div style="font-family:${EMAIL_FONT};font-size:13px;font-weight:700;color:${INK};">${name}</div>
+              ${contact ? `<div style="font-family:${EMAIL_FONT};font-size:12px;line-height:1.6;color:${MUTED};padding-top:5px;">${contact}</div>` : ""}
+              <div style="font-family:${EMAIL_FONT};font-size:11px;letter-spacing:0.04em;color:#9ca3af;padding-top:14px;">@Menutech</div>
             </td>
           </tr>
 
@@ -798,8 +891,61 @@ function renderOrderEmailTemplate(
 ): string {
   const { item, brand, lang, links } = data;
   const brandColor = safeColor(brand.color);
+  const bandColor = darken(brandColor, 0.84);
+  const bandText = textOn(bandColor);
   const id = shortId(item);
-  const heading = id ? `${t(lang, "order")} #${id}` : t(lang, "order");
+
+  const rows: RowSpec[] = [];
+  const customerName = item.customer_name || item.customerName || "";
+  const customerPhone = item.customer_phone || item.customerPhone || "";
+  const customerEmail = item.customer_email || item.customerEmail || "";
+  const customerNotes = item.customer_notes || item.customerNotes || "";
+
+  if (customerName || customerPhone) {
+    rows.push({
+      kind: "pair",
+      left: customerName ? { label: t(lang, "customer"), value: customerName } : null,
+      right: customerPhone ? { label: t(lang, "phone"), value: customerPhone } : null,
+    });
+  }
+  if (customerEmail) rows.push({ kind: "wide", cell: { label: t(lang, "email"), value: customerEmail } });
+
+  const orderType = String(item.order_type || item.orderType || "").toLowerCase();
+  const zone = item.delivery_zone_name || item.deliveryZoneName || "";
+  const typeValue = orderType === "delivery"
+    ? `${t(lang, "delivery")}${zone ? ` (${zone})` : ""}`
+    : t(lang, "pickup");
+
+  const isOnline = String(item.payment_method || "").toLowerCase() === "online";
+  const paymentStatus = String(item.payment_status || "").toLowerCase();
+  const paymentValue = [
+    paymentLabel(item.payment_method, lang),
+    paymentStatus === "paid"
+      ? t(lang, "paid")
+      : isOnline && paymentStatus === "unpaid"
+      ? t(lang, "unpaid")
+      : "",
+  ].filter(Boolean).join(" · ");
+
+  rows.push({
+    kind: "pair",
+    left: { label: t(lang, "type"), value: typeValue },
+    right: { label: t(lang, "payment"), value: paymentValue },
+  });
+
+  const schedule = String(item.delivery_time_mode || "").toLowerCase() === "later"
+    ? [
+      item.delivery_date ? formatDate(item.delivery_date, lang, false) : "",
+      item.delivery_time || "",
+    ].filter(Boolean).join(" · ")
+    : "";
+  if (schedule) rows.push({ kind: "wide", cell: { label: t(lang, "scheduled"), value: schedule } });
+
+  if (orderType === "delivery") {
+    if (item.address) rows.push({ kind: "wide", cell: { label: t(lang, "address"), value: item.address } });
+    if (item.reference) rows.push({ kind: "wide", cell: { label: t(lang, "reference"), value: item.reference } });
+  }
+  if (customerNotes) rows.push({ kind: "wide", cell: { label: t(lang, "notes"), value: customerNotes } });
 
   const items = Array.isArray(item.items) ? item.items.filter(Boolean) : [];
   const deliveryFee = toNumber(item.delivery_fee ?? item.deliveryFee);
@@ -808,61 +954,28 @@ function renderOrderEmailTemplate(
     ? toNumber(item.subtotal)
     : Math.max(total - deliveryFee, 0);
 
-  const orderType = String(item.order_type || item.orderType || "").toLowerCase();
-  const zone = item.delivery_zone_name || item.deliveryZoneName || "";
-  const typeValue = orderType === "delivery"
-    ? `${t(lang, "delivery")}${zone ? ` (${zone})` : ""}`
-    : t(lang, "pickup");
-  const schedule = String(item.delivery_time_mode || "").toLowerCase() === "later"
-    ? [
-      item.delivery_date ? formatDate(item.delivery_date, lang, false) : "",
-      item.delivery_time || "",
-    ].filter(Boolean).join(" · ")
-    : "";
-
-  const isOnline = String(item.payment_method || "").toLowerCase() === "online";
-  const paymentStatus = String(item.payment_status || "").toLowerCase();
-  const paymentValue = [
-    paymentLabel(item.payment_method, lang),
-    paymentStatus === "paid" ? t(lang, "paid") : isOnline && paymentStatus === "unpaid" ? t(lang, "unpaid") : "",
-  ].filter(Boolean).join(" · ");
-
-  const details = `
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
-      ${detailRow(t(lang, "status"), `<strong style="color:${brandColor};">${statusLabel(item.status, lang)}</strong>`)}
-      ${detailRow(t(lang, "date"), formatDate(item.created_at, lang))}
-      ${detailRow(t(lang, "type"), typeValue)}
-      ${detailRow(t(lang, "scheduled"), schedule)}
-      ${detailRow(t(lang, "payment"), paymentValue)}
-      ${detailRow(t(lang, "customer"), item.customer_name || item.customerName || "")}
-      ${detailRow(t(lang, "phone"), item.customer_phone || item.customerPhone || "")}
-      ${detailRow(t(lang, "email"), item.customer_email || item.customerEmail || "")}
-      ${orderType === "delivery" ? detailRow(t(lang, "address"), item.address || "") : ""}
-      ${orderType === "delivery" ? detailRow(t(lang, "reference"), item.reference || "") : ""}
-      ${detailRow(t(lang, "notes"), item.customer_notes || item.customerNotes || "")}
-    </table>`;
-
   const itemsBlock = items.length
-    ? `<div style="padding:24px 0 0 0;">
-        ${sectionTitle(t(lang, "items"))}
-        ${itemsTable(items.map((it: any) => itemRow(it, lang)).join(""), lang)}
-      </div>`
+    ? `<div style="padding:22px 0 0 0;">${itemsTable(items.map((it: any, index: number) => itemRow(it, lang, index)).join(""), lang)}</div>`
     : "";
 
-  const totals = `
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
-      ${deliveryFee > 0 ? totalRow(t(lang, "subtotal"), money(subtotal), false, brandColor) : ""}
-      ${deliveryFee > 0 ? totalRow(t(lang, "deliveryFee"), money(deliveryFee), false, brandColor) : ""}
-      ${totalRow(t(lang, "total"), money(total), true, brandColor)}
-    </table>`;
+  const extras = [
+    deliveryFee > 0 ? extraTotalRow(t(lang, "subtotal"), money(subtotal), 16) : "",
+    deliveryFee > 0 ? extraTotalRow(t(lang, "deliveryFee"), money(deliveryFee), 0) : "",
+  ].join("");
+  const totals = `<div style="padding:18px 0 0 0;">
+    ${extras ? `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">${extras}</table>` : ""}
+    <div style="padding:${extras ? 10 : 0}px 0 0 0;">${totalBar(t(lang, "total"), money(total), bandColor, bandText)}</div>
+  </div>`;
 
   return htmlShell({
     lang,
-    title: heading,
-    heading,
+    title: id ? `${t(lang, "order")} #${id}` : t(lang, "order"),
     brand,
     links,
-    body: `${details}${itemsBlock}<div style="padding:16px 0 0 0;">${totals}</div>`,
+    status: statusLabel(item.status, lang),
+    reference: id ? `#${id}` : "",
+    meta: formatDate(item.created_at, lang),
+    body: `${detailsTable(rows)}${itemsBlock}${totals}`,
   });
 }
 
@@ -871,8 +984,41 @@ function renderReservationEmailTemplate(
 ): string {
   const { item, brand, lang, links } = data;
   const brandColor = safeColor(brand.color);
+  const bandColor = darken(brandColor, 0.84);
+  const bandText = textOn(bandColor);
   const id = shortId(item);
-  const heading = id ? `${t(lang, "reservation")} #${id}` : t(lang, "reservation");
+
+  const rows: RowSpec[] = [];
+  const resDate = formatDate(item.reservation_date || item.reservationDate, lang, false);
+  const resTime = item.reservation_time || item.reservationTime || "";
+  const guests = String(item.party_size || item.partySize || item.guests_count || "");
+  const customerName = item.customer_name || item.customerName || "";
+  const customerPhone = item.customer_phone || item.customerPhone || "";
+  const customerEmail = item.customer_email || item.customerEmail || "";
+  const comments = item.comments || "";
+
+  if (resDate || resTime) {
+    rows.push({
+      kind: "pair",
+      left: resDate ? { label: t(lang, "date"), value: resDate } : null,
+      right: resTime ? { label: t(lang, "time"), value: resTime } : null,
+    });
+  }
+  if (guests || customerName) {
+    rows.push({
+      kind: "pair",
+      left: guests ? { label: t(lang, "guests"), value: guests } : null,
+      right: customerName ? { label: t(lang, "customer"), value: customerName } : null,
+    });
+  }
+  if (customerPhone || customerEmail) {
+    rows.push({
+      kind: "pair",
+      left: customerPhone ? { label: t(lang, "phone"), value: customerPhone } : null,
+      right: customerEmail ? { label: t(lang, "email"), value: customerEmail } : null,
+    });
+  }
+  if (comments) rows.push({ kind: "wide", cell: { label: t(lang, "requests"), value: comments } });
 
   const preorder = Array.isArray(item.preorder_items) ? item.preorder_items.filter(Boolean) : [];
   const preorderTotal = preorder.reduce(
@@ -880,37 +1026,22 @@ function renderReservationEmailTemplate(
     0,
   );
 
-  const details = `
-    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
-      ${detailRow(t(lang, "status"), `<strong style="color:${brandColor};">${statusLabel(item.status, lang)}</strong>`)}
-      ${detailRow(t(lang, "date"), formatDate(item.reservation_date || item.reservationDate, lang, false))}
-      ${detailRow(t(lang, "time"), item.reservation_time || item.reservationTime || "")}
-      ${detailRow(t(lang, "guests"), String(item.party_size || item.partySize || item.guests_count || ""))}
-      ${detailRow(t(lang, "guest"), item.customer_name || item.customerName || "")}
-      ${detailRow(t(lang, "phone"), item.customer_phone || item.customerPhone || "")}
-      ${detailRow(t(lang, "email"), item.customer_email || item.customerEmail || "")}
-      ${detailRow(t(lang, "requests"), item.comments || "")}
-    </table>`;
-
   const preorderBlock = preorder.length
-    ? `<div style="padding:24px 0 0 0;">
-        ${sectionTitle(t(lang, "preorder"))}
-        ${itemsTable(preorder.map((it: any) => itemRow(it, lang)).join(""), lang)}
-        ${preorderTotal > 0
-          ? `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
-              ${totalRow(t(lang, "preorderTotal"), money(preorderTotal), true, brandColor)}
-            </table>`
-          : ""}
-      </div>`
+    ? `<div style="padding:22px 0 0 0;">${itemsTable(preorder.map((it: any, index: number) => itemRow(it, lang, index)).join(""), lang)}</div>`
+    : "";
+  const totals = preorderTotal > 0
+    ? `<div style="padding:18px 0 0 0;">${totalBar(t(lang, "preorderTotal"), money(preorderTotal), bandColor, bandText)}</div>`
     : "";
 
   return htmlShell({
     lang,
-    title: heading,
-    heading,
+    title: id ? `${t(lang, "reservation")} #${id}` : t(lang, "reservation"),
     brand,
     links,
-    body: `${details}${preorderBlock}`,
+    status: statusLabel(item.status, lang),
+    reference: id ? `#${id}` : "",
+    meta: formatDate(item.created_at, lang),
+    body: `${detailsTable(rows)}${preorderBlock}${totals}`,
   });
 }
 
@@ -1003,7 +1134,7 @@ function viewErrorPage(message: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(message)}</title>
 </head>
-<body style="margin:0;padding:48px 16px;background-color:#f2f3f5;font-family:${EMAIL_FONT};text-align:center;color:#111827;">
+<body style="margin:0;padding:48px 16px;background-color:${PAGE_BG};font-family:${EMAIL_FONT};text-align:center;color:${INK};">
   <p style="margin:0;font-size:14px;">${escapeHtml(message)}</p>
 </body>
 </html>`;
