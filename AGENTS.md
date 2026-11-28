@@ -159,11 +159,29 @@ The function resolves branding server-side (service role) by merging `menutech_r
 (`restaurant_name`), `menutech_footers.config` (`logo`, `primaryColor`) and
 `menutech_tickets.config` (`logo_url`) — the same precedence used by `restaurantInfo.html`.
 It also re-reads the order/reservation row, so the client cannot fake the recipient or totals.
-The rendered email includes the order number, customer name/phone/email, pickup/delivery mode,
-scheduled date/time, address and reference, payment method, every item (size, toppings, notes),
-and the subtotal, delivery fee and total; reservations include date, time, party size, preorder
-items and the preorder total. Customer strings are escaped once by `sanitizeDeep()` before they
-reach the templates — do not escape them again inside the template or `&amp;` shows up literally.
+The rendered email is a receipt-style ticket: order/reservation number, date, status, fulfillment
+(pickup or delivery + zone, scheduled date/time), payment method and paid state, customer
+name/phone/email, address and reference (delivery only), notes, every item (qty, size, toppings,
+unit price), and subtotal/delivery fee/total; reservations include date, time, party size, guest
+data, requests, preorder items and the preorder total. Keep it plain: labels and values only — no
+emoji, no greeting, no marketing sentence, no "your order is ready!" banner. Customer strings are
+escaped once by `sanitizeDeep()` before they reach the templates — do not escape them again inside
+the template or `&amp;` shows up literally.
+
+Language: English by default. The template picks `payload.lang`/`payload.language` first, then
+`menutech_restaurants.language` (falling back to `menutech_menus.config.language` and
+`menutech_web_templates.config.language`), then `en`. Both languages are complete; the header shows
+an `EN | ES` switch whose link points back to this function
+(`GET ?view=1&type=order|reservation&id=<uuid>&sig=<hmac>&lang=es`), which renders the same HTML on
+demand. The signature is HMAC-SHA256 over `mailgun-email:view:<type>:<id>` using
+`MAILGUN_VIEW_SECRET` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), so the order id alone cannot be
+read; `mailgun-email` must stay deployed with `--no-verify-jwt` for that link to work from an inbox.
+
+Branding: the logo comes from the restaurant account (`menutech_restaurants.logo_url`, else
+`menutech_web_templates.config.logoImg`, `menutech_footers.config.logo`,
+`menutech_tickets.config.logo_url`) and Cloudinary URLs are rewritten to `w_320,h_120,c_limit` for
+email. A restaurant with no logo gets its name only — never the Menutech logo. The footer carries
+the restaurant name/address/phone and `@Menutech`.
 
 `email_notified_at` (see `docs/add_email_notified_at.sql`) makes sending idempotent: a second
 "ready" action skips the email. Pass `force: true` to resend. The column is optional — if the
