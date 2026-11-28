@@ -475,12 +475,11 @@ serve(async (req: Request) => {
 /* ---------------------------------------------------------------------------
  * Ticket templates (English / Spanish).
  *
- * Structure taken from the original template: brand header with the logo above
- * the restaurant name, white card, and the dark footer (#1e293b, #94a3b8,
- * centred) untouched. The body uses full-width bands with hairline dividers
- * instead of one white block, so each section reads as its own area.
+ * Full-bleed document, not a floating card: the brand bar and the footer span
+ * the whole viewport, and the body is a two-column invoice (data and items on
+ * the left, totals panel on the right) that stacks on phones.
  *
- * Content rules: labels and ticket data only. No headings, no prose, no emoji.
+ * Rules: labels and ticket data only. No heading, no prose, no emoji.
  * Values coming from the database are already escaped by sanitizeDeep();
  * restaurant branding is escaped here.
  * ------------------------------------------------------------------------- */
@@ -488,23 +487,20 @@ serve(async (req: Request) => {
 type Lang = "en" | "es";
 type ViewLinks = { en: string; es: string };
 
-const EMAIL_FONT =
-  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const INK = "#111827";
-const BODY_TEXT = "#2d3748";
-const MUTED = "#718096";
+const TXT = "#374151";
+const MUTED = "#6b7280";
 const LABEL = "#8b95a3";
-const HAIR = "#e2e8f0";
-const BAND = "#f7f9fb";
-const DARK = "#1e293b";
-const DARK_TEXT = "#94a3b8";
+const HAIR = "#e5e9f0";
+const PANEL = "#f6f8fb";
+const NAVY = "#1e293b";
+const NAVY_TXT = "#94a3b8";
 
 const TEXT: Record<Lang, Record<string, string>> = {
   en: {
     order: "Order",
     reservation: "Reservation",
-    ready: "ready",
-    status: "Status",
     date: "Date",
     time: "Time",
     type: "Type",
@@ -530,7 +526,6 @@ const TEXT: Record<Lang, Record<string, string>> = {
     unit: "Unit",
     guests: "Guests",
     requests: "Requests",
-    preorderTotal: "Pre-order total",
     status_pending: "Pending",
     status_accepted: "Accepted",
     status_confirmed: "Confirmed",
@@ -548,8 +543,6 @@ const TEXT: Record<Lang, Record<string, string>> = {
   es: {
     order: "Pedido",
     reservation: "Reserva",
-    ready: "listo",
-    status: "Estado",
     date: "Fecha",
     time: "Hora",
     type: "Tipo",
@@ -575,7 +568,6 @@ const TEXT: Record<Lang, Record<string, string>> = {
     unit: "Unitario",
     guests: "Personas",
     requests: "Solicitudes",
-    preorderTotal: "Total pre-pedido",
     status_pending: "Pendiente",
     status_accepted: "Aceptado",
     status_confirmed: "Confirmada",
@@ -672,7 +664,6 @@ function channels(hex: string): [number, number, number] {
   ];
 }
 
-/** WCAG relative luminance, used to keep text readable on the brand colour. */
 function relativeLuminance(hex: string): number {
   const factor = (value: number) => {
     const c = value / 255;
@@ -694,38 +685,39 @@ function shade(hex: string, factor: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-/** Accent for text on white: the brand when it is dark enough, ink otherwise. */
+/** Readable version of the brand colour for text on white. */
 function accentOn(hex: string): string {
-  return relativeLuminance(hex) > 0.62 ? shade(hex, 0.72) : hex;
+  return relativeLuminance(hex) > 0.62 ? shade(hex, 0.7) : hex;
 }
 
 type Field = { label: string; value: string };
 
-function fieldHtml(field: Field): string {
-  return `<div style="font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:${LABEL};">${field.label}</div>
-    <div style="font-family:${EMAIL_FONT};font-size:14px;line-height:1.6;color:${BODY_TEXT};padding-top:5px;word-break:break-word;">${field.value}</div>`;
+function labelHtml(label: string): string {
+  return `<div style="font-family:${FONT};font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:${LABEL};">${label}</div>`;
 }
 
-/** Three-across facts band: values share the width, hairline between columns. */
-function factsBand(fields: Field[], bg: string): string {
-  const cells = fields.map((field, index) => {
-    const divider = index === 0 ? "" : `border-left:1px solid ${HAIR};`;
-    return `<td class="mt-fact" width="33.33%" style="width:33.33%;padding:0 18px;${divider}vertical-align:top;">${fieldHtml(field)}</td>`;
-  }).join("");
-  return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="mt-facts" style="width:100%;border-collapse:collapse;">
-    <tr>${cells}</tr>
-  </table>`;
+function valueHtml(value: string, size = 14): string {
+  return `<div style="font-family:${FONT};font-size:${size}px;line-height:1.55;color:${TXT};padding-top:5px;word-break:break-word;">${value}</div>`;
 }
 
-/** Two text blocks side by side, split by a vertical hairline. */
-function columnsBlock(left: Field[], right: Field[]): string {
-  const render = (fields: Field[]) => fields.map((field) => `<div style="padding-bottom:16px;">${fieldHtml(field)}</div>`).join("");
-  return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="mt-cols" style="width:100%;border-collapse:collapse;">
-    <tr>
-      <td class="mt-col" width="50%" style="width:50%;padding:0 22px 0 0;vertical-align:top;">${render(left)}</td>
-      <td class="mt-col" width="50%" style="width:50%;padding:0 0 0 22px;border-left:1px solid ${HAIR};vertical-align:top;">${render(right)}</td>
-    </tr>
-  </table>`;
+function fieldHtml(field: Field, size = 14): string {
+  return `${labelHtml(field.label)}${valueHtml(field.value, size)}`;
+}
+
+/** Facts in a grid of up to 3 columns, hairline between columns, 24px between rows. */
+function factsGrid(fields: Field[], perRow = 3): string {
+  const rows: string[] = [];
+  for (let index = 0; index < fields.length; index += perRow) {
+    const chunk = fields.slice(index, index + perRow);
+    const width = (100 / chunk.length).toFixed(3);
+    const cells = chunk.map((field, position) => {
+      const divider = position === 0 ? "" : `border-left:1px solid ${HAIR};`;
+      const padLeft = position === 0 ? "0" : "20px";
+      return `<td class="mt-cell" width="${width}%" style="width:${width}%;padding:0 20px 24px ${padLeft};${divider}vertical-align:top;">${fieldHtml(field)}</td>`;
+    }).join("");
+    rows.push(`<tr>${cells}</tr>`);
+  }
+  return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="mt-grid" style="width:100%;border-collapse:collapse;">${rows.join("")}</table>`;
 }
 
 function itemMeta(it: any, qty: number, lang: Lang): string {
@@ -750,42 +742,37 @@ function itemRow(it: any, lang: Lang, last: boolean): string {
   const name = it?.name || t(lang, "itemColumn");
   const border = last ? "" : `border-bottom:1px solid ${HAIR};`;
   return `<tr>
-    <td class="mt-item" style="padding:15px 14px 15px 0;${border}font-family:${EMAIL_FONT};font-size:14px;line-height:1.55;color:${BODY_TEXT};vertical-align:top;word-break:break-word;">
+    <td class="mt-item" style="padding:15px 16px 15px 0;${border}font-family:${FONT};font-size:14px;line-height:1.55;color:${TXT};vertical-align:top;word-break:break-word;">
       <strong style="font-weight:600;color:${INK};">${qty} &times; ${name}</strong>
       ${meta ? `<div style="font-size:12px;line-height:1.65;color:${MUTED};padding-top:4px;">${meta}</div>` : ""}
     </td>
-    <td align="right" class="mt-amount" style="padding:15px 0 15px 14px;${border}font-family:${EMAIL_FONT};font-size:14px;line-height:1.55;font-weight:600;color:${INK};text-align:right;white-space:nowrap;vertical-align:top;">${money(line)}</td>
+    <td align="right" class="mt-amount" style="padding:15px 0 15px 16px;${border}font-family:${FONT};font-size:14px;line-height:1.55;font-weight:600;color:${INK};text-align:right;white-space:nowrap;vertical-align:top;">${money(line)}</td>
   </tr>`;
 }
 
-function itemsTable(rows: string[], lang: Lang): string {
+function itemsTable(items: any[], lang: Lang): string {
+  const rows = items.map((it, index) => itemRow(it, lang, index === items.length - 1)).join("");
   return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
     <tr>
-      <td style="padding:0 14px 10px 0;border-bottom:1px solid ${HAIR};font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:${LABEL};">${t(lang, "itemColumn")}</td>
-      <td align="right" style="padding:0 0 10px 14px;border-bottom:1px solid ${HAIR};font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:${LABEL};">${t(lang, "amount")}</td>
+      <td style="padding:0 16px 10px 0;border-bottom:1px solid ${HAIR};font-family:${FONT};font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:${LABEL};">${t(lang, "itemColumn")}</td>
+      <td align="right" style="padding:0 0 10px 16px;border-bottom:1px solid ${HAIR};font-family:${FONT};font-size:10px;font-weight:700;letter-spacing:0.11em;text-transform:uppercase;color:${LABEL};">${t(lang, "amount")}</td>
     </tr>
     ${rows}
   </table>`;
 }
 
-function totalsBand(rows: Array<{ label: string; value: string }>, total: string, accent: string, lang: Lang, bg: string): string {
-  const extra = rows.map((row) => `<tr>
-    <td style="padding:0 14px 8px 0;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:${MUTED};">${row.label}</td>
-    <td align="right" style="padding:0 0 8px 14px;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:${BODY_TEXT};white-space:nowrap;">${row.value}</td>
+function totalsPanel(rows: Array<{ label: string; value: string }>, total: string, accent: string, lang: Lang): string {
+  const lines = rows.map((row) => `<tr>
+    <td style="padding:0 0 12px 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED};">${row.label}</td>
+    <td align="right" style="padding:0 0 12px 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:${TXT};white-space:nowrap;">${row.value}</td>
   </tr>`).join("");
   return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
-    ${extra}
+    ${lines}
     <tr>
-      <td style="padding:13px 14px 0 0;border-top:2px solid ${INK};font-family:${EMAIL_FONT};font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${INK};vertical-align:middle;">${t(lang, "total")}</td>
-      <td align="right" style="padding:13px 0 0 14px;border-top:2px solid ${INK};font-family:${EMAIL_FONT};font-size:24px;font-weight:800;color:${accent};white-space:nowrap;vertical-align:middle;">${total}</td>
+      <td style="padding:16px 0 0 0;border-top:1px solid #d9dfe8;font-family:${FONT};font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${INK};vertical-align:bottom;">${t(lang, "total")}</td>
+      <td align="right" style="padding:12px 0 0 12px;border-top:1px solid #d9dfe8;font-family:${FONT};font-size:30px;font-weight:800;letter-spacing:-0.01em;color:${accent};white-space:nowrap;vertical-align:bottom;">${total}</td>
     </tr>
   </table>`;
-}
-
-function section(pad: string, inner: string, bg?: string): string {
-  const bgAttr = bg ? `bgcolor="${bg}"` : "";
-  const bgStyle = bg ? `background-color:${bg};` : "";
-  return `<tr><td ${bgAttr} class="mt-pad" style="${bgStyle}padding:${pad};">${inner}</td></tr>`;
 }
 
 function languageSwitch(lang: Lang, links: ViewLinks | null): string {
@@ -794,10 +781,10 @@ function languageSwitch(lang: Lang, links: ViewLinks | null): string {
   const parts = codes.map((code) => {
     const label = code.toUpperCase();
     return code === lang
-      ? `<span style="font-family:${EMAIL_FONT};font-size:11px;font-weight:700;color:#e2e8f0;letter-spacing:0.06em;">${label}</span>`
-      : `<a href="${escapeHtml(links[code])}" style="font-family:${EMAIL_FONT};font-size:11px;color:${DARK_TEXT};text-decoration:none;letter-spacing:0.06em;">${label}</a>`;
+      ? `<span style="font-family:${FONT};font-size:11px;font-weight:700;color:#e2e8f0;letter-spacing:0.06em;">${label}</span>`
+      : `<a href="${escapeHtml(links[code])}" style="font-family:${FONT};font-size:11px;color:${NAVY_TXT};text-decoration:none;letter-spacing:0.06em;">${label}</a>`;
   });
-  return `${parts[0]}<span style="font-family:${EMAIL_FONT};font-size:11px;color:#475569;padding:0 6px;">|</span>${parts[1]}`;
+  return `${parts[0]}<span style="font-family:${FONT};font-size:11px;color:#475569;padding:0 6px;">|</span>${parts[1]}`;
 }
 
 function htmlShell(opts: {
@@ -808,8 +795,8 @@ function htmlShell(opts: {
   heading: string;
   meta: string;
   status: string;
-  statusKey: string;
   body: string;
+  totals: string;
 }): string {
   const name = escapeHtml(opts.brand.name);
   const phone = escapeHtml(opts.brand.phone || "");
@@ -817,6 +804,7 @@ function htmlShell(opts: {
   const logo = safeUrl(opts.brand.logo, "");
   const brandColor = safeColor(opts.brand.color);
   const headerText = textOn(brandColor);
+  const dot = relativeLuminance(brandColor) > 0.78 ? shade(brandColor, 0.55) : shade(brandColor, 0.85);
 
   return `<!DOCTYPE html>
 <html lang="${opts.lang}">
@@ -830,70 +818,101 @@ function htmlShell(opts: {
     body, table, td, th, a { -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
     table { border-collapse:collapse; }
     img { border:0; outline:none; text-decoration:none; max-width:100%; height:auto; -ms-interpolation-mode:bicubic; }
-    @media only screen and (max-width:620px) {
-      .mt-page { padding:14px 8px !important; }
-      .mt-card { border-radius:12px !important; }
-      .mt-pad { padding-left:20px !important; padding-right:20px !important; }
-      .mt-head { padding-top:26px !important; padding-bottom:24px !important; }
-      .mt-band { padding-top:20px !important; padding-bottom:20px !important; }
-      .mt-facts, .mt-cols { display:block !important; width:100% !important; }
-      .mt-fact { display:block !important; width:100% !important; padding:0 0 16px 0 !important; border-left:0 !important; }
-      .mt-fact + .mt-fact { padding-top:14px !important; border-top:1px solid ${HAIR} !important; }
-      .mt-fact:last-child { padding-bottom:0 !important; }
-      .mt-col { display:block !important; width:100% !important; padding:0 0 16px 0 !important; border-left:0 !important; }
-      .mt-col + .mt-col { padding-top:16px !important; border-top:1px solid ${HAIR} !important; }
+    @media only screen and (max-width:760px) {
+      .mt-bar { padding:22px 18px !important; }
+      .mt-main { padding:26px 18px 30px 18px !important; }
+      .mt-foot { padding:22px 18px !important; }
+      .mt-cell { display:block !important; width:100% !important; padding:0 0 18px 0 !important; border-left:0 !important; }
+      .mt-cell + .mt-cell { padding-top:16px !important; border-top:1px solid ${HAIR} !important; }
+      .mt-grid + .mt-grid { padding-top:16px !important; border-top:1px solid ${HAIR} !important; }
+      .mt-hdr-l, .mt-hdr-r { display:block !important; width:100% !important; text-align:left !important; padding:0 !important; }
+      .mt-hdr-r { padding-top:10px !important; }
       .mt-item, .mt-amount { display:table-cell !important; }
-      .mt-foot-col { display:block !important; width:100% !important; text-align:center !important; padding:0 !important; }
-      .mt-foot-col + .mt-foot-col { padding-top:12px !important; }
+      .mt-totals { display:block !important; width:100% !important; }
+      .mt-foot-col { display:block !important; width:100% !important; text-align:left !important; padding:0 !important; }
+      .mt-foot-col + .mt-foot-col { padding-top:14px !important; }
+      .mt-total { font-size:26px !important; }
     }
   </style>
 </head>
-<body style="margin:0;padding:0;background-color:#f4f6f9;">
-  <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="mt-page" style="width:100%;background-color:#f4f6f9;padding:40px 16px;">
+<body style="margin:0;padding:0;background-color:#ffffff;">
+  <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;background-color:#ffffff;">
+
     <tr>
-      <td align="center">
-        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="mt-card" style="width:100%;max-width:620px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.07);">
-
+      <td bgcolor="${brandColor}" class="mt-bar" style="background-color:${brandColor};padding:30px 48px;">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
           <tr>
-            <td bgcolor="${brandColor}" class="mt-pad mt-head" style="background-color:${brandColor};padding:32px 24px 28px 24px;text-align:center;">
-              ${logo ? `<img src="${logo}" alt="${name}" style="display:inline-block;max-height:58px;max-width:170px;margin:0 0 12px 0;border:0;border-radius:10px;background-color:#ffffff;padding:7px;">` : ""}
-              <div style="font-family:${EMAIL_FONT};font-size:17px;font-weight:700;letter-spacing:0.05em;line-height:1.4;color:${headerText};">${name}</div>
-            </td>
-          </tr>
-
-          <tr>
-            <td class="mt-pad" style="padding:22px 24px;">
-              <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+            <td align="left" class="mt-hdr-l" style="vertical-align:middle;">
+              <table border="0" cellpadding="0" cellspacing="0" role="presentation">
                 <tr>
-                  <td align="left" class="mt-cell" style="vertical-align:middle;">
-                    <div style="font-family:${EMAIL_FONT};font-size:25px;font-weight:800;letter-spacing:0.02em;color:${INK};line-height:1.2;">${opts.heading || "&nbsp;"}</div>
-                    <div style="font-family:${EMAIL_FONT};font-size:12px;color:${MUTED};padding-top:5px;">${opts.meta || "&nbsp;"}</div>
-                  </td>
-                  <td align="right" class="mt-cell mt-right" style="vertical-align:middle;white-space:nowrap;padding-left:14px;">
-                    <div style="font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${INK};">
-                      <span style="color:${shade(brandColor, 0.8)};font-size:15px;line-height:1;">&bull;</span>&nbsp;${opts.status || ""}
-                    </div>
-                  </td>
+                  ${logo ? `<td style="vertical-align:middle;padding-right:14px;"><img src="${logo}" alt="${name}" style="display:block;max-height:44px;max-width:170px;border:0;border-radius:8px;background-color:#ffffff;padding:6px;"></td>` : ""}
+                  <td style="vertical-align:middle;font-family:${FONT};font-size:20px;font-weight:700;letter-spacing:0.03em;line-height:1.3;color:${headerText};">${name}</td>
                 </tr>
               </table>
             </td>
-          </tr>
-
-          ${opts.body}
-
-          <tr>
-            <td bgcolor="${DARK}" class="mt-pad mt-foot" style="background-color:${DARK};padding:26px 24px;text-align:center;">
-              <div style="font-family:${EMAIL_FONT};font-size:13px;font-weight:700;color:#e2e8f0;line-height:1.6;">${name}</div>
-              ${address ? `<div style="font-family:${EMAIL_FONT};font-size:12px;line-height:1.7;color:${DARK_TEXT};">${address}</div>` : ""}
-              ${phone ? `<div style="font-family:${EMAIL_FONT};font-size:12px;line-height:1.7;color:${DARK_TEXT};">${phone}</div>` : ""}
-              <div style="font-family:${EMAIL_FONT};font-size:11px;line-height:1.8;color:#64748b;padding-top:10px;">@Menutech</div>
-              <div style="padding-top:6px;">${languageSwitch(opts.lang, opts.links)}</div>
+            <td align="right" class="mt-hdr-r" style="vertical-align:middle;white-space:nowrap;padding-left:16px;">
+              <div style="font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.13em;text-transform:uppercase;color:${headerText};">
+                <span style="color:${dot};font-size:15px;line-height:1;">&bull;</span>&nbsp;${opts.status || ""}
+              </div>
             </td>
           </tr>
-
         </table>
       </td>
     </tr>
+
+    <tr><td bgcolor="${shade(brandColor, 0.8)}" style="background-color:${shade(brandColor, 0.8)};height:5px;font-size:0;line-height:0;">&nbsp;</td></tr>
+
+    <tr>
+      <td class="mt-main" style="padding:40px 48px 48px 48px;">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+          <tr>
+            <td align="left" style="vertical-align:top;">
+              <div style="font-family:${FONT};font-size:38px;font-weight:800;letter-spacing:0.01em;line-height:1.05;color:${INK};">${opts.heading || "&nbsp;"}</div>
+              <div style="font-family:${FONT};font-size:13px;color:${MUTED};padding-top:7px;">${opts.meta || "&nbsp;"}</div>
+            </td>
+            <td align="right" style="vertical-align:bottom;white-space:nowrap;padding-left:20px;">&nbsp;</td>
+          </tr>
+        </table>
+
+        <div style="height:34px;font-size:0;line-height:0;">&nbsp;</div>
+
+        ${opts.body}
+
+        ${opts.totals
+          ? `<div style="padding-top:30px;">
+              <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+                <tr>
+                  <td style="padding:0;font-size:0;line-height:0;">&nbsp;</td>
+                  <td class="mt-totals" width="380" style="width:380px;vertical-align:top;">
+                    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+                      <tr><td bgcolor="${PANEL}" style="background-color:${PANEL};padding:26px 24px 24px 24px;border-radius:14px;">${opts.totals}</td></tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </div>`
+          : ""}
+      </td>
+    </tr>
+
+    <tr>
+      <td bgcolor="${NAVY}" class="mt-foot" style="background-color:${NAVY};padding:26px 48px;">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+          <tr>
+            <td align="left" class="mt-foot-col" style="vertical-align:top;font-family:${FONT};font-size:12px;line-height:1.75;color:${NAVY_TXT};">
+              <div style="font-size:13px;font-weight:700;color:#e2e8f0;padding-bottom:3px;">${name}</div>
+              ${address ? `<div>${address}</div>` : ""}
+              ${phone ? `<div>${phone}</div>` : ""}
+            </td>
+            <td align="right" class="mt-foot-col" style="vertical-align:bottom;white-space:nowrap;padding-left:16px;font-family:${FONT};font-size:11px;">
+              <div style="color:#64748b;letter-spacing:0.06em;padding-bottom:6px;">@Menutech</div>
+              ${languageSwitch(opts.lang, opts.links)}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
   </table>
 </body>
 </html>`;
@@ -907,8 +926,9 @@ function renderOrderEmailTemplate(
   const id = shortId(item);
 
   const orderType = String(item.order_type || item.orderType || "").toLowerCase();
+  const isDelivery = orderType === "delivery";
   const zone = item.delivery_zone_name || item.deliveryZoneName || "";
-  const typeValue = orderType === "delivery"
+  const typeValue = isDelivery
     ? `${t(lang, "delivery")}${zone ? ` (${zone})` : ""}`
     : t(lang, "pickup");
 
@@ -941,15 +961,15 @@ function renderOrderEmailTemplate(
   ];
   if (schedule) facts.push({ label: t(lang, "scheduled"), value: schedule });
 
-  const customerFields: Field[] = [];
-  if (customer) customerFields.push({ label: t(lang, "customer"), value: customer });
-  if (customerPhone) customerFields.push({ label: t(lang, "phone"), value: customerPhone });
-  if (customerEmail) customerFields.push({ label: t(lang, "email"), value: customerEmail });
+  const contact: Field[] = [];
+  if (customer) contact.push({ label: t(lang, "customer"), value: customer });
+  if (customerPhone) contact.push({ label: t(lang, "phone"), value: customerPhone });
+  if (customerEmail) contact.push({ label: t(lang, "email"), value: customerEmail });
 
-  const placeFields: Field[] = [];
-  if (orderType === "delivery" && item.address) placeFields.push({ label: t(lang, "address"), value: item.address });
-  if (orderType === "delivery" && item.reference) placeFields.push({ label: t(lang, "reference"), value: item.reference });
-  if (notes) placeFields.push({ label: t(lang, "notes"), value: notes });
+  const place: Field[] = [];
+  if (isDelivery && item.address) place.push({ label: t(lang, "address"), value: item.address });
+  if (isDelivery && item.reference) place.push({ label: t(lang, "reference"), value: item.reference });
+  if (notes) place.push({ label: t(lang, "notes"), value: notes });
 
   const items = Array.isArray(item.items) ? item.items.filter(Boolean) : [];
   const deliveryFee = toNumber(item.delivery_fee ?? item.deliveryFee);
@@ -958,33 +978,12 @@ function renderOrderEmailTemplate(
     ? toNumber(item.subtotal)
     : Math.max(total - deliveryFee, 0);
 
-  const factsHtml = section("26px 24px 26px 24px", factsBand(facts, BAND), BAND);
-  const peopleHtml = (customerFields.length || placeFields.length)
-    ? section(
-      "26px 24px",
-      placeFields.length
-        ? columnsBlock(customerFields, placeFields)
-        : `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;"><tr><td style="padding:0;">${customerFields.map((field) => `<div style="padding-bottom:16px;">${fieldHtml(field)}</div>`).join("")}</td></tr></table>`,
-    )
-    : "";
-  const itemsHtml = items.length
-    ? section(
-      "24px 24px 26px 24px",
-      itemsTable(items.map((it: any, index: number) => itemRow(it, lang, index === items.length - 1)).join(""), lang),
-    )
-    : "";
-  const totalsHtml = `<tr><td bgcolor="${BAND}" class="mt-pad mt-band" style="background-color:${BAND};padding:22px 24px 24px 24px;">${totalsBand(
-    deliveryFee > 0
-      ? [
-        { label: t(lang, "subtotal"), value: money(subtotal) },
-        { label: t(lang, "deliveryFee"), value: money(deliveryFee) },
-      ]
-      : [],
-    money(total),
-    accent,
-    lang,
-    BAND,
-  )}</td></tr>`;
+  const body = [
+    factsGrid(facts, facts.length),
+    contact.length ? factsGrid(contact, contact.length) : "",
+    place.length ? factsGrid(place, place.length) : "",
+    items.length ? `<div style="padding-top:34px;">${itemsTable(items, lang)}</div>` : "",
+  ].filter(Boolean).join("");
 
   return htmlShell({
     lang,
@@ -994,8 +993,18 @@ function renderOrderEmailTemplate(
     heading: id ? `#${id}` : "",
     meta: formatDate(item.created_at, lang),
     status: statusLabel(item.status, lang),
-    statusKey: item.status,
-    body: `${factsHtml}${peopleHtml}${itemsHtml}${totalsHtml}`,
+    body,
+    totals: totalsPanel(
+      deliveryFee > 0
+        ? [
+          { label: t(lang, "subtotal"), value: money(subtotal) },
+          { label: t(lang, "deliveryFee"), value: money(deliveryFee) },
+        ]
+        : [],
+      money(total),
+      accent,
+      lang,
+    ),
   });
 }
 
@@ -1018,23 +1027,13 @@ function renderReservationEmailTemplate(
   if (resTime) facts.push({ label: t(lang, "time"), value: resTime });
   if (guests) facts.push({ label: t(lang, "guests"), value: guests });
 
-  const customerFields: Field[] = [];
-  if (customer) customerFields.push({ label: t(lang, "customer"), value: customer });
-  if (customerPhone) customerFields.push({ label: t(lang, "phone"), value: customerPhone });
-  if (customerEmail) customerFields.push({ label: t(lang, "email"), value: customerEmail });
+  const contact: Field[] = [];
+  if (customer) contact.push({ label: t(lang, "customer"), value: customer });
+  if (customerPhone) contact.push({ label: t(lang, "phone"), value: customerPhone });
+  if (customerEmail) contact.push({ label: t(lang, "email"), value: customerEmail });
 
   const noteFields: Field[] = [];
   if (item.comments) noteFields.push({ label: t(lang, "requests"), value: item.comments });
-
-  const factsHtml = facts.length ? section("26px 24px 26px 24px", factsBand(facts, BAND), BAND) : "";
-  const peopleHtml = (customerFields.length || noteFields.length)
-    ? section(
-      "26px 24px",
-      noteFields.length
-        ? columnsBlock(customerFields, noteFields)
-        : `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;"><tr><td style="padding:0;">${customerFields.map((field) => `<div style="padding-bottom:16px;">${fieldHtml(field)}</div>`).join("")}</td></tr></table>`,
-    )
-    : "";
 
   const preorder = Array.isArray(item.preorder_items) ? item.preorder_items.filter(Boolean) : [];
   const preorderTotal = preorder.reduce(
@@ -1042,15 +1041,12 @@ function renderReservationEmailTemplate(
     0,
   );
 
-  const preorderHtml = preorder.length
-    ? section(
-      "24px 24px 26px 24px",
-      itemsTable(preorder.map((it: any, index: number) => itemRow(it, lang, index === preorder.length - 1)).join(""), lang),
-    )
-    : "";
-  const totalsHtml = preorderTotal > 0
-    ? `<tr><td bgcolor="${BAND}" class="mt-pad mt-band" style="background-color:${BAND};padding:22px 24px 24px 24px;">${totalsBand([], money(preorderTotal), accent, lang, BAND)}</td></tr>`
-    : "";
+  const body = [
+    facts.length ? factsGrid(facts, facts.length) : "",
+    contact.length ? factsGrid(contact, contact.length) : "",
+    noteFields.length ? factsGrid(noteFields, noteFields.length) : "",
+    preorder.length ? `<div style="padding-top:34px;">${itemsTable(preorder, lang)}</div>` : "",
+  ].filter(Boolean).join("");
 
   return htmlShell({
     lang,
@@ -1060,8 +1056,8 @@ function renderReservationEmailTemplate(
     heading: id ? `#${id}` : "",
     meta: formatDate(item.created_at, lang),
     status: statusLabel(item.status, lang),
-    statusKey: item.status,
-    body: `${factsHtml}${peopleHtml}${preorderHtml}${totalsHtml}`,
+    body,
+    totals: preorderTotal > 0 ? totalsPanel([], money(preorderTotal), accent, lang) : "",
   });
 }
 
@@ -1154,7 +1150,7 @@ function viewErrorPage(message: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(message)}</title>
 </head>
-<body style="margin:0;padding:48px 16px;background-color:#f4f6f9;font-family:${EMAIL_FONT};text-align:center;color:#1a202c;">
+<body style="margin:0;padding:48px 16px;background-color:#f4f6f9;font-family:${FONT};text-align:center;color:#1a202c;">
   <p style="margin:0;font-size:14px;">${escapeHtml(message)}</p>
 </body>
 </html>`;
