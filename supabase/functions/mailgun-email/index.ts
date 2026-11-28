@@ -7,9 +7,16 @@
 //   MAILGUN_REGION   (optional) "us" (default) or "eu"
 //   MAILGUN_API_BASE (optional) full override, e.g. https://api.eu.mailgun.net
 //   MAILGUN_FROM     (optional) full From header, e.g. "Menutech <no-reply@mg.menutech.io>"
+//   MAILGUN_VIEW_SECRET (optional) signs the language switch links, defaults to the service role key
 //
 // A key from an EU-region domain only works against api.eu.mailgun.net, so the
 // function retries the other region on 401/403/404 instead of failing outright.
+//
+// The email body is a plain receipt in English or Spanish (English by default,
+// `menutech_restaurants.language` when set). `GET ?view=1&type=&id=&sig=&lang=`
+// re-renders a sent email in the other language for the EN | ES switch; the
+// signature is HMAC-SHA256 over "mailgun-email:view:<type>:<id>" using
+// MAILGUN_VIEW_SECRET (or the service role key).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -21,7 +28,6 @@ const corsHeaders = {
 
 const DEFAULT_DOMAIN = "mg.menutech.io";
 const DEFAULT_BRAND_COLOR = "#ff9533";
-const DEFAULT_LOGO = "https://menutech.services/assets/img/logomt.png";
 const REGION_BASES: Record<string, string> = {
   us: "https://api.mailgun.net",
   eu: "https://api.eu.mailgun.net",
@@ -123,6 +129,23 @@ function sanitizeDomain(value: unknown): string {
   return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) ? domain : DEFAULT_DOMAIN;
 }
 
+// Cloudinary originals can be several MB; email clients need a small image.
+function emailImageUrl(value: unknown): string {
+  const url = safeUrl(value, "");
+  if (!url.includes("res.cloudinary.com") || !url.includes("/upload/")) return url;
+  const [base, hash] = url.split("#");
+  const [prefix, rest] = base.split("/upload/");
+  const segments = String(rest || "").split("/");
+  if (!prefix || segments.length === 0) return url;
+  const first = segments[0];
+  const isVersion = /^v\d+$/.test(first);
+  const isTransformation = !isVersion && (first.includes("_") || first.includes(","));
+  if (isTransformation) segments.shift();
+  const path = segments.join("/");
+  if (!path) return url;
+  return `${prefix}/upload/w_320,h_120,c_limit,q_auto/${path}${hash ? `#${hash}` : ""}`;
+}
+
 function sanitizeHeader(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
@@ -170,7 +193,14 @@ async function dbPatch(table: string, id: string, values: Record<string, unknown
   }
 }
 
-type Branding = { name: string; logo: string; color: string; phone: string; address: string };
+type Branding = {
+  name: string;
+  logo: string;
+  color: string;
+  phone: string;
+  address: string;
+  language: Lang;
+};
 
 function rowTime(row: any): number {
   const ts = row?.updated_at;
@@ -186,12 +216,10 @@ async function resolveBranding(userId: string, fallback: any): Promise<Branding>
     color: safeColor(fallback?.brand_color || fallback?.primaryColor),
     phone: String(fallback?.phone || "").trim(),
     address: String(fallback?.address || "").trim(),
+    language: normalizeLang(fallback?.language) || "en",
   };
 
-  if (!isUuid(userId)) {
-    brand.logo = brand.logo || DEFAULT_LOGO;
-    return brand;
-  }
+  if (!isUuid(userId)) return brand;
 
   const [restRows, webRows, menuRows, footerRows, ticketRows] = await Promise.all([
     dbSelect("menutech_restaurants", `select=*&user_id=eq.${userId}&limit=1`),
@@ -223,7 +251,10 @@ async function resolveBranding(userId: string, fallback: any): Promise<Branding>
   if (rest?.logo_url) logo = safeUrl(rest.logo_url, "");
   if (webCfg.logoImg && webTime > restTime) logo = safeUrl(webCfg.logoImg, logo);
   if (!logo) logo = safeUrl(footerCfg.logo, "") || safeUrl(ticketCfg.logo_url, "");
-  brand.logo = logo || DEFAULT_LOGO;
+  // No platform logo: a restaurant without a logo shows its name only.
+  brand.logo = emailImageUrl(logo);
+  brand.language = normalizeLang(rest?.language) || normalizeLang(menuCfg.language) ||
+    normalizeLang(webCfg.language) || brand.language;
 
   if (rest?.phone) brand.phone = String(rest.phone).trim();
   if (rest?.address) brand.address = String(rest.address).trim();
@@ -241,6 +272,9 @@ async function resolveBranding(userId: string, fallback: any): Promise<Branding>
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+  if (req.method === "GET") {
+    return await handleViewRequest(req);
   }
   if (req.method !== "POST") {
     return jsonResponse({ error: "Método no permitido." }, 405);
@@ -347,34 +381,11 @@ serve(async (req: Request) => {
     const brand = await resolveBranding(ownerId, payload.restaurant);
 
     const safeItem = sanitizeDeep(merged) as Record<string, any>;
-    const restName = escapeHtml(brand.name);
-    const restPhone = escapeHtml(brand.phone);
-    const restAddress = escapeHtml(brand.address);
-    const restLogo = safeUrl(brand.logo, "");
+    const lang: Lang = normalizeLang(payload.lang ?? payload.language) || brand.language;
 
-    const subject = sanitizeHeader(
-      type === "order"
-        ? `¡Tu pedido está listo! - ${brand.name}`
-        : `¡Tu reservación está lista! - ${brand.name}`,
-    );
-
-    const htmlContent = type === "order"
-      ? renderOrderEmailTemplate({
-        item: safeItem,
-        restName,
-        restLogo,
-        brandColor: brand.color,
-        restPhone,
-        restAddress,
-      })
-      : renderReservationEmailTemplate({
-        item: safeItem,
-        restName,
-        restLogo,
-        brandColor: brand.color,
-        restPhone,
-        restAddress,
-      });
+    const subject = sanitizeHeader(emailSubject(type, safeItem, brand, lang));
+    const viewLinks = await buildViewLinks(type, itemId);
+    const htmlContent = renderEmail(type, safeItem, brand, lang, viewLinks);
 
     const fromOverride = sanitizeHeader(readSecret("MAILGUN_FROM", "mailgunFrom"));
     const fromName = brand.name.replace(/[<>"\r\n]/g, " ").replace(/\s+/g, " ").trim() || "Menutech";
@@ -463,183 +474,314 @@ serve(async (req: Request) => {
 });
 
 /**
- * Modern Responsive HTML Template for Order Ready Email
+ * Receipt-style HTML email templates (English / Spanish, no marketing copy).
+ * Every string that comes from the database is already HTML-escaped by
+ * sanitizeDeep(); restaurant branding is escaped here.
  */
-function renderOrderEmailTemplate(data: {
-  item: any;
-  restName: string;
-  restLogo: string;
-  brandColor: string;
-  restPhone: string;
-  restAddress: string;
+
+type Lang = "en" | "es";
+type ViewLinks = { en: string; es: string };
+
+const EMAIL_FONT =
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+const TEXT: Record<Lang, Record<string, string>> = {
+  en: {
+    order: "Order",
+    reservation: "Reservation",
+    ready: "ready",
+    status: "Status",
+    date: "Date",
+    time: "Time",
+    type: "Type",
+    pickup: "Pickup",
+    delivery: "Delivery",
+    scheduled: "Scheduled",
+    payment: "Payment",
+    paid: "Paid",
+    unpaid: "Unpaid",
+    customer: "Customer",
+    guest: "Guest",
+    phone: "Phone",
+    email: "Email",
+    address: "Address",
+    reference: "Reference",
+    notes: "Notes",
+    items: "Items",
+    itemColumn: "Item",
+    amount: "Amount",
+    subtotal: "Subtotal",
+    deliveryFee: "Delivery fee",
+    total: "Total",
+    size: "Size",
+    toppings: "Extras",
+    unit: "Unit",
+    guests: "Guests",
+    requests: "Requests",
+    preorder: "Pre-order",
+    preorderTotal: "Pre-order total",
+    status_pending: "Pending",
+    status_accepted: "Accepted",
+    status_confirmed: "Confirmed",
+    status_preparing: "Preparing",
+    status_finished: "Ready",
+    status_attended: "Ready",
+    status_delivered: "Delivered",
+    status_cancelled: "Cancelled",
+    status_rejected: "Rejected",
+    payment_cash: "Cash",
+    payment_online: "Card (online)",
+    payment_card: "Card",
+    payment_transfer: "Transfer",
+  },
+  es: {
+    order: "Pedido",
+    reservation: "Reserva",
+    ready: "listo",
+    status: "Estado",
+    date: "Fecha",
+    time: "Hora",
+    type: "Tipo",
+    pickup: "Recogida en local",
+    delivery: "Entrega a domicilio",
+    scheduled: "Programado",
+    payment: "Pago",
+    paid: "Pagado",
+    unpaid: "Pendiente de pago",
+    customer: "Cliente",
+    guest: "Cliente",
+    phone: "Teléfono",
+    email: "Correo",
+    address: "Dirección",
+    reference: "Referencia",
+    notes: "Notas",
+    items: "Artículos",
+    itemColumn: "Artículo",
+    amount: "Importe",
+    subtotal: "Subtotal",
+    deliveryFee: "Costo de envío",
+    total: "Total",
+    size: "Tamaño",
+    toppings: "Extras",
+    unit: "Unitario",
+    guests: "Personas",
+    requests: "Solicitudes",
+    preorder: "Pre-pedido",
+    preorderTotal: "Total pre-pedido",
+    status_pending: "Pendiente",
+    status_accepted: "Aceptado",
+    status_confirmed: "Confirmada",
+    status_preparing: "En preparación",
+    status_finished: "Listo",
+    status_attended: "Lista",
+    status_delivered: "Entregado",
+    status_cancelled: "Cancelado",
+    status_rejected: "Rechazado",
+    payment_cash: "Efectivo",
+    payment_online: "Tarjeta (en línea)",
+    payment_card: "Tarjeta",
+    payment_transfer: "Transferencia",
+  },
+};
+
+const MONTHS: Record<Lang, string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+};
+
+function t(lang: Lang, key: string): string {
+  return TEXT[lang]?.[key] ?? TEXT.en[key] ?? key;
+}
+
+function normalizeLang(value: unknown): "" | Lang {
+  const clean = String(value ?? "").toLowerCase().trim();
+  if (clean.startsWith("es")) return "es";
+  if (clean.startsWith("en")) return "en";
+  return "";
+}
+
+function parseDbDate(value: unknown): Date | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const iso = raw
+    .replace(" ", "T")
+    .replace(/(\.\d{3})\d+/, "$1")
+    .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatDate(value: unknown, lang: Lang, withTime = true): string {
+  const date = parseDbDate(value);
+  if (!date) return escapeHtml(value);
+  const day = date.getUTCDate();
+  const month = MONTHS[lang][date.getUTCMonth()];
+  const year = date.getUTCFullYear();
+  const calendar = lang === "es" ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`;
+  if (!withTime) return calendar;
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${calendar} · ${hours}:${minutes} UTC`;
+}
+
+function statusLabel(value: unknown, lang: Lang): string {
+  const status = String(value ?? "").toLowerCase().trim();
+  if (!status) return "";
+  return TEXT[lang][`status_${status}`] ?? escapeHtml(status);
+}
+
+function paymentLabel(value: unknown, lang: Lang): string {
+  const method = String(value ?? "").toLowerCase().trim();
+  if (!method) return t(lang, "payment_cash");
+  if (method.includes("online")) return t(lang, "payment_online");
+  if (method.includes("card") || method.includes("tarjeta")) return t(lang, "payment_card");
+  if (method.includes("transfer")) return t(lang, "payment_transfer");
+  return t(lang, "payment_cash");
+}
+
+function toNumber(value: unknown): number {
+  const amount = parseFloat(String(value ?? "0"));
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function money(value: number): string {
+  return `$${value.toFixed(2)}`;
+}
+
+function shortId(item: any): string {
+  return String(item?.id || "").trim().slice(0, 8).toUpperCase();
+}
+
+function detailRow(label: string, value: string): string {
+  if (!value) return "";
+  return `<tr>
+    <td style="padding:5px 0;font-family:${EMAIL_FONT};font-size:12px;line-height:1.5;color:#6b7280;width:38%;vertical-align:top;">${label}</td>
+    <td style="padding:5px 0;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:#111827;vertical-align:top;">${value}</td>
+  </tr>`;
+}
+
+function sectionTitle(label: string): string {
+  return `<div style="margin:0 0 8px 0;font-family:${EMAIL_FONT};font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${label}</div>`;
+}
+
+function itemMeta(it: any, qty: number, lang: Lang): string {
+  const unit = toNumber(it?.price);
+  const toppings = Array.isArray(it?.toppings) ? it.toppings.filter(Boolean) : [];
+  return [
+    it?.size ? `${t(lang, "size")}: ${it.size}` : "",
+    toppings.length ? `${t(lang, "toppings")}: ${toppings.join(", ")}` : "",
+    it?.instructions ? `${t(lang, "notes")}: ${it.instructions}` : "",
+    qty > 1 && unit > 0 ? `${t(lang, "unit")}: ${money(unit)}` : "",
+  ].filter(Boolean).join(" &middot; ");
+}
+
+function itemRow(it: any, lang: Lang): string {
+  const qty = Number(it?.quantity) > 0 ? Number(it.quantity) : 1;
+  const line = toNumber(it?.price) * qty;
+  const meta = itemMeta(it, qty, lang);
+  const name = it?.name || t(lang, "itemColumn");
+  return `<tr>
+    <td style="padding:9px 0;border-bottom:1px solid #eef0f3;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:#111827;vertical-align:top;">
+      ${qty} &times; ${name}
+      ${meta ? `<div style="font-size:11px;color:#6b7280;padding-top:2px;">${meta}</div>` : ""}
+    </td>
+    <td align="right" style="padding:9px 0 9px 12px;border-bottom:1px solid #eef0f3;font-family:${EMAIL_FONT};font-size:13px;line-height:1.5;color:#111827;white-space:nowrap;vertical-align:top;">${money(line)}</td>
+  </tr>`;
+}
+
+function itemsTable(rows: string, lang: Lang): string {
+  return `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
+    <tr>
+      <td style="padding:0 0 6px 0;border-bottom:1px solid #d1d5db;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${t(lang, "itemColumn")}</td>
+      <td align="right" style="padding:0 0 6px 12px;border-bottom:1px solid #d1d5db;font-family:${EMAIL_FONT};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${t(lang, "amount")}</td>
+    </tr>
+    ${rows}
+  </table>`;
+}
+
+function totalRow(label: string, value: string, emphasis: boolean, brandColor: string): string {
+  const weight = emphasis ? 700 : 400;
+  const size = emphasis ? 15 : 13;
+  const padding = emphasis ? "12px 0 0 0" : "6px 0 0 0";
+  return `<tr>
+    <td style="padding:${padding};font-family:${EMAIL_FONT};font-size:${size}px;font-weight:${weight};color:${emphasis ? "#111827" : "#6b7280"};">${label}</td>
+    <td align="right" style="padding:${padding};font-family:${EMAIL_FONT};font-size:${size}px;font-weight:${weight};color:${emphasis ? brandColor : "#111827"};white-space:nowrap;">${value}</td>
+  </tr>`;
+}
+
+function languageSwitch(lang: Lang, links: ViewLinks | null): string {
+  if (!links) return "";
+  const codes: Lang[] = ["en", "es"];
+  const parts = codes.map((code) => {
+    const label = code.toUpperCase();
+    return code === lang
+      ? `<span style="font-family:${EMAIL_FONT};font-size:11px;font-weight:700;color:#111827;">${label}</span>`
+      : `<a href="${escapeHtml(links[code])}" style="font-family:${EMAIL_FONT};font-size:11px;color:#6b7280;text-decoration:none;">${label}</a>`;
+  });
+  return `${parts[0]}<span style="font-family:${EMAIL_FONT};font-size:11px;color:#d1d5db;padding:0 6px;">|</span>${parts[1]}`;
+}
+
+function htmlShell(opts: {
+  lang: Lang;
+  title: string;
+  heading: string;
+  brand: Branding;
+  links: ViewLinks | null;
+  body: string;
 }): string {
-  const { item, restName, restLogo, brandColor, restPhone, restAddress } = data;
-  const items = Array.isArray(item.items) ? item.items : [];
-  const total = parseFloat(item.total || item.total_amount || item.totalAmount || 0).toFixed(2);
-  const deliveryFee = parseFloat(item.delivery_fee || item.deliveryFee || 0);
-  const subtotal = item.subtotal !== undefined && item.subtotal !== null
-    ? parseFloat(item.subtotal).toFixed(2)
-    : (deliveryFee > 0 ? (parseFloat(total) - deliveryFee).toFixed(2) : total);
-  // `item` is the DB row after sanitizeDeep(), so its strings are already HTML-escaped.
-  const zoneName = item.delivery_zone_name || item.deliveryZoneName;
-  const orderType = item.order_type || item.orderType;
-  const deliveryType = orderType === "delivery"
-    ? (zoneName ? `Entrega a Domicilio (${zoneName})` : "Entrega a Domicilio / Delivery")
-    : "Recoger en Local / Pickup";
-  const paymentMethod = (item.payment_method || item.paymentMethod || "Efectivo").toUpperCase();
-  const customerName = item.customer_name || item.customerName || "Cliente";
-  const customerPhone = item.customer_phone || item.customerPhone || "N/A";
-  const customerEmail = item.customer_email || item.customerEmail || "";
-  const customerNotes = item.customer_notes || item.customerNotes;
-  const address = item.address || "";
-  const reference = item.reference || "";
-  const schedule = item.delivery_time_mode === "later"
-    ? [item.delivery_date, item.delivery_time].filter(Boolean).join(" · ")
-    : "";
-  const shortId = String(item.id || "").slice(0, 8).toUpperCase();
+  const name = escapeHtml(opts.brand.name);
+  const contact = [opts.brand.address, opts.brand.phone]
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean)
+    .map((value) => escapeHtml(value))
+    .join(" &middot; ");
+  const logo = safeUrl(opts.brand.logo, "");
+  const brandColor = safeColor(opts.brand.color);
 
-  const itemsRowsHtml = items.map((it: any) => {
-    const qty = it.quantity || 1;
-    const price = (parseFloat(it.price || 0) * qty).toFixed(2);
-    const meta = [
-      it.size ? `Tamaño: ${it.size}` : "",
-      it.toppings && it.toppings.length > 0 ? `Toppings: ${it.toppings.join(", ")}` : "",
-      it.instructions ? `Nota: "${it.instructions}"` : ""
-    ].filter(Boolean).join(" • ");
-
-    return `
-      <tr>
-        <td style="padding: 12px 16px; border-bottom: 1px solid #edf2f7; font-size: 14px; color: #2d3748;">
-          <strong style="color: #1a202c;">${qty}x ${it.name || "Producto"}</strong>
-          ${meta ? `<div style="font-size: 12px; color: #718096; margin-top: 4px;">${meta}</div>` : ""}
-        </td>
-        <td style="padding: 12px 16px; border-bottom: 1px solid #edf2f7; font-size: 14px; font-weight: bold; color: ${brandColor}; text-align: right;">
-          $${price}
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  return `
-<!DOCTYPE html>
-<html lang="es">
+  return `<!DOCTYPE html>
+<html lang="${opts.lang}">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>¡Tu pedido está listo!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>${opts.title}</title>
 </head>
-<body style="margin:0; padding:0; background-color:#f4f6f9; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f4f6f9; padding: 40px 10px;">
+<body style="margin:0;padding:0;background-color:#f2f3f5;">
+  <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f2f3f5;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table width="100%" max-width="600" border="0" cellspacing="0" cellpadding="0" style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;max-width:620px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:6px;">
 
-          <!-- Header Banner -->
+          <tr><td style="height:3px;background-color:${brandColor};font-size:0;line-height:0;">&nbsp;</td></tr>
+
           <tr>
-            <td style="background-color: ${brandColor}; padding: 32px 24px; text-align: center;">
-              ${restLogo ? `<img src="${restLogo}" alt="${restName}" style="max-height: 70px; max-width: 180px; margin-bottom: 12px; border-radius: 8px; background: #ffffff; padding: 6px; display: inline-block;">` : ""}
-              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">
-                ${restName}
-              </h1>
+            <td style="padding:24px 28px 18px 28px;">
+              <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
+                <tr>
+                  <td align="left" style="vertical-align:middle;">
+                    ${logo ? `<img src="${logo}" alt="${name}" style="display:block;max-height:48px;max-width:190px;border:0;margin:0 0 8px 0;">` : ""}
+                    <div style="font-family:${EMAIL_FONT};font-size:16px;font-weight:700;color:#111827;line-height:1.4;">${name}</div>
+                  </td>
+                  <td align="right" style="vertical-align:top;white-space:nowrap;">${languageSwitch(opts.lang, opts.links)}</td>
+                </tr>
+              </table>
             </td>
           </tr>
 
-          <!-- Ready Badge Banner -->
+          <tr><td style="padding:0 28px;"><div style="border-top:1px solid #e5e7eb;font-size:0;line-height:0;">&nbsp;</div></td></tr>
+
           <tr>
-            <td style="background-color: #10b981; padding: 16px 24px; text-align: center;">
-              <span style="color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">
-                🎉 ¡TU PEDIDO ESTÁ LISTO!
-              </span>
+            <td style="padding:20px 28px 0 28px;">
+              <div style="font-family:${EMAIL_FONT};font-size:19px;font-weight:700;color:#111827;line-height:1.3;">${opts.heading}</div>
             </td>
           </tr>
 
-          <!-- Content Body -->
+          <tr><td style="padding:16px 28px 28px 28px;">${opts.body}</td></tr>
+
           <tr>
-            <td style="padding: 32px 28px;">
-              <p style="font-size: 16px; color: #2d3748; margin-top: 0; margin-bottom: 20px; line-height: 1.6;">
-                Hola <strong style="color: #1a202c;">${customerName}</strong>,
-              </p>
-              <p style="font-size: 15px; color: #4a5568; margin-bottom: 24px; line-height: 1.6;">
-                ¡Buenas noticias! Tu pedido ha sido preparado con dedicación y ya se encuentra <strong style="color: #10b981;">listo para recoger o entregar</strong>.
-              </p>
-
-              <!-- Order Info Card -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid #e2e8f0;">
-                <tr>
-                  <td style="font-size: 13px; color: #718096; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; padding-bottom: 10px;">
-                    DETALLES DE ENTREGA
-                  </td>
-                </tr>
-                <tr>
-                  <td style="font-size: 14px; color: #2d3748; line-height: 1.8;">
-                    <strong>Modalidad:</strong> ${deliveryType}<br>
-                    ${shortId ? `<strong>Pedido:</strong> #${shortId}<br>` : ""}
-                    ${schedule ? `<strong>Programado:</strong> ${schedule}<br>` : ""}
-                    <strong>Teléfono:</strong> ${customerPhone}<br>
-                    ${customerEmail ? `<strong>Correo:</strong> ${customerEmail}<br>` : ""}
-                    <strong>Método de pago:</strong> ${paymentMethod}<br>
-                    ${address ? `<strong>Dirección:</strong> ${address}<br>` : ""}
-                    ${reference ? `<strong>Referencia:</strong> ${reference}<br>` : ""}
-                    ${customerNotes ? `<strong>Instrucciones:</strong> <em>"${customerNotes}"</em><br>` : ""}
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Order Items Table -->
-              <h3 style="font-size: 15px; color: #1a202c; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                Resumen del Pedido
-              </h3>
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 24px; border: 1px solid #edf2f7; border-radius: 8px; overflow: hidden;">
-                <thead>
-                  <tr style="background-color: #f7fafc;">
-                    <th align="left" style="padding: 10px 16px; font-size: 12px; color: #718096; text-transform: uppercase; border-bottom: 1px solid #edf2f7;">Producto</th>
-                    <th align="right" style="padding: 10px 16px; font-size: 12px; color: #718096; text-transform: uppercase; border-bottom: 1px solid #edf2f7;">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${itemsRowsHtml || `<tr><td colspan="2" style="padding:12px; font-size:14px; color:#718096;">Detalles del pedido procesados</td></tr>`}
-                </tbody>
-                <tfoot>
-                  ${deliveryFee > 0 ? `
-                    <tr style="background-color: #f8fafc;">
-                      <td style="padding: 10px 16px; font-size: 14px; color: #718096; border-top: 1px solid #edf2f7;">Subtotal productos</td>
-                      <td style="padding: 10px 16px; font-size: 14px; color: #2d3748; text-align: right; border-top: 1px solid #edf2f7;">$${subtotal}</td>
-                    </tr>
-                    <tr style="background-color: #f8fafc;">
-                      <td style="padding: 10px 16px; font-size: 14px; color: #718096;">Costo de envío ${zoneName ? `(${zoneName})` : ''}</td>
-                      <td style="padding: 10px 16px; font-size: 14px; color: #2d3748; text-align: right;">$${deliveryFee.toFixed(2)}</td>
-                    </tr>
-                  ` : ''}
-                  <tr style="background-color: #f8fafc;">
-                    <td style="padding: 14px 16px; font-size: 16px; font-weight: 800; color: #1a202c; border-top: 1.5px solid #edf2f7;">Total</td>
-                    <td style="padding: 14px 16px; font-size: 18px; font-weight: 800; color: ${brandColor}; text-align: right; border-top: 1.5px solid #edf2f7;">$${total}</td>
-                  </tr>
-                </tfoot>
-              </table>
-
-              <!-- Action Callout Box -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 24px;">
-                <tr>
-                  <td>
-                    <p style="margin: 0; font-size: 15px; font-weight: bold; color: #065f46;">
-                      📍 ¡Te esperamos en ${restName}!
-                    </p>
-                    ${restAddress ? `<p style="margin: 6px 0 0 0; font-size: 13px; color: #047857;">${restAddress}</p>` : ""}
-                    ${restPhone ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #047857;">Teléfono / WhatsApp: ${restPhone}</p>` : ""}
-                  </td>
-                </tr>
-              </table>
-
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #1e293b; padding: 24px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.5;">
-              <p style="margin: 0 0 8px 0; font-weight: bold; color: #f8fafc; font-size: 13px;">${restName}</p>
-              ${restAddress ? `<p style="margin: 0 0 4px 0;">${restAddress}</p>` : ""}
-              ${restPhone ? `<p style="margin: 0 0 12px 0;">Contacto: ${restPhone}</p>` : ""}
-              <p style="margin: 0; opacity: 0.6;">Potenciado por Menutech Platform</p>
+            <td style="padding:16px 28px;background-color:#fafafa;border-top:1px solid #e5e7eb;">
+              <div style="font-family:${EMAIL_FONT};font-size:12px;color:#6b7280;line-height:1.6;">${name}${contact ? `<br>${contact}` : ""}</div>
+              <div style="font-family:${EMAIL_FONT};font-size:11px;color:#9ca3af;padding-top:10px;">@Menutech</div>
             </td>
           </tr>
 
@@ -648,210 +790,244 @@ function renderOrderEmailTemplate(data: {
     </tr>
   </table>
 </body>
-</html>
-  `;
+</html>`;
 }
 
-/**
- * Elegant Responsive HTML Template for Reservation Ready Email
- */
-function renderReservationEmailTemplate(data: {
-  item: any;
-  restName: string;
-  restLogo: string;
-  brandColor: string;
-  restPhone: string;
-  restAddress: string;
-}): string {
-  const { item, restName, restLogo, brandColor, restPhone, restAddress } = data;
-  const preorderItems = Array.isArray(item.preorder_items)
-    ? item.preorder_items
-    : (Array.isArray(item.preorderItems) ? item.preorderItems : []);
-  // `item` is the DB row after sanitizeDeep(), so its strings are already HTML-escaped.
-  const partySize = item.party_size || item.partySize || item.guests_count || 2;
-  const resDate = item.reservation_date || item.reservationDate || "Hoy";
-  const resTime = item.reservation_time || item.reservationTime || "Por llegar";
-  const customerName = item.customer_name || item.customerName || "Comensal";
-  const customerPhone = item.customer_phone || item.customerPhone || "N/A";
-  const customerEmail = item.customer_email || item.customerEmail || "";
-  const comments = item.comments || "";
-  const shortId = String(item.id || "").slice(0, 8).toUpperCase();
-  const preorderTotal = preorderItems.reduce(
-    (sum: number, it: any) => sum + parseFloat(it.price || 0) * (it.quantity || 1),
+function renderOrderEmailTemplate(
+  data: { item: any; brand: Branding; lang: Lang; links: ViewLinks | null },
+): string {
+  const { item, brand, lang, links } = data;
+  const brandColor = safeColor(brand.color);
+  const id = shortId(item);
+  const heading = id ? `${t(lang, "order")} #${id}` : t(lang, "order");
+
+  const items = Array.isArray(item.items) ? item.items.filter(Boolean) : [];
+  const deliveryFee = toNumber(item.delivery_fee ?? item.deliveryFee);
+  const total = toNumber(item.total ?? item.total_amount ?? item.totalAmount);
+  const subtotal = item.subtotal !== undefined && item.subtotal !== null
+    ? toNumber(item.subtotal)
+    : Math.max(total - deliveryFee, 0);
+
+  const orderType = String(item.order_type || item.orderType || "").toLowerCase();
+  const zone = item.delivery_zone_name || item.deliveryZoneName || "";
+  const typeValue = orderType === "delivery"
+    ? `${t(lang, "delivery")}${zone ? ` (${zone})` : ""}`
+    : t(lang, "pickup");
+  const schedule = String(item.delivery_time_mode || "").toLowerCase() === "later"
+    ? [
+      item.delivery_date ? formatDate(item.delivery_date, lang, false) : "",
+      item.delivery_time || "",
+    ].filter(Boolean).join(" · ")
+    : "";
+
+  const isOnline = String(item.payment_method || "").toLowerCase() === "online";
+  const paymentStatus = String(item.payment_status || "").toLowerCase();
+  const paymentValue = [
+    paymentLabel(item.payment_method, lang),
+    paymentStatus === "paid" ? t(lang, "paid") : isOnline && paymentStatus === "unpaid" ? t(lang, "unpaid") : "",
+  ].filter(Boolean).join(" · ");
+
+  const details = `
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
+      ${detailRow(t(lang, "status"), `<strong style="color:${brandColor};">${statusLabel(item.status, lang)}</strong>`)}
+      ${detailRow(t(lang, "date"), formatDate(item.created_at, lang))}
+      ${detailRow(t(lang, "type"), typeValue)}
+      ${detailRow(t(lang, "scheduled"), schedule)}
+      ${detailRow(t(lang, "payment"), paymentValue)}
+      ${detailRow(t(lang, "customer"), item.customer_name || item.customerName || "")}
+      ${detailRow(t(lang, "phone"), item.customer_phone || item.customerPhone || "")}
+      ${detailRow(t(lang, "email"), item.customer_email || item.customerEmail || "")}
+      ${orderType === "delivery" ? detailRow(t(lang, "address"), item.address || "") : ""}
+      ${orderType === "delivery" ? detailRow(t(lang, "reference"), item.reference || "") : ""}
+      ${detailRow(t(lang, "notes"), item.customer_notes || item.customerNotes || "")}
+    </table>`;
+
+  const itemsBlock = items.length
+    ? `<div style="padding:24px 0 0 0;">
+        ${sectionTitle(t(lang, "items"))}
+        ${itemsTable(items.map((it: any) => itemRow(it, lang)).join(""), lang)}
+      </div>`
+    : "";
+
+  const totals = `
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
+      ${deliveryFee > 0 ? totalRow(t(lang, "subtotal"), money(subtotal), false, brandColor) : ""}
+      ${deliveryFee > 0 ? totalRow(t(lang, "deliveryFee"), money(deliveryFee), false, brandColor) : ""}
+      ${totalRow(t(lang, "total"), money(total), true, brandColor)}
+    </table>`;
+
+  return htmlShell({
+    lang,
+    title: heading,
+    heading,
+    brand,
+    links,
+    body: `${details}${itemsBlock}<div style="padding:16px 0 0 0;">${totals}</div>`,
+  });
+}
+
+function renderReservationEmailTemplate(
+  data: { item: any; brand: Branding; lang: Lang; links: ViewLinks | null },
+): string {
+  const { item, brand, lang, links } = data;
+  const brandColor = safeColor(brand.color);
+  const id = shortId(item);
+  const heading = id ? `${t(lang, "reservation")} #${id}` : t(lang, "reservation");
+
+  const preorder = Array.isArray(item.preorder_items) ? item.preorder_items.filter(Boolean) : [];
+  const preorderTotal = preorder.reduce(
+    (sum: number, it: any) => sum + toNumber(it?.price) * (Number(it?.quantity) > 0 ? Number(it.quantity) : 1),
     0,
   );
 
-  const preorderRowsHtml = preorderItems.map((it: any) => {
-    const qty = it.quantity || 1;
-    const price = (parseFloat(it.price || 0) * qty).toFixed(2);
-    return `
-      <tr>
-        <td style="padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 13px; color: #e2e8f0;">
-          <strong>${qty}x ${it.name || "Producto"}</strong>
-          ${it.instructions ? `<div style="font-size: 11px; color: #94a3b8;">"${it.instructions}"</div>` : ""}
-        </td>
-        <td style="padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 13px; font-weight: bold; color: #f59e0b; text-align: right;">
-          $${price}
-        </td>
-      </tr>
-    `;
-  }).join("");
+  const details = `
+    <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
+      ${detailRow(t(lang, "status"), `<strong style="color:${brandColor};">${statusLabel(item.status, lang)}</strong>`)}
+      ${detailRow(t(lang, "date"), formatDate(item.reservation_date || item.reservationDate, lang, false))}
+      ${detailRow(t(lang, "time"), item.reservation_time || item.reservationTime || "")}
+      ${detailRow(t(lang, "guests"), String(item.party_size || item.partySize || item.guests_count || ""))}
+      ${detailRow(t(lang, "guest"), item.customer_name || item.customerName || "")}
+      ${detailRow(t(lang, "phone"), item.customer_phone || item.customerPhone || "")}
+      ${detailRow(t(lang, "email"), item.customer_email || item.customerEmail || "")}
+      ${detailRow(t(lang, "requests"), item.comments || "")}
+    </table>`;
 
-  return `
-<!DOCTYPE html>
-<html lang="es">
+  const preorderBlock = preorder.length
+    ? `<div style="padding:24px 0 0 0;">
+        ${sectionTitle(t(lang, "preorder"))}
+        ${itemsTable(preorder.map((it: any) => itemRow(it, lang)).join(""), lang)}
+        ${preorderTotal > 0
+          ? `<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
+              ${totalRow(t(lang, "preorderTotal"), money(preorderTotal), true, brandColor)}
+            </table>`
+          : ""}
+      </div>`
+    : "";
+
+  return htmlShell({
+    lang,
+    title: heading,
+    heading,
+    brand,
+    links,
+    body: `${details}${preorderBlock}`,
+  });
+}
+
+function renderEmail(
+  type: string,
+  item: any,
+  brand: Branding,
+  lang: Lang,
+  links: ViewLinks | null = null,
+): string {
+  return type === "reservation"
+    ? renderReservationEmailTemplate({ item, brand, lang, links })
+    : renderOrderEmailTemplate({ item, brand, lang, links });
+}
+
+function emailSubject(type: string, item: any, brand: Branding, lang: Lang): string {
+  const id = shortId(item);
+  const noun = type === "reservation" ? t(lang, "reservation") : t(lang, "order");
+  const label = id ? `${noun} #${id}` : noun;
+  return `${label} ${t(lang, "ready")} - ${brand.name}`;
+}
+
+/**
+ * Language switch links. The rendered email is served back by this same function
+ * (GET ?view=1) so the customer can read the ticket in the other language.
+ * The signature binds the link to the order id and is derived from a server secret,
+ * so the id alone is not enough to read an order.
+ */
+async function signViewToken(type: string, id: string): Promise<string> {
+  const secret = readSecret("MAILGUN_VIEW_SECRET", "mailgunViewSecret") || SERVICE_ROLE_KEY;
+  if (!secret) return "";
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const signature = await crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode(`mailgun-email:view:${type}:${id}`),
+    );
+    return Array.from(new Uint8Array(signature))
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  } catch (err) {
+    console.warn("View token error:", err);
+    return "";
+  }
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function buildViewLinks(type: string, id: string): Promise<ViewLinks | null> {
+  if (!SUPABASE_URL || !isUuid(id)) return null;
+  const signature = await signViewToken(type, id);
+  if (!signature) return null;
+  const base = `${SUPABASE_URL}/functions/v1/mailgun-email?view=1&type=${type}&id=${id}` +
+    `&sig=${signature}&lang=`;
+  return { en: `${base}en`, es: `${base}es` };
+}
+
+function htmlResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy":
+        "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'",
+    },
+  });
+}
+
+function viewErrorPage(message: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>¡Tu Mesa está Lista!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(message)}</title>
 </head>
-<body style="margin:0; padding:0; background-color:#0f172a; font-family:'Outfit', 'Georgia', serif, sans-serif; -webkit-font-smoothing:antialiased;">
-  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#0f172a; padding: 40px 10px;">
-    <tr>
-      <td align="center">
-        <table width="100%" max-width="600" border="0" cellspacing="0" cellpadding="0" style="max-width:600px; background-color:#1e293b; border-radius:20px; overflow:hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid #334155;">
-
-          <!-- Elegant Top Accent Bar -->
-          <tr>
-            <td style="background: linear-gradient(90deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fbf5b7 75%, #aa771c 100%); height: 5px;"></td>
-          </tr>
-
-          <!-- Header Banner -->
-          <tr>
-            <td style="padding: 36px 28px 20px 28px; text-align: center; background-color: #1e293b;">
-              ${restLogo ? `<img src="${restLogo}" alt="${restName}" style="max-height: 80px; max-width: 200px; margin-bottom: 16px; border-radius: 10px; background: #0f172a; padding: 8px; border: 1px solid #334155; display: inline-block;">` : ""}
-              <h1 style="color: #f8fafc; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 2px; font-family: 'Georgia', serif;">
-                ${restName}
-              </h1>
-              <p style="color: #94a3b8; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; margin-top: 6px;">
-                Reservación Confirmada
-              </p>
-            </td>
-          </tr>
-
-          <!-- Table Ready Badge Banner -->
-          <tr>
-            <td style="background-color: #8b5cf6; padding: 18px 24px; text-align: center;">
-              <span style="color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;">
-                ✨ ¡TU MESA Y LUGAR ESTÁN LISTOS!
-              </span>
-            </td>
-          </tr>
-
-          <!-- Content Body -->
-          <tr>
-            <td style="padding: 36px 32px; background-color: #1e293b;">
-              <p style="font-size: 17px; color: #f8fafc; margin-top: 0; margin-bottom: 18px; line-height: 1.6;">
-                Estimado/a <strong style="color: #f59e0b;">${customerName}</strong>,
-              </p>
-              <p style="font-size: 15px; color: #cbd5e1; margin-bottom: 28px; line-height: 1.7;">
-                Nos complace informarte que tu mesa está preparada y lista para recibirte en <strong style="color: #ffffff;">${restName}</strong>. Nuestro equipo te espera para brindarte una experiencia inolvidable.
-              </p>
-
-              <!-- Reservation Details Box -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; border-radius: 16px; padding: 24px; margin-bottom: 28px; border: 1px solid #334155;">
-                <tr>
-                  <td style="font-size: 11px; color: #8b5cf6; text-transform: uppercase; font-weight: 800; letter-spacing: 1.5px; padding-bottom: 14px; border-bottom: 1px solid #1e293b;">
-                    INFORMACIÓN DE LA RESERVACIÓN
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding-top: 14px;">
-                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
-                      <tr>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          📅 Fecha: <strong style="color: #f8fafc;">${resDate}</strong>
-                        </td>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          ⏰ Hora: <strong style="color: #f8fafc;">${resTime}</strong>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          👥 Personas: <strong style="color: #8b5cf6;">${partySize} invitados</strong>
-                        </td>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          📞 Teléfono: <strong style="color: #f8fafc;">${customerPhone}</strong>
-                        </td>
-                      </tr>
-                      ${customerEmail ? `
-                        <tr>
-                          <td colspan="2" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                            ✉️ Correo: <strong style="color: #f8fafc;">${customerEmail}</strong>
-                          </td>
-                        </tr>
-                      ` : ""}
-                      ${shortId ? `
-                        <tr>
-                          <td colspan="2" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                            🔖 Reservación: <strong style="color: #f8fafc;">#${shortId}</strong>
-                          </td>
-                        </tr>
-                      ` : ""}
-                    </table>
-                    ${comments ? `
-                      <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #1e293b; font-size: 13px; color: #cbd5e1;">
-                        <strong>Solicitudes Especiales:</strong> <em>"${comments}"</em>
-                      </div>
-                    ` : ""}
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Pre-ordered items (if any) -->
-              ${preorderItems.length > 0 ? `
-                <h3 style="font-size: 14px; color: #f59e0b; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">
-                  Platillos Pre-ordenados
-                </h3>
-                <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 28px; background-color: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #334155;">
-                  <tbody>
-                    ${preorderRowsHtml}
-                  </tbody>
-                  ${preorderTotal > 0 ? `
-                    <tfoot>
-                      <tr>
-                        <td style="padding: 12px 14px; font-size: 13px; color: #94a3b8; font-weight: 700; border-top: 1px solid #334155;">Total pre-orden</td>
-                        <td style="padding: 12px 14px; font-size: 15px; color: #f59e0b; font-weight: 800; text-align: right; border-top: 1px solid #334155;">$${preorderTotal.toFixed(2)}</td>
-                      </tr>
-                    </tfoot>
-                  ` : ""}
-                </table>
-              ` : ""}
-
-              <!-- Elegant Notice / Welcome Card -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background: linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(245,158,11,0.15) 100%); border: 1px solid #8b5cf6; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 24px;">
-                <tr>
-                  <td>
-                    <p style="margin: 0; font-size: 15px; font-weight: bold; color: #f8fafc;">
-                      📍 ${restName}
-                    </p>
-                    ${restAddress ? `<p style="margin: 6px 0 0 0; font-size: 13px; color: #cbd5e1;">${restAddress}</p>` : ""}
-                    ${restPhone ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #f59e0b;">Teléfono / Reservaciones: ${restPhone}</p>` : ""}
-                    <p style="margin: 10px 0 0 0; font-size: 12px; color: #94a3b8; font-style: italic;">
-                      Te sugerimos llegar con 5 minutos de anticipación.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #0f172a; padding: 24px; text-align: center; color: #64748b; font-size: 12px; border-top: 1px solid #1e293b; line-height: 1.5;">
-              <p style="margin: 0 0 6px 0; font-weight: bold; color: #cbd5e1; font-size: 13px;">${restName}</p>
-              ${restAddress ? `<p style="margin: 0 0 4px 0;">${restAddress}</p>` : ""}
-              ${restPhone ? `<p style="margin: 0 0 12px 0;">Contacto: ${restPhone}</p>` : ""}
-              <p style="margin: 0; opacity: 0.5;">Potenciado por Menutech Platform</p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
+<body style="margin:0;padding:48px 16px;background-color:#f2f3f5;font-family:${EMAIL_FONT};text-align:center;color:#111827;">
+  <p style="margin:0;font-size:14px;">${escapeHtml(message)}</p>
 </body>
-</html>
-  `;
+</html>`;
+}
+
+async function handleViewRequest(req: Request): Promise<Response> {
+  const params = new URL(req.url).searchParams;
+  const type = params.get("type") === "reservation" ? "reservation" : "order";
+  const id = String(params.get("id") || "").trim();
+  const lang = normalizeLang(params.get("lang")) || "en";
+
+  if (!isUuid(id)) return htmlResponse(viewErrorPage("This link is not valid."), 400);
+
+  const expected = await signViewToken(type, id);
+  if (!safeEqual(String(params.get("sig") || ""), expected)) {
+    return htmlResponse(viewErrorPage("This link is not valid."), 403);
+  }
+
+  const table = type === "order" ? "menutech_orders" : "menutech_reservations";
+  const row = (await dbSelect(table, `select=*&id=eq.${id}&limit=1`))?.[0];
+  if (!row) return htmlResponse(viewErrorPage("This record no longer exists."), 404);
+
+  const brand = await resolveBranding(String(row.user_id || ""), {});
+  const item = sanitizeDeep(row) as Record<string, any>;
+  const links = await buildViewLinks(type, id);
+  return htmlResponse(renderEmail(type, item, brand, lang, links));
 }
