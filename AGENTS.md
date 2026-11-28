@@ -177,14 +177,14 @@ demand. The signature is HMAC-SHA256 over `mailgun-email:view:<type>:<id>` using
 `MAILGUN_VIEW_SECRET` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), so the order id alone cannot be
 read; `mailgun-email` must stay deployed with `--no-verify-jwt` for that link to work from an inbox.
 
-Layout: white card on a grey page. Restaurant brand header (logo + name), a darker strip of the
-same brand, then a soft brand-tinted band with the ticket number, date and a `• status` indicator.
-The body keeps 22px between fields and 26px between sections, with dashed ticket separators, a
-brand-tinted item header and a dark navy total bar; the footer is the original dark navy
-(`#1e293b`) with the restaurant details, `@Menutech` and the `EN | ES` switch. Brand colour is
-spread as tints (`tint(colour, 0.07-0.1)`) plus accents, never as a second saturated slab, and the
-status is never a pill or a button. Card is fluid (`width:100%`, `max-width:620px`) with a
-`max-width:620px` media query that stacks the field grid and the footer columns.
+Layout: full-bleed document, not a floating card. The brand bar (logo left, restaurant name,
+`• status` right) and the dark footer span the whole viewport; the body is a 48px-padded invoice:
+ticket number at 38px with the date under it, then data in three columns split by vertical
+hairlines (type/payment/schedule, then customer/phone/email, then address/reference/notes), a
+full-width items table, and the totals as a 380px panel aligned to the right edge. On phones
+(`max-width:760px`) the header stacks, the columns stack with a hairline between each block, and
+the totals panel goes full width. Footer stays the original `#1e293b` band with `#94a3b8` text,
+`@Menutech` and `EN | ES`.
 
 Branding: the logo comes from the restaurant account (`menutech_restaurants.logo_url`, else
 `menutech_web_templates.config.logoImg`, `menutech_footers.config.logo`,
