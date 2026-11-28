@@ -177,12 +177,14 @@ demand. The signature is HMAC-SHA256 over `mailgun-email:view:<type>:<id>` using
 `MAILGUN_VIEW_SECRET` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), so the order id alone cannot be
 read; `mailgun-email` must stay deployed with `--no-verify-jwt` for that link to work from an inbox.
 
-Layout: white card on a grey page with a thin brand-colour top bar and a brand-tinted status
-chip. The brand colour is only an accent (top bar, chip, item amounts, total) — never a large
-block. Header lockup is logo + restaurant name, then a hairline divider, the ticket number and
-date, the label/value grid, the item table and the totals. No section headings, no prose, no
-emoji. Content is left-aligned; the card is fluid (`width:100%`, `max-width:600px`) and a
-`max-width:620px` media query stacks the grid and the footer columns on phones.
+Layout: white card on a grey page. Restaurant brand header (logo + name), a darker strip of the
+same brand, then a soft brand-tinted band with the ticket number, date and a `• status` indicator.
+The body keeps 22px between fields and 26px between sections, with dashed ticket separators, a
+brand-tinted item header and a dark navy total bar; the footer is the original dark navy
+(`#1e293b`) with the restaurant details, `@Menutech` and the `EN | ES` switch. Brand colour is
+spread as tints (`tint(colour, 0.07-0.1)`) plus accents, never as a second saturated slab, and the
+status is never a pill or a button. Card is fluid (`width:100%`, `max-width:620px`) with a
+`max-width:620px` media query that stacks the field grid and the footer columns.
 
 Branding: the logo comes from the restaurant account (`menutech_restaurants.logo_url`, else
 `menutech_web_templates.config.logoImg`, `menutech_footers.config.logo`,
