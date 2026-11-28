@@ -177,10 +177,12 @@ demand. The signature is HMAC-SHA256 over `mailgun-email:view:<type>:<id>` using
 `MAILGUN_VIEW_SECRET` (falls back to `SUPABASE_SERVICE_ROLE_KEY`), so the order id alone cannot be
 read; `mailgun-email` must stay deployed with `--no-verify-jwt` for that link to work from an inbox.
 
-Layout: the light card from the original template — brand-coloured header with the restaurant
-logo and name, white body with an info card, item table and totals, dark footer. Keep it
-left-aligned inside the card and free of section headings; the card is fluid (`width:100%`,
-`max-width:600px`) with a `max-width:620px` media query so it works on phones.
+Layout: white card on a grey page with a thin brand-colour top bar and a brand-tinted status
+chip. The brand colour is only an accent (top bar, chip, item amounts, total) — never a large
+block. Header lockup is logo + restaurant name, then a hairline divider, the ticket number and
+date, the label/value grid, the item table and the totals. No section headings, no prose, no
+emoji. Content is left-aligned; the card is fluid (`width:100%`, `max-width:600px`) and a
+`max-width:620px` media query stacks the grid and the footer columns on phones.
 
 Branding: the logo comes from the restaurant account (`menutech_restaurants.logo_url`, else
 `menutech_web_templates.config.logoImg`, `menutech_footers.config.logo`,
