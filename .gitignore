@@ -19,3 +19,8 @@ android/.pub-cache/
 android/.pub/
 android/build/
 android/menutech_admin.iml
+
+# Android release signing (never commit)
+android/android/key.properties
+android/android/*.jks
+android/android/*.keystore

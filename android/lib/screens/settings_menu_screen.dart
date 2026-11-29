@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/supabase_service.dart';
 import '../services/language_service.dart';
 import 'language_screen.dart';
+import 'legal_screen.dart';
 
 class SettingsMenuScreen extends StatelessWidget {
   const SettingsMenuScreen({super.key});
@@ -19,7 +20,9 @@ class SettingsMenuScreen extends StatelessWidget {
         final currentLangValue = isEs
             ? (currentLang == 'es' ? 'Español' : 'Inglés')
             : (currentLang == 'es' ? 'Spanish' : 'English');
-        final termsText = isEs ? 'Términos y Condiciones' : 'Terms & Conditions';
+        final termsText = isEs ? 'Términos del Servicio' : 'Terms of Service';
+        final privacyText = isEs ? 'Política de Privacidad' : 'Privacy Policy';
+        final deleteAccountText = isEs ? 'Eliminar mi cuenta' : 'Delete my account';
         final logoutText = isEs ? 'Cerrar Sesión' : 'Logout';
 
         return Scaffold(
@@ -59,9 +62,23 @@ class SettingsMenuScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildMenuOption(
                 context,
+                icon: Icons.privacy_tip_outlined,
+                title: privacyText,
+                onTap: () => _openLegal(context, LegalDocument.privacy),
+              ),
+              const SizedBox(height: 16),
+              _buildMenuOption(
+                context,
                 icon: Icons.description_outlined,
                 title: termsText,
-                onTap: () => _showTermsDialog(context, isEs),
+                onTap: () => _openLegal(context, LegalDocument.terms),
+              ),
+              const SizedBox(height: 16),
+              _buildMenuOption(
+                context,
+                icon: Icons.delete_forever_outlined,
+                title: deleteAccountText,
+                onTap: () => _openLegal(context, LegalDocument.accountDeletion),
               ),
               const SizedBox(height: 16),
               _buildMenuOption(
@@ -194,27 +211,10 @@ class SettingsMenuScreen extends StatelessWidget {
     );
   }
 
-  void _showTermsDialog(BuildContext context, bool isEs) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-        title: Text(isEs ? 'Términos y Condiciones' : 'Terms & Conditions', style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Text(
-            isEs
-                ? 'El contenido de los términos y condiciones se agregará aquí muy pronto.\n\nAl usar esta aplicación, aceptas cumplir con nuestros estándares de servicio y políticas de procesamiento de datos.'
-                : 'Terms and conditions content will be added here soon.\n\nBy using this application, you agree to comply with our service standards and data processing policies.',
-            style: const TextStyle(height: 1.5),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(isEs ? 'CERRAR' : 'CLOSE', style: const TextStyle(color: Color(0xFFFF9533), fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+  void _openLegal(BuildContext context, LegalDocument document) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => LegalScreen(initialDocument: document)),
     );
   }
 }

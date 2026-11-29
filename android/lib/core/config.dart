@@ -4,4 +4,10 @@ class AppConfig {
 
   static const String cloudinaryCloudName = "dzklt0a5u";
   static const String cloudinaryUploadPreset = "Menutech";
+
+  // Legal links. These must match the URLs registered in Google Play Console.
+  static const String privacyPolicyUrl = "https://menutech.io/privacy.html";
+  static const String termsOfServiceUrl = "https://menutech.io/terms.html";
+  static const String accountDeletionUrl = "https://menutech.io/account-deletion.html";
+  static const String supportEmail = "admin@menutech.io";
 }

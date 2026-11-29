@@ -18,11 +18,12 @@ dependencies:
   flutter_thermal_printer_pos: ^0.0.4
   audioplayers: ^5.2.1
   network_info_plus: ^6.0.0
-  permission_handler: ^11.3.1
   url_launcher: ^6.3.2
   webview_flutter: ^4.10.0
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.4
 

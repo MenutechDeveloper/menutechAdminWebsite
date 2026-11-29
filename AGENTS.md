@@ -213,3 +213,35 @@ or reservation date/time/guests), items, payment, status and total. Filters cove
 (name, email, phone, address, ID), period (today, last 7 days, this month, last 30 days, all
 time), type and status, with a result count and revenue summary. Clicking a row opens a details
 drawer; status actions keep the drawer open instead of jumping tabs.
+
+## Android app release (`android/`)
+- Toolchain that matches this project: **Flutter 3.44.x** (Dart 3.12), Gradle 8.14, AGP 8.11.1,
+  Kotlin 2.2.20, `compileSdk`/`targetSdk` 36, `minSdk` 24. Flutter 3.50+ requires Gradle 9.3.1 and
+  AGP 9.x, so upgrading Flutter also means migrating Gradle/AGP.
+- Release signing lives in `android/android/app/build.gradle.kts` (the only build file; a stray
+  untracked `build.gradle` in the same folder silently overrides it, delete any copy). It reads
+  `android/android/key.properties` (`storePassword`, `keyPassword`, `keyAlias`, `storeFile`), which
+  is gitignored. Building `bundleRelease` without it fails on purpose.
+- `android/PUBLICAR_EN_GOOGLE_PLAY.txt` holds the step-by-step Play Console instructions.
+- Permissions are trimmed in `android/android/app/src/main/AndroidManifest.xml` with
+  `tools:node="remove"` (location, Bluetooth, storage) because the printer plugin declares them and
+  the app only uses TCP/9100 plus `ACCESS_WIFI_STATE`. Check the merged result with
+  `aapt2 dump badging build/app/outputs/flutter-apk/app-debug.apk`.
+
+## Ticket printing
+- `lib/services/ticket_payload_builder.dart` builds the DantSu-tagged payload (`[C]`, `[L]`, `[R]`,
+  `<b>`, `<img>`) and strips those characters from customer data, so a customer name can never
+  inject markup. `print_service.dart` only handles transport, logo fallback and storage.
+- `lib/services/printer_discovery.dart` scans the local /24 for port 9100; it has no Flutter
+  imports so tests and `tool/` scripts can drive it.
+- Verify without hardware: `dart run tool/fake_printer.dart` (listens on 9100, saves and renders the
+  ticket) and `dart run tool/print_check.dart <ip> [--test]`. `flutter test` covers the payload, a
+  real TCP transfer and subnet discovery.
+
+## Legal pages
+- Published from `docs/`: `privacy.html`, `terms.html`, `account-deletion.html`
+  (`https://menutech.io/privacy.html`, `/terms.html`, `/account-deletion.html`), shared styles in
+  `docs/assets/legal.css`. They must stay reachable without login: Play checks them at review time.
+- `lib/screens/legal_screen.dart` shows them in a WebView (JavaScript off, non-menutech.io links open
+  in the browser) with an offline summary fallback; URLs live in `lib/core/config.dart` and must
+  match the Play Console entries.

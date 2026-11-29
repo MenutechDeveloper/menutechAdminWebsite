@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:intl/intl.dart';
 import '../models/order_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_thermal_printer_pos/flutter_thermal_printer_pos.dart';
 import 'package:network_info_plus/network_info_plus.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'supabase_service.dart';
+import 'printer_discovery.dart';
+import 'ticket_payload_builder.dart';
 
 class PrintService {
   static final PrintService _instance = PrintService._internal();
@@ -99,91 +99,43 @@ class PrintService {
   }
 
   Future<List<String>> discoverPrinters() async {
-    List<String> discoveredIps = [];
-
-    // Request permissions but do not block execution if they are not fully granted
-    try {
-      await [
-        Permission.locationWhenInUse,
-        Permission.nearbyWifiDevices,
-      ].request();
-    } catch (e) {
-      print("Permission request failed: $e");
+    final localIp = await _localIpAddress();
+    final subnet = PrinterDiscovery.subnetOf(localIp);
+    if (subnet == null) {
+      print("No valid local IP/subnet detected.");
+      return [];
     }
+    return PrinterDiscovery.scanSubnet(subnet: subnet);
+  }
 
-    final info = NetworkInfo();
-    String? wifiIP;
+  Future<String?> _localIpAddress() async {
     try {
-      wifiIP = await info.getWifiIP();
+      final ip = await NetworkInfo().getWifiIP();
+      if (ip != null && ip.isNotEmpty) return ip;
     } catch (e) {
       print("Failed to get wifi IP: $e");
     }
 
-    // Robust fallback: use network interfaces if getWifiIP is null or empty
-    if (wifiIP == null || wifiIP.isEmpty) {
-      try {
-        final interfaces = await NetworkInterface.list(
-          includeLoopback: false,
-          type: InternetAddressType.IPv4,
-        );
-        for (var interface in interfaces) {
-          for (var addr in interface.addresses) {
-            if (!addr.isLoopback && addr.address.startsWith('192.168.')) {
-              wifiIP = addr.address;
-              break;
-            }
-          }
-          if (wifiIP != null) break;
-        }
-        if (wifiIP == null && interfaces.isNotEmpty) {
-          for (var interface in interfaces) {
-            for (var addr in interface.addresses) {
-              if (!addr.isLoopback && !addr.address.startsWith('127.')) {
-                wifiIP = addr.address;
-                break;
-              }
-            }
-            if (wifiIP != null) break;
-          }
-        }
-      } catch (e) {
-        print("Failed to get network interfaces: $e");
-      }
-    }
-
-    if (wifiIP == null || !wifiIP.contains('.')) {
-      print("No valid local IP/subnet detected.");
-      return [];
-    }
-
-    final String subnet = wifiIP.substring(0, wifiIP.lastIndexOf('.'));
-
-    // Scan in chunks to avoid socket exhaustion
-    const int chunkSize = 30;
-    for (int i = 1; i < 255; i += chunkSize) {
-      final List<Future<String?>> tasks = [];
-      for (int j = i; j < i + chunkSize && j < 255; j++) {
-        tasks.add(_checkPrinter('$subnet.$j'));
-      }
-      final results = await Future.wait(tasks);
-      for (var result in results) {
-        if (result != null) discoveredIps.add(result);
-      }
-      // If we found at least one, we can stop early if we want "auto-connect"
-      // but let's find all and let the UI handle it.
-    }
-
-    return discoveredIps;
-  }
-
-  Future<String?> _checkPrinter(String host) async {
+    // getWifiIP can return nothing on newer Android versions, so fall back to
+    // the interfaces the device already has.
     try {
-      final socket = await Socket.connect(host, 9100, timeout: const Duration(milliseconds: 1500));
-      socket.destroy();
-      return host;
+      final interfaces = await NetworkInterface.list(
+        includeLoopback: false,
+        type: InternetAddressType.IPv4,
+      );
+      final addresses = [
+        for (final interface in interfaces)
+          for (final addr in interface.addresses)
+            if (!addr.isLoopback) addr.address
+      ];
+      for (final address in addresses) {
+        if (address.startsWith('192.168.')) return address;
+      }
+      if (addresses.isNotEmpty) return addresses.first;
     } catch (e) {
-      return null;
+      print("Failed to get network interfaces: $e");
     }
+    return null;
   }
 
   Future<void> removePrinterIp(String ip) async {
@@ -225,7 +177,7 @@ class PrintService {
   Future<bool> printTicket(OrderModel order, String ip) async {
     try {
       final config = await getTicketConfig(order.userId);
-      final payload = _buildPayload(order, config);
+      final payload = TicketPayloadBuilder.build(order, config);
 
       print("Attempting printTcp with logo to IP: $ip, payload length: ${payload.length}");
       await FlutterThermalPrinterPos.printTcp(
@@ -248,7 +200,8 @@ class PrintService {
       try {
         print("Attempting fallback text-only print without logo to IP: $ip...");
         final config = await getTicketConfig(order.userId);
-        final payloadWithoutLogo = _buildPayload(order, config, includeLogo: false);
+        final payloadWithoutLogo =
+            TicketPayloadBuilder.build(order, config, includeLogo: false);
 
         await FlutterThermalPrinterPos.printTcp(
           ip: ip,
@@ -268,109 +221,41 @@ class PrintService {
     }
   }
 
-  String _buildPayload(OrderModel order, Map<String, dynamic>? configData, {bool includeLogo = true}) {
-    StringBuffer sb = StringBuffer();
-
-    Map<String, dynamic>? config;
-    final rawConfig = configData?['config'];
-    if (rawConfig is Map) {
-      config = rawConfig.map((key, value) => MapEntry(key.toString(), value));
-    } else if (rawConfig is String && rawConfig.isNotEmpty) {
+  /// Prints a self contained test ticket. Used by the printer settings screen
+  /// so a restaurant can confirm a new printer works before service.
+  Future<bool> printTestTicket(String ip) async {
+    try {
+      final user = _supabase.currentUser;
+      final config = user != null ? await getTicketConfig(user.id) : null;
+      final payload = TicketPayloadBuilder.buildTestTicket(
+        configData: config,
+        printerIp: ip,
+      );
+      await FlutterThermalPrinterPos.printTcp(
+        ip: ip,
+        port: 9100,
+        payload: payload,
+        autoCut: true,
+        openCashbox: false,
+        mmFeedPaper: 20,
+      );
+      return true;
+    } catch (_) {
       try {
-        final decoded = jsonDecode(rawConfig);
-        if (decoded is Map) {
-          config = decoded.map((key, value) => MapEntry(key.toString(), value));
-        }
-      } catch (e) {
-        print("Error decoding config JSON string: $e");
+        final payload =
+            TicketPayloadBuilder.buildTestTicket(printerIp: ip);
+        await FlutterThermalPrinterPos.printTcp(
+          ip: ip,
+          port: 9100,
+          payload: payload,
+          autoCut: true,
+          openCashbox: false,
+          mmFeedPaper: 20,
+        );
+        return true;
+      } catch (_) {
+        return false;
       }
     }
-
-    final header = config?['header_text'] ?? "MENUTECH";
-    final footer = config?['footer_text'] ?? "Thank you for your order!\nPowered by Menutech";
-    final logoUrl = config?['logo_url'] as String?;
-    final showLogo = includeLogo && (config?['show_logo'] ?? true);
-
-    // Logo
-    if (showLogo) {
-      if (logoUrl != null && logoUrl.isNotEmpty) {
-        sb.writeln("[C]<img>$logoUrl</img>");
-      } else {
-        sb.writeln("[C]<img>https://menutech.services/assets/img/logomt.png</img>");
-      }
-    }
-
-    // Header
-    sb.writeln("[C]<b>$header</b>");
-    sb.writeln("[C]ORDER TICKET");
-    sb.writeln("[C]================================");
-
-    // Order Info
-    final displayId = order.id.length > 8 ? order.id.substring(0, 8) : order.id;
-    sb.writeln("[L]Order ID: $displayId");
-    sb.writeln("[L]Date: ${DateFormat('yyyy-MM-dd HH:mm').format(order.createdAt)}");
-    sb.writeln("[L]Type: ${order.orderType.toUpperCase()}");
-    sb.writeln("[C]--------------------------------");
-
-    // Customer Info
-    sb.writeln("[L]Customer: ${order.customerName}");
-    sb.writeln("[L]Phone: ${order.customerPhone}");
-    if (order.address != null) {
-      sb.writeln("[L]Address: ${order.address}");
-    }
-    if (order.reference != null) {
-      sb.writeln("[L]Ref: ${order.reference}");
-    }
-    sb.writeln("[C]--------------------------------");
-
-    // Items
-    sb.writeln("[L]ITEMS:");
-    for (var item in order.items) {
-      final itemTotal = (item.total ?? (item.price * item.quantity)).toStringAsFixed(2);
-      sb.writeln("[L]${item.quantity}x ${item.name}[R]\$ $itemTotal");
-
-      if (item.size != null) sb.writeln("[L]  Size: ${item.size}");
-      if (item.toppings != null && item.toppings!.isNotEmpty) {
-        sb.writeln("[L]  Toppings: ${item.toppings!.join(', ')}");
-      }
-      if (item.instructions != null) {
-        sb.writeln("[L]  Note: ${item.instructions}");
-      }
-    }
-
-    sb.writeln("[C]--------------------------------");
-
-    // Delivery, Discount & Subtotal calculation
-    final fee = order.deliveryFee ?? 0.0;
-    final discount = order.discountAmount ?? 0.0;
-    final promoName = order.appliedPromo?['headline'] ?? order.appliedPromo?['name'];
-
-    if (fee > 0 || discount > 0) {
-      final sub = order.subtotal ?? (order.totalAmount - fee + discount);
-      sb.writeln("[L]Subtotal:[R]\$ ${sub.toStringAsFixed(2)}");
-      if (fee > 0) {
-        final zoneLabel = order.deliveryZoneName != null ? "Delivery (${order.deliveryZoneName}):" : "Delivery Fee:";
-        sb.writeln("[L]$zoneLabel[R]\$ ${fee.toStringAsFixed(2)}");
-      }
-      if (discount > 0) {
-        final label = promoName != null ? "Promo ($promoName):" : "Promo Discount:";
-        sb.writeln("[L]$label[R]-\$ ${discount.toStringAsFixed(2)}");
-      }
-      sb.writeln("[C]--------------------------------");
-    }
-
-    // Footer
-    sb.writeln("[L]<b>TOTAL</b>[R]<b>\$${order.totalAmount.toStringAsFixed(2)}</b>");
-
-    if (order.customerNotes != null) {
-      sb.writeln("[C]--------------------------------");
-      sb.writeln("[L]NOTES:");
-      sb.writeln("[L]${order.customerNotes}");
-    }
-
-    sb.writeln("[C]================================");
-    sb.writeln("[C]$footer");
-
-    return sb.toString();
   }
 }

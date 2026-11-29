@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 import '../services/supabase_service.dart';
+import 'legal_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -148,11 +150,62 @@ class _LoginScreenState extends State<LoginScreen> {
                         : const Text('Sign In', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                   ),
                 ),
+                const SizedBox(height: 28),
+                const _LegalNotice(),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LegalNotice extends StatelessWidget {
+  const _LegalNotice();
+
+  void _open(BuildContext context, LegalDocument document) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => LegalScreen(initialDocument: document)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEs = LanguageService.instance.currentLanguage.value == 'es';
+    const linkStyle = TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w600,
+      color: Color(0xFFB05A00),
+      decoration: TextDecoration.underline,
+    );
+
+    return Column(
+      children: [
+        Text(
+          isEs
+              ? 'Al iniciar sesión aceptas nuestros Términos del Servicio y la Política de Privacidad.'
+              : 'By signing in you agree to our Terms of Service and Privacy Policy.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, height: 1.4),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          children: [
+            GestureDetector(
+              onTap: () => _open(context, LegalDocument.terms),
+              child: Text(isEs ? 'Términos del Servicio' : 'Terms of Service', style: linkStyle),
+            ),
+            GestureDetector(
+              onTap: () => _open(context, LegalDocument.privacy),
+              child: Text(isEs ? 'Política de Privacidad' : 'Privacy Policy', style: linkStyle),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

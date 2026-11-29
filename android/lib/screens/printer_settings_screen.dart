@@ -225,7 +225,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> with Sing
       padding: const EdgeInsets.all(24.0),
       itemCount: _printerIps.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
+      itemBuilder: (_, index) {
         final ip = _printerIps[index];
         final isActive = ip == _activeIp;
         final name = _printerNames[ip] ?? "Unnamed Printer";
@@ -503,6 +503,7 @@ class _ConfigurePrinterScreenState extends State<ConfigurePrinterScreen> {
   late final TextEditingController _ipController;
   final _nameController = TextEditingController();
   bool _isTesting = false;
+  bool _isTestPrinting = false;
   String? _testStatus; // null, "success", "failed"
 
   @override
@@ -544,6 +545,30 @@ class _ConfigurePrinterScreenState extends State<ConfigurePrinterScreen> {
     if (success) {
       ChatbotWidget.notifyPrinterConnected(ip, _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : null);
     }
+  }
+
+  Future<void> _printTestTicket() async {
+    final ip = _ipController.text.trim();
+    if (ip.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter an IP address'), backgroundColor: Colors.red),
+      );
+      return;
+    }
+
+    setState(() => _isTestPrinting = true);
+    final success = await _printService.printTestTicket(ip);
+    if (!mounted) return;
+    setState(() => _isTestPrinting = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success
+            ? 'Test ticket sent to $ip'
+            : 'Could not print. Check the IP, that the printer is on, and that it accepts port 9100.'),
+        backgroundColor: success ? Colors.green : Colors.red,
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -663,6 +688,26 @@ class _ConfigurePrinterScreenState extends State<ConfigurePrinterScreen> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFFF9533),
                       side: const BorderSide(color: Color(0xFFFF9533)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _isTestPrinting ? null : _printTestTicket,
+                    icon: _isTestPrinting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.receipt_long_rounded),
+                    label: const Text("TEST TICKET"),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFF9533),
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),

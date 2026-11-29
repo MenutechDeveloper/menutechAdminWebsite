@@ -1,0 +1,149 @@
+==========================================================
+ GENERAR EL ARCHIVO PARA PUBLICAR EN GOOGLE PLAY (.aab)
+ App: Menutech  ·  Proyecto: android/  ·  Paquete: com.menutech.app
+==========================================================
+
+IMPORTANTE: Play NO acepta APK para apps nuevas. Se sube un .aab
+(Android App Bundle) firmado con TU llave de carga (upload key).
+Si el .aab se firma con la llave de debug, Play lo rechaza.
+
+
+----------------------------------------------------------
+PASO 1 · Crear la llave de carga (una sola vez en la vida)
+----------------------------------------------------------
+En Android Studio:  Build > Generate Signed Bundle / APK...  >  Android App Bundle
+  - "Create new..."  (keystore path)
+  - Key store path:  guarda el archivo FUERA del repo, por ejemplo
+        C:\Users\TU_USUARIO\menutech-upload.jks   (Windows)
+        /Users/TU_USUARIO/menutech-upload.jks     (Mac)
+  - Password: la que elijas (apúntala)
+  - Alias: upload
+  - Key password: la misma
+  - Validity: 25 años o más
+  - Certificate: tu nombre / empresa
+
+  >> RESPALDA ese .jks y las contraseñas (Drive privado, gestor de
+     contraseñas). Si lo pierdes, NO podrás volver a actualizar la app.
+     Google no lo puede recuperar.
+
+  Alternativa por terminal (igual de válida):
+     keytool -genkeypair -v -keystore menutech-upload.jks ^
+       -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 ^
+       -alias upload
+
+
+----------------------------------------------------------
+PASO 2 · Conectar la llave con el proyecto
+----------------------------------------------------------
+Crea el archivo   android/android/key.properties   (sí, dos carpetas
+"android": el proyecto Flutter está en android/ y Gradle en android/android/)
+
+     storePassword=TU_PASSWORD
+     keyPassword=TU_PASSWORD
+     keyAlias=upload
+     storeFile=C:/Users/TU_USUARIO/menutech-upload.jks
+
+  - Usa / o barra invertida, nunca comillas.
+  - Este archivo ya está en .gitignore: NO se sube a GitHub.
+  - build.gradle.kts ya lee este archivo automáticamente.
+  - Si falta el archivo y compilas un bundle, el build se detiene con
+    el mensaje "Missing android/key.properties" (es a propósito).
+
+
+----------------------------------------------------------
+PASO 3 · Subir la versión
+----------------------------------------------------------
+En   android/pubspec.yaml   cambia el número de versión:
+     version: 1.0.1+2      ->   version: 1.0.1+3
+El número después del "+" (versionCode) SIEMPRE debe ser mayor que el
+último que subiste a Play. Si no, Play rechaza la subida.
+
+
+----------------------------------------------------------
+PASO 4 · Generar el .aab
+----------------------------------------------------------
+Opción A (Android Studio, la que pediste):
+  Build > Generate Signed Bundle / APK...
+  1. Android App Bundle  >  Next
+  2. Module: app
+  3. Key store path: tu .jks  +  passwords  +  Alias: upload  >  Next
+  4. Build Variant: release   >  Create
+  5. El archivo queda en:
+        android/android/app/release/app-release.aab
+
+Opción B (terminal, más rápida y reproducible):
+  cd android
+  flutter build appbundle --release
+  -> android/build/app/outputs/bundle/release/app-release.aab
+
+Si el build falla por la versión de Gradle/AGP, ejecuta:
+  flutter doctor -v      y actualiza Flutter; este proyecto compila con
+  Flutter 3.44.x (Gradle 8.14, AGP 8.11.1, compileSdk 36, minSdk 24).
+
+Comprobar que quedó firmado con TU llave (no con debug):
+  jarsigner -verify -verbose -certs <ruta>/app-release.aab
+  Debe mostrar tu nombre/empresa en CN=...
+
+
+----------------------------------------------------------
+PASO 5 · Subirlo a Play Console
+----------------------------------------------------------
+Play Console > tu app > Producción > Crear nueva versión > Subir el .aab
+(la primera vez: "Prueba interna" es más rápido para validar).
+
+Antes de enviar a revisión, revisa estos 6 puntos (los que más
+rechazos causan):
+
+ 1. URL de la política de privacidad:
+        https://menutech.io/privacy.html
+    (debe abrir sin login; ya está publicada en el sitio)
+
+ 2. Eliminación de cuenta (obligatorio si la app crea cuentas):
+        https://menutech.io/account-deletion.html
+    La app también lo tiene dentro: Configuración > Eliminar mi cuenta.
+
+ 3. "Acceso a la app": la app pide login, así que Play necesita
+    credenciales de prueba. Pon un restaurante demo con usuario y
+    contraseña reales y explica: "inicia sesión con estas credenciales
+    para ver pedidos, menú e impresora". Sin esto casi siempre rechazan.
+
+ 4. "Seguridad de los datos": declara que se recogen correo, nombre,
+    teléfono y pedidos; que se cifran en tránsito; que NO se comparten
+    con terceros para publicidad; y que el usuario puede pedir borrado.
+    Debe coincidir con https://menutech.io/privacy.html
+
+ 5. Público objetivo: app de negocios (18+), no dirigida a niños.
+    Anuncios: NO.
+
+ 6. Ficha: icono 512x512 PNG, gráfico destacado 1024x500, al menos 2
+    capturas de teléfono, categoría "Negocios", descripción corta y
+    completa, correo de contacto admin@menutech.io
+
+
+----------------------------------------------------------
+PERMISOS (ya revisados, no toques el AndroidManifest)
+----------------------------------------------------------
+El APK final solo declara:
+  INTERNET, ACCESS_WIFI_STATE, ACCESS_NETWORK_STATE
+  (+ USE_BIOMETRIC / CREDENTIAL_MANAGER_SET_ORIGIN que agrega la
+     librería de Supabase; no son permisos peligrosos)
+
+Se eliminaron con tools:node="remove" los permisos de ubicación,
+Bluetooth y almacenamiento que metía el plugin de impresora.
+Si vuelves a agregar un plugin, revisa que no reincorpore permisos.
+
+
+----------------------------------------------------------
+PROBAR LA IMPRESORA ANTES DE PUBLICAR
+----------------------------------------------------------
+1. En una computadora en la misma Wi-Fi:
+     cd android
+     dart run tool/fake_printer.dart
+   Muestra la IP a usar (por ejemplo 192.168.1.50).
+2. En la app: Ajustes > Impresora > agregar esa IP > probar.
+3. El ticket aparece en la terminal y se guarda en
+     android/build/last_ticket.txt
+4. Con una Epson real (TM-m30, TM-T20, TM-T88 con interfaz Ethernet):
+   misma IP y puerto 9100. Usa el "ticket de prueba" de la app.
+5. Tests automáticos del ticket:
+     cd android && flutter test
