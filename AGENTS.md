@@ -185,9 +185,15 @@ control itself is not translated.
 fixed sentence: `order_type` (`pickup`/`delivery`) → "ready for pickup" / "ready for delivery",
 `status === "delivered"` → "has been delivered", and `payment_method`/`payment_status` →
 "Paid online" / "Online payment pending" / "Pay at pickup" / "Cash on delivery" / "Pay at the
-restaurant". The body sentence stays short and generic ("Your order is ready…") — never "prepared
-with dedication" or a promise that the order can still be collected. Reservations use
-`status === "attended"` to switch to "Thanks for visiting"; otherwise "Your table is ready".
+restaurant" (see `resolvePaymentInfo()`). The body sentence stays short and generic ("Your order is
+ready…") — never "prepared with dedication" or a promise that the order can still be collected.
+
+The reservation email uses the **same light design** as the order email (brand header, green badge,
+detail card, items table, dark footer). `resolveReservationState()` picks badge/message/subject from
+`status`: `attended`/`finished` → "Thanks for visiting", `ready` → "Your table is ready",
+`confirmed` → "Your reservation is confirmed", anything else → "We received your reservation".
+Party size reads `party_size` then `guests_count`; pre-ordered items reuse the order items table with
+a "Pre-order total" row.
 
 ## Customer order form & tracking
 The checkout form (`menutechUI.js`, `openCartPopup`) requires name, phone and a valid email;
