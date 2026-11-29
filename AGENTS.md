@@ -174,6 +174,21 @@ Sending is silent by design: `adminOrders.html` only toasts when it fails, and t
 once `email_notified_at` is set. That badge needs the SQL migration; without the column it simply
 never appears.
 
+Email content is **English by default** (no emoji, inline styles only, 600px table layout). Both
+templates start with `renderTranslateBar()`, which shows a Google Translate icon that calls the
+`translate.google.com/translate_a/element.js` widget (`mtTranslateToSpanish()`) to switch the whole
+email to Spanish in place — it works in clients that run JavaScript (Apple Mail, browser preview)
+and is a plain link to Google Translate elsewhere. Keep the bar's `class="notranslate"` so the
+control itself is not translated.
+
+`resolveOrderFulfillment()` decides the wording, badge and subject from the order row instead of a
+fixed sentence: `order_type` (`pickup`/`delivery`) → "ready for pickup" / "ready for delivery",
+`status === "delivered"` → "has been delivered", and `payment_method`/`payment_status` →
+"Paid online" / "Online payment pending" / "Pay at pickup" / "Cash on delivery" / "Pay at the
+restaurant". The body sentence stays short and generic ("Your order is ready…") — never "prepared
+with dedication" or a promise that the order can still be collected. Reservations use
+`status === "attended"` to switch to "Thanks for visiting"; otherwise "Your table is ready".
+
 ## Customer order form & tracking
 The checkout form (`menutechUI.js`, `openCartPopup`) requires name, phone and a valid email;
 delivery orders also require the address, and scheduled orders require date and time.
