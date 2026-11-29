@@ -354,8 +354,10 @@ serve(async (req: Request) => {
 
     const subject = sanitizeHeader(
       type === "order"
-        ? `¡Tu pedido está listo! - ${brand.name}`
-        : `¡Tu reservación está lista! - ${brand.name}`,
+        ? `${resolveOrderFulfillment(merged).subject} - ${brand.name}`
+        : String(merged.status || "").toLowerCase() === "attended"
+        ? `Thanks for visiting ${brand.name}`
+        : `Your table is ready - ${brand.name}`,
     );
 
     const htmlContent = type === "order"
@@ -462,8 +464,85 @@ serve(async (req: Request) => {
   }
 });
 
+type OrderFulfillment = {
+  isDelivery: boolean;
+  isCompleted: boolean;
+  paidOnline: boolean;
+  paymentLabel: string;
+  paymentTone: string;
+  readyPhrase: string;
+  badge: string;
+  subject: string;
+};
+
+// The email is sent when the order is ready (status "finished"), so the wording
+// stays short and factual and only the highlighted phrase depends on the
+// fulfillment and payment chosen by the customer.
+function resolveOrderFulfillment(item: any): OrderFulfillment {
+  const orderType = String(item?.order_type || item?.orderType || "").toLowerCase();
+  const isDelivery = orderType === "delivery";
+  const paymentMethod = String(item?.payment_method || item?.paymentMethod || "cash").toLowerCase();
+  const paymentStatus = String(item?.payment_status || item?.paymentStatus || "").toLowerCase();
+  const status = String(item?.status || "").toLowerCase();
+  const paidOnline = paymentStatus === "paid";
+  const isCompleted = status === "delivered";
+
+  let paymentLabel = isDelivery ? "Cash on delivery" : "Pay at pickup";
+  if (paidOnline) paymentLabel = paymentMethod === "online" ? "Paid online" : "Paid";
+  else if (paymentMethod === "online") paymentLabel = "Online payment pending";
+  else if (paymentMethod === "restaurant") paymentLabel = "Pay at the restaurant";
+
+  const readyPhrase = isCompleted ? "delivered" : isDelivery ? "ready for delivery" : "ready for pickup";
+
+  return {
+    isDelivery,
+    isCompleted,
+    paidOnline,
+    paymentLabel,
+    paymentTone: paidOnline ? "#047857" : "#b45309",
+    readyPhrase,
+    badge: isCompleted ? "ORDER DELIVERED" : isDelivery ? "READY FOR DELIVERY" : "READY FOR PICKUP",
+    subject: isCompleted
+      ? "Your order has been delivered"
+      : isDelivery
+      ? "Your order is ready for delivery"
+      : "Your order is ready for pickup",
+  };
+}
+
+const TRANSLATE_WIDGET = `
+  <div id="google_translate_element" style="display:none;"></div>
+  <script>
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'es', autoDisplay: false }, 'google_translate_element');
+    }
+    function mtTranslateToSpanish() {
+      var combo = document.querySelector('#google_translate_element select.goog-te-combo');
+      if (combo) {
+        combo.value = 'es';
+        combo.dispatchEvent(new Event('change', { bubbles: true }));
+        return false;
+      }
+      document.cookie = 'googtrans=/en/es;path=/';
+      return false;
+    }
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>`;
+
+function renderTranslateBar(options: { background: string; color: string; border: string }): string {
+  return `
+          <tr>
+            <td class="notranslate" style="background-color: ${options.background}; padding: 10px 24px; text-align: right; border-bottom: 1px solid ${options.border}; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+              <a href="https://translate.google.com/?sl=en&amp;tl=es&amp;op=translate" onclick="return mtTranslateToSpanish();" style="text-decoration: none; font-size: 12px; letter-spacing: 0.3px; color: ${options.color};">
+                <img src="https://www.gstatic.com/images/branding/product/1x/translate_24dp.png" alt="Google Translate" width="16" height="16" style="vertical-align: middle; border: 0; margin-right: 6px;">
+                <span style="vertical-align: middle;">Read in Spanish</span>
+              </a>
+            </td>
+          </tr>`;
+}
+
 /**
- * Modern Responsive HTML Template for Order Ready Email
+ * Responsive HTML template for the "order ready" email.
  */
 function renderOrderEmailTemplate(data: {
   item: any;
@@ -482,12 +561,11 @@ function renderOrderEmailTemplate(data: {
     : (deliveryFee > 0 ? (parseFloat(total) - deliveryFee).toFixed(2) : total);
   // `item` is the DB row after sanitizeDeep(), so its strings are already HTML-escaped.
   const zoneName = item.delivery_zone_name || item.deliveryZoneName;
-  const orderType = item.order_type || item.orderType;
-  const deliveryType = orderType === "delivery"
-    ? (zoneName ? `Entrega a Domicilio (${zoneName})` : "Entrega a Domicilio / Delivery")
-    : "Recoger en Local / Pickup";
-  const paymentMethod = (item.payment_method || item.paymentMethod || "Efectivo").toUpperCase();
-  const customerName = item.customer_name || item.customerName || "Cliente";
+  const fulfillment = resolveOrderFulfillment(item);
+  const modeLabel = fulfillment.isDelivery
+    ? (zoneName ? `Delivery (${zoneName})` : "Delivery")
+    : "Pickup";
+  const customerName = item.customer_name || item.customerName || "Customer";
   const customerPhone = item.customer_phone || item.customerPhone || "N/A";
   const customerEmail = item.customer_email || item.customerEmail || "";
   const customerNotes = item.customer_notes || item.customerNotes;
@@ -498,57 +576,79 @@ function renderOrderEmailTemplate(data: {
     : "";
   const shortId = String(item.id || "").slice(0, 8).toUpperCase();
 
+  const detailRow = (label: string, value: string, valueStyle = ""): string => value
+    ? `<tr>
+                    <td style="padding: 7px 0; font-size: 12px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; width: 40%; vertical-align: top;">${label}</td>
+                    <td style="padding: 7px 0; font-size: 14px; color: #1a202c; font-weight: 600; ${valueStyle}">${value}</td>
+                  </tr>`
+    : "";
+
   const itemsRowsHtml = items.map((it: any) => {
     const qty = it.quantity || 1;
     const price = (parseFloat(it.price || 0) * qty).toFixed(2);
     const meta = [
-      it.size ? `Tamaño: ${it.size}` : "",
+      it.size ? `Size: ${it.size}` : "",
       it.toppings && it.toppings.length > 0 ? `Toppings: ${it.toppings.join(", ")}` : "",
-      it.instructions ? `Nota: "${it.instructions}"` : ""
-    ].filter(Boolean).join(" • ");
+      it.instructions ? `Note: "${it.instructions}"` : "",
+    ].filter(Boolean).join(" · ");
 
     return `
       <tr>
         <td style="padding: 12px 16px; border-bottom: 1px solid #edf2f7; font-size: 14px; color: #2d3748;">
-          <strong style="color: #1a202c;">${qty}x ${it.name || "Producto"}</strong>
+          <strong style="color: #1a202c;">${qty}x ${it.name || "Item"}</strong>
           ${meta ? `<div style="font-size: 12px; color: #718096; margin-top: 4px;">${meta}</div>` : ""}
         </td>
-        <td style="padding: 12px 16px; border-bottom: 1px solid #edf2f7; font-size: 14px; font-weight: bold; color: ${brandColor}; text-align: right;">
+        <td style="padding: 12px 16px; border-bottom: 1px solid #edf2f7; font-size: 14px; font-weight: 700; color: ${brandColor}; text-align: right; white-space: nowrap;">
           $${price}
         </td>
       </tr>
     `;
   }).join("");
 
+  const bodyLine = fulfillment.isCompleted
+    ? `Your order has been <strong style="color: #10b981;">${fulfillment.readyPhrase}</strong>. Thanks for ordering at <strong style="color: #1a202c;">${restName}</strong>.`
+    : `Your order is <strong style="color: #10b981;">${fulfillment.readyPhrase}</strong>. Thanks for ordering at <strong style="color: #1a202c;">${restName}</strong>.`;
+
   return `
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>¡Tu pedido está listo!</title>
+  <meta name="color-scheme" content="light">
+  <title>${fulfillment.subject}</title>
 </head>
 <body style="margin:0; padding:0; background-color:#f4f6f9; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased;">
+  ${TRANSLATE_WIDGET}
   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f4f6f9; padding: 40px 10px;">
     <tr>
       <td align="center">
-        <table width="100%" max-width="600" border="0" cellspacing="0" cellpadding="0" style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
+
+          <tr>
+            <td style="background-color: ${brandColor}; height: 5px; line-height: 5px; font-size: 0;">&nbsp;</td>
+          </tr>
+
+          ${renderTranslateBar({ background: "#ffffff", color: "#4a5568", border: "#edf2f7" })}
 
           <!-- Header Banner -->
           <tr>
-            <td style="background-color: ${brandColor}; padding: 32px 24px; text-align: center;">
-              ${restLogo ? `<img src="${restLogo}" alt="${restName}" style="max-height: 70px; max-width: 180px; margin-bottom: 12px; border-radius: 8px; background: #ffffff; padding: 6px; display: inline-block;">` : ""}
-              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">
+            <td style="background-color: ${brandColor}; padding: 32px 24px 26px 24px; text-align: center;">
+              ${restLogo ? `<img src="${restLogo}" alt="${restName}" style="max-height: 70px; max-width: 180px; margin-bottom: 14px; border-radius: 10px; background: #ffffff; padding: 6px; display: inline-block;">` : ""}
+              <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;">
                 ${restName}
               </h1>
+              <p style="color: #ffffff; opacity: 0.8; margin: 6px 0 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">
+                Order update
+              </p>
             </td>
           </tr>
 
           <!-- Ready Badge Banner -->
           <tr>
             <td style="background-color: #10b981; padding: 16px 24px; text-align: center;">
-              <span style="color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">
-                🎉 ¡TU PEDIDO ESTÁ LISTO!
+              <span style="color: #ffffff; font-size: 15px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;">
+                ${fulfillment.badge}
               </span>
             </td>
           </tr>
@@ -556,76 +656,93 @@ function renderOrderEmailTemplate(data: {
           <!-- Content Body -->
           <tr>
             <td style="padding: 32px 28px;">
-              <p style="font-size: 16px; color: #2d3748; margin-top: 0; margin-bottom: 20px; line-height: 1.6;">
-                Hola <strong style="color: #1a202c;">${customerName}</strong>,
+              <p style="font-size: 16px; color: #2d3748; margin-top: 0; margin-bottom: 18px; line-height: 1.6;">
+                Hi <strong style="color: #1a202c;">${customerName}</strong>,
               </p>
-              <p style="font-size: 15px; color: #4a5568; margin-bottom: 24px; line-height: 1.6;">
-                ¡Buenas noticias! Tu pedido ha sido preparado con dedicación y ya se encuentra <strong style="color: #10b981;">listo para recoger o entregar</strong>.
+              <p style="font-size: 15px; color: #4a5568; margin: 0 0 24px 0; line-height: 1.7;">
+                ${bodyLine}
               </p>
 
+              ${fulfillment.paidOnline ? `
+                <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; margin-bottom: 24px;">
+                  <tr>
+                    <td style="padding: 12px 16px; font-size: 13px; color: #065f46; font-weight: 700;">
+                      Payment received. Thank you!
+                    </td>
+                  </tr>
+                </table>
+              ` : ""}
+
               <!-- Order Info Card -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid #e2e8f0;">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 26px;">
                 <tr>
-                  <td style="font-size: 13px; color: #718096; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; padding-bottom: 10px;">
-                    DETALLES DE ENTREGA
+                  <td style="padding: 16px 18px 6px 18px; font-size: 12px; color: #718096; text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">
+                    Order details
                   </td>
                 </tr>
                 <tr>
-                  <td style="font-size: 14px; color: #2d3748; line-height: 1.8;">
-                    <strong>Modalidad:</strong> ${deliveryType}<br>
-                    ${shortId ? `<strong>Pedido:</strong> #${shortId}<br>` : ""}
-                    ${schedule ? `<strong>Programado:</strong> ${schedule}<br>` : ""}
-                    <strong>Teléfono:</strong> ${customerPhone}<br>
-                    ${customerEmail ? `<strong>Correo:</strong> ${customerEmail}<br>` : ""}
-                    <strong>Método de pago:</strong> ${paymentMethod}<br>
-                    ${address ? `<strong>Dirección:</strong> ${address}<br>` : ""}
-                    ${reference ? `<strong>Referencia:</strong> ${reference}<br>` : ""}
-                    ${customerNotes ? `<strong>Instrucciones:</strong> <em>"${customerNotes}"</em><br>` : ""}
+                  <td style="padding: 0 18px 16px 18px;">
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="table-layout: fixed;">
+                      ${detailRow("Order", shortId ? `#${shortId}` : "")}
+                      ${detailRow("Mode", modeLabel)}
+                      ${detailRow("Scheduled for", schedule)}
+                      ${detailRow("Phone", customerPhone)}
+                      ${detailRow("Email", customerEmail)}
+                      ${detailRow("Payment", fulfillment.paymentLabel, `color: ${fulfillment.paymentTone};`)}
+                      ${detailRow("Address", address)}
+                      ${detailRow("Reference", reference)}
+                      ${detailRow("Instructions", customerNotes ? `<em>"${customerNotes}"</em>` : "")}
+                    </table>
                   </td>
                 </tr>
               </table>
 
               <!-- Order Items Table -->
-              <h3 style="font-size: 15px; color: #1a202c; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                Resumen del Pedido
+              <h3 style="font-size: 12px; color: #718096; margin: 0 0 12px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">
+                Order summary
               </h3>
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 24px; border: 1px solid #edf2f7; border-radius: 8px; overflow: hidden;">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 26px; border: 1px solid #edf2f7; border-radius: 8px; overflow: hidden;">
                 <thead>
                   <tr style="background-color: #f7fafc;">
-                    <th align="left" style="padding: 10px 16px; font-size: 12px; color: #718096; text-transform: uppercase; border-bottom: 1px solid #edf2f7;">Producto</th>
-                    <th align="right" style="padding: 10px 16px; font-size: 12px; color: #718096; text-transform: uppercase; border-bottom: 1px solid #edf2f7;">Subtotal</th>
+                    <th align="left" style="padding: 10px 16px; font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #edf2f7;">Item</th>
+                    <th align="right" style="padding: 10px 16px; font-size: 11px; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #edf2f7;">Subtotal</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${itemsRowsHtml || `<tr><td colspan="2" style="padding:12px; font-size:14px; color:#718096;">Detalles del pedido procesados</td></tr>`}
+                  ${itemsRowsHtml || `<tr><td colspan="2" style="padding: 12px 16px; font-size: 14px; color: #718096;">Order details processed</td></tr>`}
                 </tbody>
                 <tfoot>
                   ${deliveryFee > 0 ? `
                     <tr style="background-color: #f8fafc;">
-                      <td style="padding: 10px 16px; font-size: 14px; color: #718096; border-top: 1px solid #edf2f7;">Subtotal productos</td>
+                      <td style="padding: 10px 16px; font-size: 14px; color: #718096; border-top: 1px solid #edf2f7;">Items subtotal</td>
                       <td style="padding: 10px 16px; font-size: 14px; color: #2d3748; text-align: right; border-top: 1px solid #edf2f7;">$${subtotal}</td>
                     </tr>
                     <tr style="background-color: #f8fafc;">
-                      <td style="padding: 10px 16px; font-size: 14px; color: #718096;">Costo de envío ${zoneName ? `(${zoneName})` : ''}</td>
+                      <td style="padding: 10px 16px; font-size: 14px; color: #718096;">Delivery fee ${zoneName ? `(${zoneName})` : ""}</td>
                       <td style="padding: 10px 16px; font-size: 14px; color: #2d3748; text-align: right;">$${deliveryFee.toFixed(2)}</td>
                     </tr>
-                  ` : ''}
+                  ` : ""}
                   <tr style="background-color: #f8fafc;">
-                    <td style="padding: 14px 16px; font-size: 16px; font-weight: 800; color: #1a202c; border-top: 1.5px solid #edf2f7;">Total</td>
+                    <td style="padding: 14px 16px; font-size: 15px; font-weight: 800; color: #1a202c; border-top: 1.5px solid #edf2f7;">Total</td>
                     <td style="padding: 14px 16px; font-size: 18px; font-weight: 800; color: ${brandColor}; text-align: right; border-top: 1.5px solid #edf2f7;">$${total}</td>
                   </tr>
                 </tfoot>
               </table>
 
-              <!-- Action Callout Box -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 24px;">
+              <!-- Location / Delivery Callout -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; text-align: center; margin-bottom: 8px;">
                 <tr>
-                  <td>
-                    <p style="margin: 0; font-size: 15px; font-weight: bold; color: #065f46;">
-                      📍 ¡Te esperamos en ${restName}!
+                  <td style="padding: 18px;">
+                    <p style="margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #718096;">
+                      ${fulfillment.isDelivery ? "Delivering to" : "Pickup at"}
                     </p>
-                    ${restAddress ? `<p style="margin: 6px 0 0 0; font-size: 13px; color: #047857;">${restAddress}</p>` : ""}
-                    ${restPhone ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #047857;">Teléfono / WhatsApp: ${restPhone}</p>` : ""}
+                    <p style="margin: 6px 0 0 0; font-size: 16px; font-weight: 800; color: #1a202c;">
+                      ${restName}
+                    </p>
+                    ${fulfillment.isDelivery && address ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #4a5568;">${address}</p>` : ""}
+                    ${fulfillment.isDelivery && reference ? `<p style="margin: 2px 0 0 0; font-size: 13px; color: #718096;">Ref: ${reference}</p>` : ""}
+                    ${!fulfillment.isDelivery && restAddress ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #4a5568;">${restAddress}</p>` : ""}
+                    ${restPhone ? `<p style="margin: 6px 0 0 0; font-size: 13px; color: ${brandColor}; font-weight: 600;">${restPhone}</p>` : ""}
                   </td>
                 </tr>
               </table>
@@ -635,11 +752,11 @@ function renderOrderEmailTemplate(data: {
 
           <!-- Footer -->
           <tr>
-            <td style="background-color: #1e293b; padding: 24px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.5;">
-              <p style="margin: 0 0 8px 0; font-weight: bold; color: #f8fafc; font-size: 13px;">${restName}</p>
+            <td style="background-color: #1e293b; padding: 24px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.6;">
+              <p style="margin: 0 0 8px 0; font-weight: 700; color: #f8fafc; font-size: 13px;">${restName}</p>
               ${restAddress ? `<p style="margin: 0 0 4px 0;">${restAddress}</p>` : ""}
-              ${restPhone ? `<p style="margin: 0 0 12px 0;">Contacto: ${restPhone}</p>` : ""}
-              <p style="margin: 0; opacity: 0.6;">Potenciado por Menutech Platform</p>
+              ${restPhone ? `<p style="margin: 0 0 12px 0;">${restPhone}</p>` : ""}
+              <p style="margin: 0; opacity: 0.6;">Powered by Menutech Platform</p>
             </td>
           </tr>
 
@@ -653,7 +770,7 @@ function renderOrderEmailTemplate(data: {
 }
 
 /**
- * Elegant Responsive HTML Template for Reservation Ready Email
+ * Elegant dark HTML template for the reservation email.
  */
 function renderReservationEmailTemplate(data: {
   item: any;
@@ -663,19 +780,20 @@ function renderReservationEmailTemplate(data: {
   restPhone: string;
   restAddress: string;
 }): string {
-  const { item, restName, restLogo, brandColor, restPhone, restAddress } = data;
+  const { item, restName, restLogo, restPhone, restAddress } = data;
   const preorderItems = Array.isArray(item.preorder_items)
     ? item.preorder_items
     : (Array.isArray(item.preorderItems) ? item.preorderItems : []);
   // `item` is the DB row after sanitizeDeep(), so its strings are already HTML-escaped.
   const partySize = item.party_size || item.partySize || item.guests_count || 2;
-  const resDate = item.reservation_date || item.reservationDate || "Hoy";
-  const resTime = item.reservation_time || item.reservationTime || "Por llegar";
-  const customerName = item.customer_name || item.customerName || "Comensal";
+  const resDate = item.reservation_date || item.reservationDate || "Today";
+  const resTime = item.reservation_time || item.reservationTime || "TBD";
+  const customerName = item.customer_name || item.customerName || "Guest";
   const customerPhone = item.customer_phone || item.customerPhone || "N/A";
   const customerEmail = item.customer_email || item.customerEmail || "";
   const comments = item.comments || "";
   const shortId = String(item.id || "").slice(0, 8).toUpperCase();
+  const attended = String(item.status || "").toLowerCase() === "attended";
   const preorderTotal = preorderItems.reduce(
     (sum: number, it: any) => sum + parseFloat(it.price || 0) * (it.quantity || 1),
     0,
@@ -687,111 +805,114 @@ function renderReservationEmailTemplate(data: {
     return `
       <tr>
         <td style="padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 13px; color: #e2e8f0;">
-          <strong>${qty}x ${it.name || "Producto"}</strong>
+          <strong>${qty}x ${it.name || "Item"}</strong>
           ${it.instructions ? `<div style="font-size: 11px; color: #94a3b8;">"${it.instructions}"</div>` : ""}
         </td>
-        <td style="padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 13px; font-weight: bold; color: #f59e0b; text-align: right;">
+        <td style="padding: 10px 14px; border-bottom: 1px solid #334155; font-size: 13px; font-weight: 700; color: #f59e0b; text-align: right;">
           $${price}
         </td>
       </tr>
     `;
   }).join("");
 
+  const detailCell = (label: string, value: string, width: string, valueColor = "#f8fafc"): string => `
+                        <td width="${width}" style="padding: 6px 0; font-size: 12px; color: #94a3b8; vertical-align: top;">
+                          ${label}
+                          <div style="font-size: 14px; font-weight: 700; color: ${valueColor}; margin-top: 2px;">${value}</div>
+                        </td>`;
+
+  const detailRowFull = (label: string, value: string): string => `
+                      <tr>
+                        <td colspan="2" style="padding: 6px 0; font-size: 12px; color: #94a3b8; vertical-align: top;">
+                          ${label}
+                          <div style="font-size: 14px; font-weight: 700; color: #f8fafc; margin-top: 2px;">${value}</div>
+                        </td>
+                      </tr>`;
+
+  const message = attended
+    ? `Thanks for visiting <strong style="color: #ffffff;">${restName}</strong>. We hope you enjoyed your stay, and we look forward to seeing you again.`
+    : `Your table is ready at <strong style="color: #ffffff;">${restName}</strong>. We look forward to welcoming you.`;
+
   return `
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>¡Tu Mesa está Lista!</title>
+  <meta name="color-scheme" content="dark">
+  <title>${attended ? "Thanks for visiting" : "Your table is ready"}</title>
 </head>
-<body style="margin:0; padding:0; background-color:#0f172a; font-family:'Outfit', 'Georgia', serif, sans-serif; -webkit-font-smoothing:antialiased;">
+<body style="margin:0; padding:0; background-color:#0f172a; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased;">
+  ${TRANSLATE_WIDGET}
   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#0f172a; padding: 40px 10px;">
     <tr>
       <td align="center">
-        <table width="100%" max-width="600" border="0" cellspacing="0" cellpadding="0" style="max-width:600px; background-color:#1e293b; border-radius:20px; overflow:hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid #334155;">
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:600px; background-color:#1e293b; border-radius:20px; overflow:hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid #334155;">
 
           <!-- Elegant Top Accent Bar -->
           <tr>
-            <td style="background: linear-gradient(90deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fbf5b7 75%, #aa771c 100%); height: 5px;"></td>
+            <td style="background: linear-gradient(90deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fbf5b7 75%, #aa771c 100%); height: 5px; line-height: 5px; font-size: 0;">&nbsp;</td>
           </tr>
+
+          ${renderTranslateBar({ background: "#1e293b", color: "#94a3b8", border: "#334155" })}
 
           <!-- Header Banner -->
           <tr>
-            <td style="padding: 36px 28px 20px 28px; text-align: center; background-color: #1e293b;">
+            <td style="padding: 32px 28px 22px 28px; text-align: center; background-color: #1e293b;">
               ${restLogo ? `<img src="${restLogo}" alt="${restName}" style="max-height: 80px; max-width: 200px; margin-bottom: 16px; border-radius: 10px; background: #0f172a; padding: 8px; border: 1px solid #334155; display: inline-block;">` : ""}
               <h1 style="color: #f8fafc; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 2px; font-family: 'Georgia', serif;">
                 ${restName}
               </h1>
-              <p style="color: #94a3b8; font-size: 13px; text-transform: uppercase; letter-spacing: 2px; margin-top: 6px;">
-                Reservación Confirmada
+              <p style="color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin: 8px 0 0 0;">
+                Reservation details
               </p>
             </td>
           </tr>
 
-          <!-- Table Ready Badge Banner -->
+          <!-- Status Badge Banner -->
           <tr>
             <td style="background-color: #8b5cf6; padding: 18px 24px; text-align: center;">
-              <span style="color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;">
-                ✨ ¡TU MESA Y LUGAR ESTÁN LISTOS!
+              <span style="color: #ffffff; font-size: 15px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;">
+                ${attended ? "THANK YOU FOR VISITING" : "YOUR TABLE IS READY"}
               </span>
             </td>
           </tr>
 
           <!-- Content Body -->
           <tr>
-            <td style="padding: 36px 32px; background-color: #1e293b;">
-              <p style="font-size: 17px; color: #f8fafc; margin-top: 0; margin-bottom: 18px; line-height: 1.6;">
-                Estimado/a <strong style="color: #f59e0b;">${customerName}</strong>,
+            <td style="padding: 34px 32px; background-color: #1e293b;">
+              <p style="font-size: 16px; color: #f8fafc; margin-top: 0; margin-bottom: 16px; line-height: 1.6;">
+                Hi <strong style="color: #f59e0b;">${customerName}</strong>,
               </p>
-              <p style="font-size: 15px; color: #cbd5e1; margin-bottom: 28px; line-height: 1.7;">
-                Nos complace informarte que tu mesa está preparada y lista para recibirte en <strong style="color: #ffffff;">${restName}</strong>. Nuestro equipo te espera para brindarte una experiencia inolvidable.
+              <p style="font-size: 15px; color: #cbd5e1; margin: 0 0 28px 0; line-height: 1.7;">
+                ${message}
               </p>
 
               <!-- Reservation Details Box -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; border-radius: 16px; padding: 24px; margin-bottom: 28px; border: 1px solid #334155;">
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; border-radius: 16px; border: 1px solid #334155; margin-bottom: 26px;">
                 <tr>
-                  <td style="font-size: 11px; color: #8b5cf6; text-transform: uppercase; font-weight: 800; letter-spacing: 1.5px; padding-bottom: 14px; border-bottom: 1px solid #1e293b;">
-                    INFORMACIÓN DE LA RESERVACIÓN
+                  <td style="padding: 20px 22px 4px 22px; font-size: 11px; color: #8b5cf6; text-transform: uppercase; font-weight: 800; letter-spacing: 1.5px; border-bottom: 1px solid #1e293b; padding-bottom: 14px;">
+                    Reservation information
                   </td>
                 </tr>
                 <tr>
-                  <td style="padding-top: 14px;">
-                    <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                  <td style="padding: 12px 22px 20px 22px;">
+                    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="table-layout: fixed;">
                       <tr>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          📅 Fecha: <strong style="color: #f8fafc;">${resDate}</strong>
-                        </td>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          ⏰ Hora: <strong style="color: #f8fafc;">${resTime}</strong>
-                        </td>
+                        ${detailCell("Date", resDate, "50%")}
+                        ${detailCell("Time", resTime, "50%")}
                       </tr>
                       <tr>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          👥 Personas: <strong style="color: #8b5cf6;">${partySize} invitados</strong>
-                        </td>
-                        <td width="50%" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                          📞 Teléfono: <strong style="color: #f8fafc;">${customerPhone}</strong>
-                        </td>
+                        ${detailCell("Party size", `${partySize} guests`, "50%", "#a78bfa")}
+                        ${detailCell("Phone", customerPhone, "50%")}
                       </tr>
-                      ${customerEmail ? `
-                        <tr>
-                          <td colspan="2" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                            ✉️ Correo: <strong style="color: #f8fafc;">${customerEmail}</strong>
-                          </td>
-                        </tr>
-                      ` : ""}
-                      ${shortId ? `
-                        <tr>
-                          <td colspan="2" style="padding: 6px 0; font-size: 14px; color: #94a3b8;">
-                            🔖 Reservación: <strong style="color: #f8fafc;">#${shortId}</strong>
-                          </td>
-                        </tr>
-                      ` : ""}
+                      ${customerEmail ? detailRowFull("Email", customerEmail) : ""}
+                      ${shortId ? detailRowFull("Reservation", `#${shortId}`) : ""}
                     </table>
                     ${comments ? `
-                      <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #1e293b; font-size: 13px; color: #cbd5e1;">
-                        <strong>Solicitudes Especiales:</strong> <em>"${comments}"</em>
+                      <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #1e293b; font-size: 13px; color: #cbd5e1;">
+                        <strong style="color: #94a3b8; text-transform: uppercase; font-size: 11px; letter-spacing: 1px;">Special requests</strong>
+                        <div style="margin-top: 4px;"><em>"${comments}"</em></div>
                       </div>
                     ` : ""}
                   </td>
@@ -800,8 +921,8 @@ function renderReservationEmailTemplate(data: {
 
               <!-- Pre-ordered items (if any) -->
               ${preorderItems.length > 0 ? `
-                <h3 style="font-size: 14px; color: #f59e0b; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">
-                  Platillos Pre-ordenados
+                <h3 style="font-size: 12px; color: #f59e0b; margin: 0 0 12px 0; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px;">
+                  Pre-ordered items
                 </h3>
                 <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse: collapse; margin-bottom: 28px; background-color: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #334155;">
                   <tbody>
@@ -810,7 +931,7 @@ function renderReservationEmailTemplate(data: {
                   ${preorderTotal > 0 ? `
                     <tfoot>
                       <tr>
-                        <td style="padding: 12px 14px; font-size: 13px; color: #94a3b8; font-weight: 700; border-top: 1px solid #334155;">Total pre-orden</td>
+                        <td style="padding: 12px 14px; font-size: 12px; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; border-top: 1px solid #334155;">Pre-order total</td>
                         <td style="padding: 12px 14px; font-size: 15px; color: #f59e0b; font-weight: 800; text-align: right; border-top: 1px solid #334155;">$${preorderTotal.toFixed(2)}</td>
                       </tr>
                     </tfoot>
@@ -818,18 +939,16 @@ function renderReservationEmailTemplate(data: {
                 </table>
               ` : ""}
 
-              <!-- Elegant Notice / Welcome Card -->
-              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background: linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(245,158,11,0.15) 100%); border: 1px solid #8b5cf6; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 24px;">
+              <!-- Restaurant Card -->
+              <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background: linear-gradient(135deg, rgba(139,92,246,0.15) 0%, rgba(245,158,11,0.15) 100%); border: 1px solid #8b5cf6; border-radius: 16px; margin-bottom: 8px;">
                 <tr>
-                  <td>
-                    <p style="margin: 0; font-size: 15px; font-weight: bold; color: #f8fafc;">
-                      📍 ${restName}
+                  <td style="padding: 20px; text-align: center;">
+                    <p style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">
+                      ${restName}
                     </p>
                     ${restAddress ? `<p style="margin: 6px 0 0 0; font-size: 13px; color: #cbd5e1;">${restAddress}</p>` : ""}
-                    ${restPhone ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #f59e0b;">Teléfono / Reservaciones: ${restPhone}</p>` : ""}
-                    <p style="margin: 10px 0 0 0; font-size: 12px; color: #94a3b8; font-style: italic;">
-                      Te sugerimos llegar con 5 minutos de anticipación.
-                    </p>
+                    ${restPhone ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #f59e0b; font-weight: 600;">${restPhone}</p>` : ""}
+                    ${attended ? "" : `<p style="margin: 10px 0 0 0; font-size: 12px; color: #94a3b8; font-style: italic;">Please arrive 5 minutes before your reservation time.</p>`}
                   </td>
                 </tr>
               </table>
@@ -839,11 +958,11 @@ function renderReservationEmailTemplate(data: {
 
           <!-- Footer -->
           <tr>
-            <td style="background-color: #0f172a; padding: 24px; text-align: center; color: #64748b; font-size: 12px; border-top: 1px solid #1e293b; line-height: 1.5;">
-              <p style="margin: 0 0 6px 0; font-weight: bold; color: #cbd5e1; font-size: 13px;">${restName}</p>
+            <td style="background-color: #0f172a; padding: 24px; text-align: center; color: #64748b; font-size: 12px; border-top: 1px solid #1e293b; line-height: 1.6;">
+              <p style="margin: 0 0 6px 0; font-weight: 700; color: #cbd5e1; font-size: 13px;">${restName}</p>
               ${restAddress ? `<p style="margin: 0 0 4px 0;">${restAddress}</p>` : ""}
-              ${restPhone ? `<p style="margin: 0 0 12px 0;">Contacto: ${restPhone}</p>` : ""}
-              <p style="margin: 0; opacity: 0.5;">Potenciado por Menutech Platform</p>
+              ${restPhone ? `<p style="margin: 0 0 12px 0;">${restPhone}</p>` : ""}
+              <p style="margin: 0; opacity: 0.6;">Powered by Menutech Platform</p>
             </td>
           </tr>
 
