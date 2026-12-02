@@ -307,20 +307,24 @@
             <!-- Collapsible Drag & Drop Area for Direct Menu Transcription -->
             <div id="transcribe-drop-container" class="hidden" style="margin-bottom: 24px; animation: fadeIn 0.3s ease;">
                 <div class="transcribe-card" style="background: var(--card); border: 2px dashed var(--orange); border-radius: 28px; padding: 28px; text-align: center; position: relative;">
-                    <input type="file" id="transcribe-file-input" accept="image/*" style="display:none;" onchange="handleTranscribeFileSelect(event)">
+                    <input type="file" id="transcribe-file-input" accept="image/*" multiple style="display:none;" onchange="handleTranscribeFileSelect(event)">
                     <div id="transcribe-drop-zone" style="cursor: pointer; padding: 24px; border-radius: 20px; transition: background 0.2s;" onclick="document.getElementById('transcribe-file-input').click()" ondragover="handleTranscribeDragOver(event)" ondragleave="handleTranscribeDragLeave(event)" ondrop="handleTranscribeDrop(event)">
                         <i class="fa-solid fa-cloud-arrow-up" style="font-size: 3rem; color: var(--orange); margin-bottom: 12px;"></i>
-                        <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 6px; color: var(--text);">Arrastra tu imagen del menú aquí o haz clic para seleccionar</h4>
-                        <p style="font-size: 0.8rem; color: var(--text-dim);">La IA transcribirá automáticamente todas las secciones, platillos, descripciones y precios</p>
+                        <h4 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 6px; color: var(--text);">Arrastra una o varias imágenes del menú aquí o haz clic para seleccionar</h4>
+                        <p style="font-size: 0.8rem; color: var(--text-dim);">Se transcribirán en el orden que aparecen. Puedes numerarlas y reordenarlas antes de generar.</p>
                     </div>
-                    <div id="transcribe-preview-area" class="hidden" style="margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px;">
-                        <img id="transcribe-preview-img" src="" alt="Vista previa" style="max-width: 260px; max-height: 220px; border-radius: 16px; border: 2px solid var(--orange); object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.1);">
-                        <span id="transcribe-preview-name" style="font-size: 0.85rem; font-weight: 700; color: var(--text);">imagen.png</span>
+                    <div id="transcribe-queue-area" class="hidden" style="margin-top: 18px; text-align: left;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
+                            <span id="transcribe-queue-summary" style="font-size: 0.8rem; font-weight: 700; color: var(--text-dim);">0 imágenes</span>
+                            <button class="btn-export" type="button" onclick="clearTranscribeQueue()" style="padding: 6px 12px; font-size: 0.72rem;">Vaciar</button>
+                        </div>
+                        <div id="transcribe-queue-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
                     </div>
-                    <div style="margin-top: 22px; display: flex; justify-content: center; gap: 12px;">
+                    <div style="margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px;">
                         <button class="btn-export primary" id="btn-generate-transcription" onclick="executeTranscriptionFromPage()" style="padding: 12px 32px; font-size: 0.95rem;">
                             Generar
                         </button>
+                        <span id="transcribe-progress" style="font-size: 0.8rem; font-weight: 700; color: var(--text-dim);"></span>
                     </div>
                 </div>
             </div>
@@ -347,6 +351,7 @@
 
     <script type="module">
         import { supabase as sb } from './supabase.js';
+        import { MT_CONFIG } from './config.js';
 
         window.lastTranscribedMenu = null;
 
@@ -553,33 +558,57 @@
                 }
 
                 // Standardize categories & dishes into adminMenus format
-                const newCategories = (transcribed.categories || []).map(cat => {
+                const newCategories = [];
+                const categoryIndex = new Map();
+
+                (transcribed.categories || []).forEach(cat => {
+                    const categoryName = String(cat?.name || 'General').trim() || 'General';
+                    const categoryKey = normalizeMenuKey(categoryName);
+                    let targetCategory = categoryIndex.get(categoryKey);
+
+                    if (!targetCategory) {
+                        targetCategory = {
+                            name: categoryName,
+                            description: '',
+                            image: '',
+                            visibility: { days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59', startDate: '', endDate: '' },
+                            dishes: []
+                        };
+                        categoryIndex.set(categoryKey, targetCategory);
+                        newCategories.push(targetCategory);
+                    }
+
+                    const dishIndex = new Map(targetCategory.dishes.map(dish => [normalizeMenuKey(dish.name), dish]));
                     const rawDishes = cat.dishes || cat.items || [];
-                    const formattedDishes = rawDishes.map(d => {
-                        let parsedPrice = 0;
-                        if (typeof d.price === 'number') parsedPrice = d.price;
-                        else if (typeof d.price === 'string') {
-                            const cleaned = d.price.replace(/[^0-9\.]/g, '');
-                            parsedPrice = parseFloat(cleaned) || 0;
-                        }
-                        return {
-                            name: d.name || 'Platillo',
-                            description: d.description || '',
-                            price: parsedPrice,
+
+                    rawDishes.forEach(d => {
+                        const dishName = String(d?.name || '').trim() || 'Platillo';
+                        const dishKey = normalizeMenuKey(dishName);
+                        const formattedDish = {
+                            name: dishName,
+                            description: d?.description || '',
+                            price: parseMenuPrice(d?.price),
                             image: '',
                             sizes: [],
                             toppings: []
                         };
-                    });
+                        const existingDish = dishIndex.get(dishKey);
 
-                    return {
-                        name: cat.name || 'General',
-                        description: '',
-                        image: '',
-                        visibility: { days: [0, 1, 2, 3, 4, 5, 6], start: '00:00', end: '23:59', startDate: '', endDate: '' },
-                        dishes: formattedDishes
-                    };
+                        if (!existingDish) {
+                            targetCategory.dishes.push(formattedDish);
+                            dishIndex.set(dishKey, formattedDish);
+                        } else {
+                            if (!existingDish.description && formattedDish.description) {
+                                existingDish.description = formattedDish.description;
+                            }
+                            if (formattedDish.price > 0) {
+                                existingDish.price = formattedDish.price;
+                            }
+                        }
+                    });
                 });
+
+                const restaurantName = String(transcribed.restaurant?.name || '').trim() || accountName || '';
 
                 // Get target user profile to determine slug & domain
                 const { data: targetProfile } = await sb.from('profiles').select('*').eq('id', targetUserId).single();
@@ -593,11 +622,18 @@
                 let slug = defaultSlug.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 
                 if (selectedMenuMode === 'create') {
+                    const { data: existingCreateMenu } = await sb.from('menutech_menus').select('id').eq('user_id', targetUserId).maybeSingle();
+                    if (existingCreateMenu && !confirm(`La cuenta ${accountName} ya tiene un menú. "create" reemplazará TODO el menú actual. ¿Deseas continuar?`)) {
+                        showToast("Operación cancelada. Usa update para agregar solo los platillos nuevos.", "warning");
+                        return;
+                    }
+
                     // Full overwrite / creation from scratch
                     const finalConfig = {
                         categories: newCategories,
                         toppings: []
                     };
+                    if (restaurantName) finalConfig.restaurant_name = restaurantName;
 
                     const { error } = await sb.from('menutech_menus').upsert({
                         user_id: targetUserId,
@@ -612,31 +648,22 @@
                     if (error) throw error;
                     showToast(`Menú digital CREADO con éxito para ${accountName}.`, "success");
                 } else {
-                    // UPDATE mode: Merge missing categories and dishes
+                    // UPDATE mode: merge new categories/dishes, skip duplicates and refresh changed prices
                     const { data: existingMenu } = await sb.from('menutech_menus').select('*').eq('user_id', targetUserId).maybeSingle();
 
-                    let existingConfig = existingMenu?.config || { categories: [], toppings: [] };
-                    if (!existingConfig.categories) existingConfig.categories = [];
-                    if (!existingConfig.toppings) existingConfig.toppings = [];
-
-                    newCategories.forEach(newCat => {
-                        let existingCat = existingConfig.categories.find(c => c.name.toLowerCase().trim() === newCat.name.toLowerCase().trim());
-
-                        if (!existingCat) {
-                            // Add new category directly
-                            existingConfig.categories.push(newCat);
-                        } else {
-                            // Category exists: append missing dishes
-                            if (!existingCat.dishes) existingCat.dishes = [];
-
-                            newCat.dishes.forEach(newDish => {
-                                const dishExists = existingCat.dishes.some(d => d.name.toLowerCase().trim() === newDish.name.toLowerCase().trim());
-                                if (!dishExists) {
-                                    existingCat.dishes.push(newDish);
-                                }
-                            });
+                    let existingConfig = existingMenu?.config || {};
+                    if (typeof existingConfig === 'string') {
+                        try {
+                            existingConfig = JSON.parse(existingConfig);
+                        } catch (_e) {
+                            existingConfig = {};
                         }
-                    });
+                    }
+                    if (!Array.isArray(existingConfig.categories)) existingConfig.categories = [];
+                    if (!Array.isArray(existingConfig.toppings)) existingConfig.toppings = [];
+                    if (!existingConfig.restaurant_name && restaurantName) existingConfig.restaurant_name = restaurantName;
+
+                    const stats = mergeNewCategoriesIntoConfig(existingConfig, newCategories);
 
                     const finalSlug = existingMenu?.slug || slug;
                     const finalDomain = existingMenu?.domain || domain;
@@ -652,7 +679,17 @@
                     }, { onConflict: 'user_id' });
 
                     if (error) throw error;
-                    showToast(`Menú digital ACTUALIZADO con éxito para ${accountName}.`, "success");
+
+                    const changes = [];
+                    if (stats.addedCategories) changes.push(`${stats.addedCategories} categoría${stats.addedCategories === 1 ? '' : 's'} nueva${stats.addedCategories === 1 ? '' : 's'}`);
+                    if (stats.addedDishes) changes.push(`${stats.addedDishes} platillo${stats.addedDishes === 1 ? '' : 's'} nuevo${stats.addedDishes === 1 ? '' : 's'}`);
+                    if (stats.updatedPrices) changes.push(`${stats.updatedPrices} precio${stats.updatedPrices === 1 ? '' : 's'} actualizado${stats.updatedPrices === 1 ? '' : 's'}`);
+                    if (stats.updatedDescriptions) changes.push(`${stats.updatedDescriptions} descripción${stats.updatedDescriptions === 1 ? '' : 'es'} agregada${stats.updatedDescriptions === 1 ? '' : 's'}`);
+
+                    showToast(
+                        `${existingMenu ? 'Menú ACTUALIZADO' : 'Menú CREADO'} para ${accountName}: ${changes.length ? changes.join(', ') : 'sin cambios nuevos'}.`,
+                        "success"
+                    );
                 }
 
                 // Optional delay toast informing user they can view it in adminMenus.html
@@ -685,7 +722,9 @@
             };
         }
 
-        window.selectedTranscribeImage = null;
+        window.transcribeQueue = [];
+        let transcribeImageSeq = 0;
+        let transcriptionRunning = false;
 
         window.toggleTranscribeSection = () => {
             const container = document.getElementById('transcribe-drop-container');
@@ -695,9 +734,9 @@
         };
 
         window.handleTranscribeFileSelect = (e) => {
-            if (e.target.files && e.target.files.length > 0) {
-                processTranscribeImageFile(e.target.files[0]);
-            }
+            const input = e.target;
+            addTranscribeImageFiles(input.files);
+            input.value = '';
         };
 
         window.handleTranscribeDragOver = (e) => {
@@ -716,82 +755,324 @@
             e.preventDefault();
             const zone = document.getElementById('transcribe-drop-zone');
             if (zone) zone.style.background = 'transparent';
-            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                processTranscribeImageFile(e.dataTransfer.files[0]);
-            }
+            addTranscribeImageFiles(e.dataTransfer.files);
         };
 
-        function processTranscribeImageFile(file) {
-            if (!file || !file.type.startsWith('image/')) {
-                showToast("Por favor selecciona un archivo de imagen válido.", "warning");
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = () => reject(new Error(`No se pudo leer ${file.name}`));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function addTranscribeImageFiles(fileList) {
+            if (transcriptionRunning) return;
+            const files = Array.from(fileList || []).filter(f => f && f.type.startsWith('image/'));
+            if (!files.length) {
+                showToast("Por favor selecciona archivos de imagen válidos.", "warning");
                 return;
             }
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const base64Data = e.target.result;
-                window.selectedTranscribeImage = {
-                    mimeType: file.type,
-                    data: base64Data
-                };
-                const previewArea = document.getElementById('transcribe-preview-area');
-                const previewImg = document.getElementById('transcribe-preview-img');
-                const previewName = document.getElementById('transcribe-preview-name');
-                if (previewImg) previewImg.src = base64Data;
-                if (previewName) previewName.textContent = file.name;
-                if (previewArea) previewArea.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
+
+            for (const file of files) {
+                try {
+                    const data = await readFileAsDataUrl(file);
+                    window.transcribeQueue.push({
+                        id: 'img-' + (++transcribeImageSeq),
+                        name: file.name,
+                        mimeType: file.type || 'image/jpeg',
+                        data,
+                        status: 'pending',
+                        error: ''
+                    });
+                } catch (err) {
+                    showToast(err.message, "error");
+                }
+            }
+            renderTranscribeQueue();
+        }
+
+        function transcribeStatusLabel(image) {
+            if (image.status === 'processing') return 'Transcribiendo...';
+            if (image.status === 'done') return 'Listo';
+            if (image.status === 'error') return 'Error: ' + (image.error || 'No se pudo transcribir');
+            return 'Pendiente';
+        }
+
+        function renderTranscribeQueue() {
+            const area = document.getElementById('transcribe-queue-area');
+            const list = document.getElementById('transcribe-queue-list');
+            const summary = document.getElementById('transcribe-queue-summary');
+            const queue = window.transcribeQueue;
+            if (!area || !list || !summary) return;
+
+            if (!queue.length) {
+                area.classList.add('hidden');
+                list.innerHTML = '';
+                summary.textContent = '0 imágenes';
+                return;
+            }
+
+            area.classList.remove('hidden');
+            summary.textContent = `${queue.length} imagen${queue.length === 1 ? '' : 'es'} · se procesarán en este orden`;
+
+            list.innerHTML = queue.map((image, index) => {
+                const badgeColor = image.status === 'done'
+                    ? 'var(--success)'
+                    : image.status === 'error'
+                        ? 'var(--error)'
+                        : 'var(--orange)';
+                const disabled = transcriptionRunning ? 'disabled' : '';
+                return `
+                    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--input);">
+                        <span style="min-width: 28px; height: 28px; border-radius: 50%; background: ${badgeColor}; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;">${index + 1}</span>
+                        <img src="${image.data}" alt="" style="width: 48px; height: 48px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border);">
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(image.name)}</div>
+                            <div style="font-size: 0.7rem; color: ${image.status === 'error' ? 'var(--error)' : 'var(--text-dim)'};">${escapeHtml(transcribeStatusLabel(image))}</div>
+                        </div>
+                        <button class="btn-export" type="button" title="Subir" onclick="moveTranscribeImage('${image.id}', -1)" ${index === 0 || transcriptionRunning ? 'disabled' : ''} style="padding: 6px 10px;">↑</button>
+                        <button class="btn-export" type="button" title="Bajar" onclick="moveTranscribeImage('${image.id}', 1)" ${index === queue.length - 1 || transcriptionRunning ? 'disabled' : ''} style="padding: 6px 10px;">↓</button>
+                        <button class="btn-export" type="button" title="Quitar" onclick="removeTranscribeImage('${image.id}')" ${disabled} style="padding: 6px 10px; color: var(--error); border-color: var(--error);">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.moveTranscribeImage = (id, direction) => {
+            if (transcriptionRunning) return;
+            const queue = window.transcribeQueue;
+            const index = queue.findIndex(image => image.id === id);
+            const target = index + direction;
+            if (index < 0 || target < 0 || target >= queue.length) return;
+            [queue[index], queue[target]] = [queue[target], queue[index]];
+            renderTranscribeQueue();
+        };
+
+        window.removeTranscribeImage = (id) => {
+            if (transcriptionRunning) return;
+            window.transcribeQueue = window.transcribeQueue.filter(image => image.id !== id);
+            renderTranscribeQueue();
+        };
+
+        window.clearTranscribeQueue = () => {
+            if (transcriptionRunning) return;
+            window.transcribeQueue = [];
+            renderTranscribeQueue();
+        };
+
+        function normalizeMenuKey(value) {
+            return String(value || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function parseMenuPrice(value) {
+            if (typeof value === 'number' && Number.isFinite(value)) return value;
+            const text = String(value ?? '').trim();
+            if (!text) return 0;
+
+            const matches = text.match(/\d[\d.,]*/g);
+            if (!matches || !matches.length) return 0;
+
+            let raw = matches[matches.length - 1].replace(/[.,]+$/, '');
+            if (raw.includes(',') && raw.includes('.')) {
+                raw = raw.lastIndexOf(',') > raw.lastIndexOf('.')
+                    ? raw.replace(/\./g, '').replace(',', '.')
+                    : raw.replace(/,/g, '');
+            } else if (raw.includes(',')) {
+                const [whole, decimals] = raw.split(',');
+                raw = decimals && decimals.length <= 2 ? `${whole}.${decimals}` : raw.replace(/,/g, '');
+            }
+
+            const parsed = parseFloat(raw);
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        function getCategoryDishes(category) {
+            if (!category || typeof category !== 'object') return [];
+            if (Array.isArray(category.dishes)) return category.dishes;
+            if (Array.isArray(category.items)) return category.items;
+            category.dishes = [];
+            return category.dishes;
+        }
+
+        function mergeNewCategoriesIntoConfig(existingConfig, newCategories) {
+            if (!Array.isArray(existingConfig.categories)) existingConfig.categories = [];
+            if (!Array.isArray(existingConfig.toppings)) existingConfig.toppings = [];
+
+            const stats = { addedCategories: 0, addedDishes: 0, updatedPrices: 0, updatedDescriptions: 0 };
+
+            newCategories.forEach(newCat => {
+                const existingCat = existingConfig.categories.find(c => normalizeMenuKey(c?.name) === normalizeMenuKey(newCat.name));
+
+                if (!existingCat) {
+                    existingConfig.categories.push(newCat);
+                    stats.addedCategories++;
+                    stats.addedDishes += newCat.dishes.length;
+                    return;
+                }
+
+                const existingDishes = getCategoryDishes(existingCat);
+
+                newCat.dishes.forEach(newDish => {
+                    const existingDish = existingDishes.find(d => normalizeMenuKey(d?.name) === normalizeMenuKey(newDish.name));
+
+                    if (!existingDish) {
+                        existingDishes.push(newDish);
+                        stats.addedDishes++;
+                        return;
+                    }
+
+                    const currentPrice = parseMenuPrice(existingDish.price);
+                    if (newDish.price > 0 && Math.round(currentPrice * 100) !== Math.round(newDish.price * 100)) {
+                        existingDish.price = newDish.price;
+                        stats.updatedPrices++;
+                    }
+                    if (!existingDish.description && newDish.description) {
+                        existingDish.description = newDish.description;
+                        stats.updatedDescriptions++;
+                    }
+                });
+            });
+
+            return stats;
+        }
+
+        function mergeTranscribedMenu(target, source) {
+            const sourceRestaurant = source?.restaurant || {};
+            ['name', 'address', 'phone', 'hours'].forEach(field => {
+                if (!target.restaurant[field] && sourceRestaurant[field]) {
+                    target.restaurant[field] = sourceRestaurant[field];
+                }
+            });
+
+            const sourceCategories = Array.isArray(source?.categories) ? source.categories : [];
+            sourceCategories.forEach(sourceCategory => {
+                const categoryName = sourceCategory?.name || 'General';
+                const categoryKey = normalizeMenuKey(categoryName);
+                let category = target.categories.find(item => normalizeMenuKey(item.name) === categoryKey);
+
+                if (!category) {
+                    category = { name: categoryName, dishes: [] };
+                    target.categories.push(category);
+                }
+                if (!Array.isArray(category.dishes)) category.dishes = [];
+
+                const sourceDishes = sourceCategory?.dishes || sourceCategory?.items || [];
+                sourceDishes.forEach(dish => {
+                    const dishName = dish?.name || 'Platillo';
+                    const dishKey = normalizeMenuKey(dishName);
+                    const existingDish = category.dishes.find(item => normalizeMenuKey(item.name) === dishKey);
+
+                    if (!existingDish) {
+                        category.dishes.push(dish);
+                        return;
+                    }
+
+                    const newPrice = parseMenuPrice(dish?.price);
+                    if (newPrice > 0) existingDish.price = newPrice;
+                    if (!existingDish.description && dish?.description) {
+                        existingDish.description = dish.description;
+                    }
+                });
+            });
         }
 
         window.executeTranscriptionFromPage = async () => {
-            if (!window.selectedTranscribeImage) {
-                showToast("Por favor arrastra o selecciona una imagen del menú.", "warning");
+            if (transcriptionRunning) return;
+
+            const images = window.transcribeQueue;
+            if (!images.length) {
+                showToast("Por favor arrastra o selecciona al menos una imagen del menú.", "warning");
                 return;
             }
 
             const btn = document.getElementById('btn-generate-transcription');
+            const progress = document.getElementById('transcribe-progress');
             const originalText = btn ? btn.innerHTML : '';
+            transcriptionRunning = true;
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = `Transcribiendo...`;
             }
 
-            showToast("Transcribiendo menu con MenutechIA", "warning");
+            const mergedMenu = {
+                type: 'menu',
+                restaurant: { name: '', address: '', phone: '', hours: '' },
+                categories: []
+            };
+            const failures = [];
+            let successCount = 0;
 
             try {
-                const res = await fetch("https://eemqyrysdgasfjlitads.supabase.co/functions/v1/LectorMenus", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlbXF5cnlzZGdhc2ZqbGl0YWRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3MjA0NDUsImV4cCI6MjA4OTI5NjQ0NX0.UiyZLqhXSQ1Z_FoL006PDrDYKXbr_pxCOugYTulhdPY",
-                        "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlbXF5cnlzZGdhc2ZqbGl0YWRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3MjA0NDUsImV4cCI6MjA4OTI5NjQ0NX0.UiyZLqhXSQ1Z_FoL006PDrDYKXbr_pxCOugYTulhdPY"
-                    },
-                    body: JSON.stringify({
-                        prompt: "Transcribe todo el menú de esta imagen de forma limpia, organizada y estructurada.",
-                        image: window.selectedTranscribeImage
-                    })
-                });
+                for (let i = 0; i < images.length; i++) {
+                    const image = images[i];
+                    image.status = 'processing';
+                    image.error = '';
+                    renderTranscribeQueue();
+                    if (progress) progress.textContent = `Transcribiendo imagen ${i + 1} de ${images.length}...`;
 
-                const data = await res.json().catch(() => ({}));
-                if (res.ok && (data.menu || data.categories || data.success)) {
-                    const menuObj = data.menu || data;
-                    window.lastTranscribedMenu = menuObj;
-                    sessionStorage.setItem('menutech_transcribed_menu', JSON.stringify(menuObj));
-                    renderMenuUI(menuObj);
-                    showToast("¡Menú transcrito con éxito!", "success");
+                    try {
+                        const res = await fetch(`${MT_CONFIG.SUPABASE_URL}/functions/v1/LectorMenus`, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "apikey": MT_CONFIG.SUPABASE_KEY,
+                                "Authorization": `Bearer ${MT_CONFIG.SUPABASE_KEY}`
+                            },
+                            body: JSON.stringify({
+                                prompt: `Transcribe todo el menú de esta imagen (imagen ${i + 1} de ${images.length}) de forma limpia, organizada y estructurada.`,
+                                image: { mimeType: image.mimeType, data: image.data }
+                            })
+                        });
 
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok || !(data.menu || data.categories || data.success)) {
+                            throw new Error(data.error || `Error HTTP ${res.status}`);
+                        }
+
+                        mergeTranscribedMenu(mergedMenu, data.menu || data);
+                        image.status = 'done';
+                        successCount++;
+                    } catch (err) {
+                        image.status = 'error';
+                        image.error = err.message || 'Error desconocido';
+                        failures.push(`imagen ${i + 1}: ${image.error}`);
+                    }
+                    renderTranscribeQueue();
+                }
+
+                if (!successCount) {
+                    showToast("No se pudo transcribir ninguna imagen. Revisa las imágenes e inténtalo de nuevo.", "error");
+                    return;
+                }
+
+                window.lastTranscribedMenu = mergedMenu;
+                sessionStorage.setItem('menutech_transcribed_menu', JSON.stringify(mergedMenu));
+                renderMenuUI(mergedMenu);
+
+                if (failures.length) {
+                    showToast(`Menú generado con ${successCount} de ${images.length} imágenes. Fallaron: ${failures.join('; ')}`, "warning");
+                } else {
+                    showToast(`¡Menú transcrito con éxito (${successCount} imagen${successCount === 1 ? '' : 'es'})!`, "success");
                     const container = document.getElementById('transcribe-drop-container');
                     if (container) container.classList.add('hidden');
-                } else {
-                    showToast("Error al transcribir: " + (data.error || "Sin respuesta"), "error");
                 }
             } catch (err) {
                 showToast("Error de conexión: " + err.message, "error");
             } finally {
+                transcriptionRunning = false;
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = originalText;
                 }
+                if (progress) progress.textContent = '';
+                renderTranscribeQueue();
             }
         };
 
