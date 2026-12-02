@@ -196,7 +196,7 @@ REGLAS OBLIGATORIAS:
             contents,
             generationConfig: {
               temperature: 0.2,
-              maxOutputTokens: 4096
+              maxOutputTokens: 8192
             }
           })
         });
@@ -237,23 +237,25 @@ REGLAS OBLIGATORIAS:
     try {
       parsedMenu = JSON.parse(jsonString);
     } catch (_e) {
-      // Fallback object if raw text isn't perfect JSON
-      parsedMenu = {
-        type: "menu",
-        restaurant: { name: "", address: "", phone: "", hours: "" },
-        categories: [
-          {
-            name: "Transcripción General",
-            dishes: [
-              {
-                name: "Texto extraído",
-                price: "",
-                description: rawText
-              }
-            ]
-          }
-        ]
-      };
+      const firstBrace = jsonString.indexOf('{');
+      const lastBrace = jsonString.lastIndexOf('}');
+      if (firstBrace >= 0 && lastBrace > firstBrace) {
+        try {
+          parsedMenu = JSON.parse(jsonString.slice(firstBrace, lastBrace + 1));
+        } catch (_e2) {
+          parsedMenu = null;
+        }
+      }
+    }
+
+    if (!parsedMenu || !Array.isArray(parsedMenu.categories)) {
+      return new Response(
+        JSON.stringify({
+          error: 'Gemini devolvió una respuesta que no se pudo interpretar como JSON. Intenta de nuevo o divide el menú en imágenes más pequeñas.',
+          raw: rawText.slice(0, 1200)
+        }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     return new Response(

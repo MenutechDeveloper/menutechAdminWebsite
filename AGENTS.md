@@ -206,6 +206,23 @@ The tracked order is stored per restaurant (`mt_last_order_<user_id>`, plus the 
 floating "TRACK MY ORDER" button and, once the order is `accepted`/`preparing`/`finished`,
 reopen the tracking modal after a refresh. `delivered`/`cancelled`/`rejected` clear the key.
 
+## AI menu designer (`disenadorIA_Menu.html`)
+- The transcription panel accepts **multiple images**. They are queued, numbered, and can be
+  reordered or removed before generating. `executeTranscriptionFromPage()` calls `LectorMenus`
+  once per image in queue order and merges the responses into one menu; categories and dishes are
+  deduplicated with `normalizeMenuKey()` (accents, case and extra spaces ignored). A failed page is
+  marked red and reported without discarding the pages that succeeded.
+- `LectorMenus` raises `maxOutputTokens` to 8192 and returns HTTP 502 when Gemini does not produce
+  parseable JSON (instead of inventing a "Texto extraído" dish). Very dense pages should be split.
+- Digital Menu `create` **replaces** the account's menu config (it asks for confirmation when a
+  menu already exists). `update` **merges**: new categories and dishes are appended, duplicates
+  (same normalized name inside the same category) are skipped, and existing dishes keep their
+  image, sizes, toppings and visibility. A non-zero transcribed price overwrites the stored price,
+  and an empty description is filled; non-empty descriptions are never overwritten. The toast
+  reports how many categories/dishes/prices changed.
+- `parseMenuPrice()` handles `$50`, `50 pesos`, `2 x 50`, `12,50`, `1,234.50` and `1.234,50`.
+
+
 ## Admin order history
 `adminOrders.html` History is a full-width table of every order and reservation for the active
 account: date, type, customer (name/phone/email), fulfillment (pickup/delivery + address/reference
