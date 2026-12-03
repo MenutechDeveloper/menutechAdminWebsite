@@ -352,6 +352,7 @@
             transform: translateY(0) scale(1) !important;
         }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -672,36 +673,6 @@
         import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
         import { MT_CONFIG } from './config.js';
 
-        window.optimizeCloudinaryUrl = (url, options = {}) => {
-            if (!url || typeof url !== 'string' || !url.includes('res.cloudinary.com')) return url;
-            const [baseUrl, hash] = url.split('#');
-            if (!baseUrl.includes('/upload/')) return url;
-            const parts = baseUrl.split('/upload/');
-
-            // Check if parts[1] starts with an existing transformation segment
-            let pathSegments = parts[1].split('/');
-            if (pathSegments.length > 1) {
-                const firstSegment = pathSegments[0];
-                const isVersion = /^v\d+$/.test(firstSegment);
-                const isTransformation = !isVersion && (firstSegment.includes('_') || firstSegment.includes(','));
-                if (isTransformation) {
-                    pathSegments.shift(); // Remove the old transformation segment
-                }
-            }
-            const cleanPath = pathSegments.join('/');
-
-            let transformations = ['f_auto', 'q_auto:eco', 'dpr_auto'];
-            if (options.width) {
-                transformations.push(`w_${options.width}`);
-            } else {
-                transformations.push('w_400');
-            }
-            if (options.height) transformations.push(`h_${options.height}`);
-            if (options.crop) transformations.push(`c_${options.crop}`);
-            const transformationString = transformations.join(',');
-            const optimizedUrl = `${parts[0]}/upload/${transformationString}/${cleanPath}`;
-            return hash ? `${optimizedUrl}#${hash}` : optimizedUrl;
-        };
 
         window.sb = createClient(MT_CONFIG.SUPABASE_URL, MT_CONFIG.SUPABASE_KEY);
         const sb = window.sb;
@@ -1124,6 +1095,16 @@
         window.exportHTML = async () => {
             const res = await fetch('templateMenutech.html');
             let html = await res.text();
+
+            // The exported file must work on its own: inline the Cloudinary
+            // helper instead of relying on a sibling cloudinary.js request.
+            try {
+                const helper = (await (await fetch('cloudinary.js')).text())
+                    .replace(/<\/script>/gi, '<\\/script>');
+                html = html.replace(/<script\s+src=["']\.\/cloudinary\.js["']><\/script>/, () => `<script>\n${helper}\n<\/script>`);
+            } catch (error) {
+                console.warn('Could not inline cloudinary.js into the export', error);
+            }
 
             const scriptInject = `<script>window.MENU_TECH_STATE = ${JSON.stringify(pageData)};<\/script>`;
             html = html.replace('</head>', `${scriptInject}\n</head>`);
@@ -1580,7 +1561,7 @@
             const container = document.getElementById('gallery-items');
             container.innerHTML = pageData.gallery.map((img, index) => `
                 <div class="gallery-item">
-                    <img src="${window.optimizeCloudinaryUrl(img, { width: 200, height: 200, crop: 'fill' })}">
+                    <img src="${window.optimizeCloudinaryUrl(img, { width: 200, height: 200, crop: 'fill' })}" ${window.buildCloudinarySrcSet(img, [120, 200, 400], { height: 200, crop: 'fill' }) ? `srcset="${window.buildCloudinarySrcSet(img, [120, 200, 400], { height: 200, crop: 'fill' })}" sizes="120px"` : ''} loading="lazy" decoding="async">
                     <button class="remove-btn" onclick="window.removeGalleryItem(${index})">×</button>
                 </div>
             `).join('');
@@ -1609,13 +1590,13 @@
             if (!files.length) return;
 
             for (const file of files) {
-                const fd = new FormData();
-                fd.append('file', file);
-                fd.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
-
                 try {
-                    const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/image/upload`, { method: 'POST', body: fd });
-                    const d = await res.json();
+                    const d = await window.MTCloudinary.upload(file, {
+                        cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                        uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                        maxDimension: 1920,
+                        quality: 0.82
+                    });
 
                     if (d.secure_url) {
                         if (type === 'gallery') {

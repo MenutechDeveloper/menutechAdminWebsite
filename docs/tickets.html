@@ -187,6 +187,7 @@
 
         @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -431,6 +432,7 @@
             document.getElementById('footer-text').value = "";
             document.getElementById('logo-toggle').classList.add('active');
             document.getElementById('logo-preview-img').src = "";
+            delete document.getElementById('logo-preview-img').dataset.originalSrc;
             document.getElementById('logo-preview-img').classList.add('hidden');
             document.getElementById('logo-placeholder').classList.remove('hidden');
 
@@ -441,7 +443,8 @@
 
                 if (data.config.logo_url) {
                     const img = document.getElementById('logo-preview-img');
-                    img.src = data.config.logo_url;
+                    img.dataset.originalSrc = data.config.logo_url;
+                    img.src = window.optimizeCloudinaryUrl(data.config.logo_url, { width: 300, height: 300, crop: 'limit' });
                     img.classList.remove('hidden');
                     document.getElementById('logo-placeholder').classList.add('hidden');
                 }
@@ -454,12 +457,15 @@
             document.getElementById('prev-footer').textContent = document.getElementById('footer-text').value || "";
 
             const showLogo = document.getElementById('logo-toggle').classList.contains('active');
-            const logoUrl = document.getElementById('logo-preview-img').src;
+            const logoImg = document.getElementById('logo-preview-img');
+            const logoUrl = logoImg.dataset.originalSrc || logoImg.src;
             const prevLogo = document.getElementById('prev-logo');
 
             if (showLogo) {
                 prevLogo.style.display = 'block';
-                prevLogo.querySelector('img').src = (logoUrl && !logoUrl.includes('tickets.html')) ? logoUrl : 'https://menutech.services/assets/img/logomt.png';
+                prevLogo.querySelector('img').src = (logoUrl && !logoUrl.includes('tickets.html'))
+                    ? window.optimizeCloudinaryUrl(logoUrl, { width: 120, height: 120, crop: 'limit' })
+                    : 'https://menutech.services/assets/img/logomt.png';
             } else {
                 prevLogo.style.display = 'none';
             }
@@ -470,7 +476,8 @@
             btn.textContent = "Saving...";
             btn.disabled = true;
 
-            const logoUrl = document.getElementById('logo-preview-img').src;
+            const logoImg = document.getElementById('logo-preview-img');
+            const logoUrl = logoImg.dataset.originalSrc || logoImg.src;
 
             const config = {
                 header_text: document.getElementById('header-text').value,
@@ -519,15 +526,16 @@
             const placeholder = document.getElementById('logo-placeholder');
             placeholder.innerHTML = '<div class="loader"></div>';
 
-            const fd = new FormData();
-            fd.append('file', file);
-            fd.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
-
             try {
-                const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/image/upload`, { method: 'POST', body: fd });
-                const d = await res.json();
+                const d = await window.MTCloudinary.upload(file, {
+                    cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                    uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                    maxDimension: 1200,
+                    quality: 0.85
+                });
                 const img = document.getElementById('logo-preview-img');
-                img.src = d.secure_url;
+                img.dataset.originalSrc = d.secure_url;
+                img.src = window.optimizeCloudinaryUrl(d.secure_url, { width: 300, height: 300, crop: 'limit' });
                 img.classList.remove('hidden');
                 placeholder.classList.add('hidden');
                 updatePreview();

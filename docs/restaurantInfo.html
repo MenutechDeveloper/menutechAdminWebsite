@@ -407,6 +407,7 @@
 
         @media (max-width: 768px) { .dashboard-layout { flex-direction: column; } .sidebar-container { position: relative; top: 0; transform: none !important; width: 100%; margin-bottom: 20px; } .sidebar { width: 100%; height: auto; } header { flex-direction: column; gap: 15px; } header > div:last-child { position: static !important; transform: none !important; } }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -667,9 +668,10 @@
             localGallery.forEach(item => {
                 const slot = document.createElement('div');
                 slot.className = 'gallery-slot';
-                const optimizedUrl = item.image_url ? item.image_url.replace('/upload/', '/upload/w_400,c_fill,f_auto,q_auto:eco/') : '';
+                const optimizedUrl = item.image_url ? window.optimizeCloudinaryUrl(item.image_url, { width: 400, height: 400, crop: 'fill' }) : '';
+                const gallerySrcSet = item.image_url ? window.buildCloudinarySrcSet(item.image_url, [250, 400, 700], { height: 400, crop: 'fill' }) : '';
                 slot.innerHTML = `
-                    <img src="${optimizedUrl}" alt="Gallery image">
+                    <img src="${optimizedUrl}" ${gallerySrcSet ? `srcset="${gallerySrcSet}" sizes="(max-width: 640px) 45vw, 250px"` : ''} alt="Gallery image" loading="lazy" decoding="async">
                     <button class="btn-delete-img" title="Remove image">✕</button>
                 `;
                 slot.querySelector('.btn-delete-img').onclick = (e) => {
@@ -702,13 +704,13 @@
                 const file = files[i];
                 if (!file.type.startsWith('image/')) continue;
 
-                const fd = new FormData();
-                fd.append('file', file);
-                fd.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
-
                 try {
-                    const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/image/upload`, { method: 'POST', body: fd });
-                    const d = await res.json();
+                    const d = await window.MTCloudinary.upload(file, {
+                        cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                        uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                        maxDimension: 1920,
+                        quality: 0.82
+                    });
                     if (d.secure_url) {
                         await sb.from('galeria').insert({
                             user_id: activeOwnerId,
@@ -781,6 +783,7 @@
             document.getElementById('social-list').innerHTML = "";
             document.getElementById('schedule-list').innerHTML = "";
             document.getElementById('logo-preview-img').src = "";
+            delete document.getElementById('logo-preview-img').dataset.originalSrc;
             document.getElementById('logo-preview-img').classList.add('hidden');
             document.getElementById('logo-placeholder').classList.remove('hidden');
 
@@ -831,7 +834,8 @@
 
             if (mergedInfo.logo_url) {
                 const img = document.getElementById('logo-preview-img');
-                img.src = mergedInfo.logo_url.replace('/upload/', '/upload/w_500,h_500,c_fill/');
+                img.dataset.originalSrc = mergedInfo.logo_url;
+                img.src = window.optimizeCloudinaryUrl(mergedInfo.logo_url, { width: 500, height: 500, crop: 'fill' });
                 img.classList.remove('hidden');
                 document.getElementById('logo-placeholder').classList.add('hidden');
             }
@@ -917,7 +921,8 @@
             btn.textContent = "Saving...";
             btn.disabled = true;
 
-            const logoUrlOriginal = document.getElementById('logo-preview-img').src.replace('/w_500,h_500,c_fill/', '/');
+            const logoPreview = document.getElementById('logo-preview-img');
+            const logoUrlOriginal = logoPreview.dataset.originalSrc || logoPreview.src.replace('/w_500,h_500,c_fill/', '/');
 
             const socials = Array.from(document.querySelectorAll('.social-item')).map(item => ({
                 platform: item.querySelector('select').value,
@@ -1387,14 +1392,16 @@
         async function handleLogoUpload(file) {
             const placeholder = document.getElementById('logo-placeholder');
             placeholder.innerHTML = '<div class="loader"></div>';
-            const fd = new FormData();
-            fd.append('file', file);
-            fd.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
             try {
-                const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/image/upload`, { method: 'POST', body: fd });
-                const d = await res.json();
+                const d = await window.MTCloudinary.upload(file, {
+                    cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                    uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                    maxDimension: 1200,
+                    quality: 0.85
+                });
                 const img = document.getElementById('logo-preview-img');
-                img.src = d.secure_url.replace('/upload/', '/upload/w_500,h_500,c_fill/');
+                img.dataset.originalSrc = d.secure_url;
+                img.src = window.optimizeCloudinaryUrl(d.secure_url, { width: 500, height: 500, crop: 'fill' });
                 img.classList.remove('hidden');
                 placeholder.classList.add('hidden');
             } catch (e) {

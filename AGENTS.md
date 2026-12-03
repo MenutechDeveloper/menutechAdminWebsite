@@ -142,6 +142,24 @@ to their bank is automatic afterwards. `stripe-webhook` stores `payment_mode`, `
   As a safety net, `docs/fix_order_accepted_at_timezone.sql` clamps `accepted_at >= created_at`
   with a DB trigger, and the web/admin/app timeout checks ignore `accepted_at < created_at`.
 
+## Cloudinary images (`docs/cloudinary.js`)
+- Shared helpers: `optimizeCloudinaryUrl(url, {width,height,crop,quality})`,
+  `buildCloudinarySrcSet(url, widths, options)`, `cloudinaryVideoPoster(url, {width})`, and
+  `MTCloudinary.upload(file, {cloudName, uploadPreset, maxDimension, quality, folder, compress})`.
+  Pages that render Cloudinary images must load `<script src="./cloudinary.js"></script>`.
+  `menutechUI.js` embeds its own copy of the delivery helpers because customer sites do not load
+  `cloudinary.js`.
+- Delivery optimization only rewrites the URL (`f_auto`, `q_auto:eco`, `w_*`, `srcset`); it never
+  deletes or modifies an uploaded asset. Existing images keep working.
+- New uploads are downscaled/re-encoded in the browser before reaching Cloudinary. Defaults are
+  `MAX_UPLOAD_DIMENSION: 1920` and `UPLOAD_QUALITY: 0.82` in `docs/config.js`; pass
+  `compress: false` for assets that must stay pixel-exact (the QR PNG in `QRmenutech.html`).
+- `avance.html` uses a **separate** Cloudinary account (`dp776nphp` / `vit0x7dr`); always pass its
+  `cloudName`/`uploadPreset` explicitly. Videos are uploaded untouched.
+- `templateMenutech.html` is exported as a standalone HTML file. `adminTemplate.html` inlines
+  `cloudinary.js` into the export (escaping `</script>`), so do not rely on the sibling script
+  request surviving a download.
+
 ## Customer notification emails (`mailgun-email`)
 `mailgun-email` sends the "your order is ready" / "your table is ready" email. It is invoked from
 `adminOrders.html` and from the Flutter app (`order_detail_screen.dart`) when an order moves to

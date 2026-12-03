@@ -389,6 +389,7 @@
         .btn-small:hover { background: #f1f5f9; border-color: var(--orange); }
 
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
 
@@ -805,24 +806,16 @@
         }
 
         async function uploadAssetToCloudinary(file) {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
-
-            // Apply 500x500 transformation for textures as requested
-            // Backgrounds might need more but user explicitly asked for 500x500 to save bandwidth
+            // Textures and backgrounds are stored at 500x500 to keep the
+            // physical menu light; the browser also downscales before upload.
             const type = $('#asset-modal').data('type');
-            if (type === 'texture' || type === 'background') {
-                formData.append('transformation', 'w_500,h_500,c_limit');
-            }
-
-            const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/image/upload`, {
-                method: 'POST',
-                body: formData
+            const data = await window.MTCloudinary.upload(file, {
+                cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                maxDimension: 1600,
+                quality: 0.85,
+                transformation: (type === 'texture' || type === 'background') ? 'w_500,h_500,c_limit' : undefined
             });
-
-            if (!res.ok) throw new Error("Cloudinary upload failed");
-            const data = await res.json();
             return data.secure_url;
         }
 
@@ -1031,7 +1024,8 @@
             });
 
             Array.from(images).filter(Boolean).forEach(url => {
-                gallery.append(`<img src="${url}" class="gallery-item" onclick="addElement('image', '${url}')">`);
+                const thumb = window.optimizeCloudinaryUrl(url, { width: 300, height: 300, crop: 'fill' });
+                gallery.append(`<img src="${thumb}" class="gallery-item" loading="lazy" decoding="async" onclick="addElement('image', '${url}')">`);
             });
         }
 
@@ -1041,7 +1035,7 @@
 
             if (bg.startsWith('http')) {
                 pages.css({
-                    'background-image': `url(${bg})`,
+                    'background-image': `url(${window.optimizeCloudinaryUrl(bg, { width: 1400, quality: 'auto:good' })})`,
                     'background-color': 'transparent',
                     'background-size': 'cover',
                     'background-position': 'center'
@@ -1066,7 +1060,8 @@
             if (!data.length) { gallery.append(`<div style="grid-column: span 4; text-align: center; color: var(--text-dim);">No ${type}s found</div>`); return; }
 
             data.forEach(asset => {
-                const item = $(`<img src="${asset.url}" class="gallery-item" style="width: 100%; border-radius: 12px; cursor: pointer;">`);
+                const thumb = window.optimizeCloudinaryUrl(asset.url, { width: 400, height: 400, crop: 'fill' });
+                const item = $(`<img src="${thumb}" class="gallery-item" loading="lazy" decoding="async" style="width: 100%; border-radius: 12px; cursor: pointer;">`);
                 item.click(() => {
                     if (type === 'background') {
                         setPageBg(asset.url, true); // Background applies to ALL pages as requested
@@ -1188,7 +1183,8 @@
             let style = { width: '300px', left: '50', top: '100' };
 
             if (type === 'logo') {
-                html = `<img src="${window.restaurantData?.logo_url || ''}" style="width:100%; border-radius:50%; border:3px solid #8b1d1d;">`;
+                const logo = window.optimizeCloudinaryUrl(window.restaurantData?.logo_url || '', { width: 500, quality: 'auto:good' });
+                html = `<img src="${logo}" style="width:100%; border-radius:50%; border:3px solid #8b1d1d;" loading="lazy" decoding="async">`;
                 style = { width: '160px', left: '328', top: '40' };
             } else if (type === 'name') {
                 html = `<h1 style="font-family:'Bebas Neue'; font-size:4.5rem; color:inherit; line-height:0.85; text-align:center;">${window.restaurantData?.name || 'NAME'}</h1>`;
@@ -1203,14 +1199,16 @@
                 html = `<div style="font-family:'Outfit'; font-size:1.1rem; color:inherit; text-align:center;">${window.restaurantData?.phone || ''} • ${window.restaurantData?.address || ''}</div>`;
                 style = { left: '58', top: '320', width: '700px' };
             } else if (type === 'image') {
-                html = `<img src="${content}" style="width:100%; border-radius:15px; box-shadow:0 15px 35px rgba(0,0,0,0.15);">`;
+                const image = window.optimizeCloudinaryUrl(content, { width: 1400, quality: 'auto:good' });
+                html = `<img src="${image}" style="width:100%; border-radius:15px; box-shadow:0 15px 35px rgba(0,0,0,0.15);" loading="lazy" decoding="async">`;
                 style = { width: '280px', left: '100', top: '100' };
             } else if (type === 'brush') {
                 html = `<div class="brush-header">CATEGORY</div>`;
                 style = { width: '450px', left: '183', top: '100' };
             } else if (type === 'stain') {
                 const url = content || 'https://res.cloudinary.com/dqr6m9v8p/image/upload/v1740611484/assets/coffee_stain.png';
-                html = `<img src="${url}" style="width:100%; opacity:0.25; filter: sepia(1) saturate(2);">`;
+                const stain = window.optimizeCloudinaryUrl(url, { width: 250, quality: 'auto:good' });
+                html = `<img src="${stain}" style="width:100%; opacity:0.25; filter: sepia(1) saturate(2);" loading="lazy" decoding="async">`;
                 style = { width: '250px', left: '268', top: '400' };
             }
 
