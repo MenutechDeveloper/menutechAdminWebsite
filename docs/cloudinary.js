@@ -95,6 +95,7 @@
         if (options.width) transformation.push('w_' + Math.round(options.width));
         if (options.height) transformation.push('h_' + Math.round(options.height));
         if (options.crop) transformation.push('c_' + options.crop);
+        else if (options.width || options.height) transformation.push('c_limit');
         if (options.gravity) transformation.push('g_' + options.gravity);
         if (options.aspectRatio) transformation.push('ar_' + options.aspectRatio);
         if (options.dpr) transformation.push('dpr_' + options.dpr);
