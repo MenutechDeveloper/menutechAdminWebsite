@@ -948,8 +948,8 @@
 
             activeOwnerProfile = profile;
             userRole = (profile.role || 'OWNER').trim().toUpperCase();
-            const adminRoles = ['ADMIN', 'SUPERADMIN'];
-            const allowedRoles = ['ADMIN', 'SUPERADMIN', 'OWNER'];
+            const adminRoles = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'];
+            const allowedRoles = ['ADMIN', 'SUPERADMIN', 'DEVELOPER', 'OWNER'];
 
             if (!allowedRoles.includes(userRole)) {
                 location.href = 'index.html';
@@ -1092,7 +1092,7 @@
                 connectedAccountData = freshAccount;
                 accountRequirementsDue = freshRequirements;
                 accountCanReceive = freshCanReceive;
-                if (userRole === 'ADMIN' || userRole === 'SUPERADMIN') renderAdminUI();
+                if (userRole === 'ADMIN' || userRole === 'SUPERADMIN' || userRole === 'DEVELOPER') renderAdminUI();
                 else renderRestaurantOwnerUI();
             }
         }
@@ -1122,7 +1122,7 @@
                 is_free_access: false
             };
 
-            const privilegedRoles = ['ADMIN', 'SUPERADMIN'];
+            const privilegedRoles = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'];
             const isAdmin = privilegedRoles.includes(userRole);
 
             if (isAdmin) {

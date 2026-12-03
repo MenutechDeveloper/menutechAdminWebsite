@@ -651,7 +651,7 @@
             const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
             userRole = (profile?.role || 'OWNER').trim().toUpperCase();
 
-            const privilegedRoles = ['ADMIN', 'SUPERADMIN'];
+            const privilegedRoles = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'];
             if (!privilegedRoles.includes(userRole)) {
                 showToast(I18N_BILLING[currentLang].msgAccessDenied, "error");
                 location.href = 'index.html';

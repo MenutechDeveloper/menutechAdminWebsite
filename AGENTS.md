@@ -154,8 +154,11 @@ to their bank is automatic afterwards. `stripe-webhook` stores `payment_mode`, `
 - New uploads are downscaled/re-encoded in the browser before reaching Cloudinary. Defaults are
   `MAX_UPLOAD_DIMENSION: 1920` and `UPLOAD_QUALITY: 0.82` in `docs/config.js`; pass
   `compress: false` for assets that must stay pixel-exact (the QR PNG in `QRmenutech.html`).
-- `avance.html` uses a **separate** Cloudinary account (`dp776nphp` / `vit0x7dr`); always pass its
-  `cloudName`/`uploadPreset` explicitly. Videos are uploaded untouched.
+- `funciones.html` (formerly `avance.html`) uses a **separate** Cloudinary account (`dp776nphp` /
+  `vit0x7dr`); always pass its `cloudName`/`uploadPreset` explicitly. Videos are uploaded untouched.
+- Private `Observaciones` (bug notes for ADMIN/SUPERADMIN/DEVELOPER) live in the separate
+  `avances_observations` table so the public `avances` SELECT cannot read them. Run
+  `docs/add_avances_observations_table.sql` to enable persistence.
 - `templateMenutech.html` is exported as a standalone HTML file. `adminTemplate.html` inlines
   `cloudinary.js` into the export (escaping `</script>`), so do not rely on the sibling script
   request surviving a download.
