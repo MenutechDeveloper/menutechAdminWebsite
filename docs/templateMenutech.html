@@ -726,6 +726,7 @@ a {
 
                 <!-- 2. Librería Menutech -->
                 <script src="https://menutech.xyz/menutechUI.min.js"></script>
+                <script src="./cloudinary.js"></script>
 
                 <!-- 3. Botones Personalizados -->
                 <menutech-orders
@@ -957,36 +958,6 @@ a {
 
     <script>
         /* Menutech bilingual and dynamic content logic */
-        const optimizeCloudinaryUrl = (url, options = {}) => {
-            if (!url || typeof url !== 'string' || !url.includes('res.cloudinary.com')) return url;
-            const [baseUrl, hash] = url.split('#');
-            if (!baseUrl.includes('/upload/')) return url;
-            const parts = baseUrl.split('/upload/');
-
-            // Check if parts[1] starts with an existing transformation segment
-            let pathSegments = parts[1].split('/');
-            if (pathSegments.length > 1) {
-                const firstSegment = pathSegments[0];
-                const isVersion = /^v\d+$/.test(firstSegment);
-                const isTransformation = !isVersion && (firstSegment.includes('_') || firstSegment.includes(','));
-                if (isTransformation) {
-                    pathSegments.shift(); // Remove the old transformation segment
-                }
-            }
-            const cleanPath = pathSegments.join('/');
-
-            let transformations = ['f_auto', 'q_auto:eco', 'dpr_auto'];
-            if (options.width) {
-                transformations.push(`w_${options.width}`);
-            } else {
-                transformations.push('w_400');
-            }
-            if (options.height) transformations.push(`h_${options.height}`);
-            if (options.crop) transformations.push(`c_${options.crop}`);
-            const transformationString = transformations.join(',');
-            const optimizedUrl = `${parts[0]}/upload/${transformationString}/${cleanPath}`;
-            return hash ? `${optimizedUrl}#${hash}` : optimizedUrl;
-        };
 
         const SOCIAL_ICONS = {
             instagram: `<svg style="width:24px;height:24px;fill:currentColor" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`,
@@ -1159,9 +1130,12 @@ a {
             if (data.gallery) {
                 const container = document.getElementById('gallery-container');
                 if (container) {
-                    container.innerHTML = data.gallery.map(img => `
-                        <img src="${optimizeCloudinaryUrl(img, { width: 500, height: 500, crop: 'fill' })}" class="gallery-img" loading="lazy" width="400" height="400">
-                    `).join('');
+                    container.innerHTML = data.gallery.map(img => {
+                        const srcSet = window.buildCloudinarySrcSet(img, [250, 500, 800], { height: 500, crop: 'fill' });
+                        return `
+                        <img src="${optimizeCloudinaryUrl(img, { width: 500, height: 500, crop: 'fill' })}" ${srcSet ? `srcset="${srcSet}" sizes="(max-width: 640px) 45vw, 400px"` : ''} class="gallery-img" loading="lazy" decoding="async" width="400" height="400">
+                    `;
+                    }).join('');
                 }
             }
 

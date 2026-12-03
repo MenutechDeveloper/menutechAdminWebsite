@@ -307,6 +307,7 @@
 
         .hidden { display: none !important; }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -698,7 +699,7 @@
 
             const logosGrid = $('#logos-grid').empty();
             if (restaurant?.logo_url) {
-                const item = $(`<div class="logo-item"><img src="${restaurant.logo_url}" alt="logo"></div>`);
+                const item = $(`<div class="logo-item"><img src="${window.optimizeCloudinaryUrl(restaurant.logo_url, { width: 200, quality: 'auto:good' })}" alt="logo" loading="lazy" decoding="async"></div>`);
                 item.click(() => addImageToCanvas(restaurant.logo_url));
                 logosGrid.append(item);
             } else {

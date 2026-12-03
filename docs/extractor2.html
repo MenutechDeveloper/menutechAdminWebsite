@@ -275,6 +275,7 @@
             .dishes-grid, .business-grid { grid-template-columns: 1fr; }
         }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -633,7 +634,7 @@
                                     <div class="dish-card">
                                         <div>
                                             <div class="dish-header">
-                                                ${d.image ? `<img src="${d.image}" class="dish-img" alt="${d.name}" onerror="this.style.display='none'">` : ''}
+                                                ${d.image ? `<img src="${window.optimizeCloudinaryUrl(d.image, { width: 400, height: 400, crop: 'fill' })}" class="dish-img" alt="${d.name}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
                                                 <div class="dish-main-info">
                                                     <div class="dish-name copyable" onclick="copyElementText(this)">${d.name || 'Platillo'}</div>
                                                     <div class="dish-price copyable" onclick="copyElementText(this)">${d.price ? (typeof d.price === 'number' ? '$' + parseFloat(d.price).toFixed(2) : d.price) : 'Sin precio'}</div>

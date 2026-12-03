@@ -147,6 +147,7 @@
         .btn-download:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(255,149,51,0.4); }
         .modal-close { position: absolute; top: -50px; right: 0; color: #fff; cursor: pointer; background: none; border: none; }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -274,7 +275,7 @@
             }
             list.innerHTML = qrs.map(qr => `
                 <div class="qr-card">
-                    <img src="${qr.qr_image_url || 'https://via.placeholder.com/80?text=No+QR'}" class="qr-img" onclick="openModal('${qr.qr_image_url}')">
+                    <img src="${qr.qr_image_url ? window.optimizeCloudinaryUrl(qr.qr_image_url, { width: 240, quality: 'auto:good' }) : 'https://via.placeholder.com/80?text=No+QR'}" class="qr-img" loading="lazy" decoding="async" onclick="openModal('${qr.qr_image_url}')">
                     <div class="qr-info">
                         <div class="qr-id">ID: ${qr.id}</div>
                         <h3>${qr.restaurant_name || 'Restaurante sin nombre'}</h3>

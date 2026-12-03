@@ -4,41 +4,107 @@ const MT_UI_CONFIG = {
 };
 
 /**
- * Cloudinary Optimization Helper
- * @param {string} url - Original Cloudinary URL
- * @param {object} options - Optimization options (width, height, crop)
- * @returns {string} Optimized URL
+ * Cloudinary delivery helpers (self-contained: this file is embedded on
+ * customer sites without cloudinary.js).
+ *
+ * They only rewrite the delivery URL; the original asset is never deleted or
+ * modified. f_auto + q_auto:eco + an explicit width keeps existing images
+ * working while serving far fewer bytes.
  */
-window.optimizeCloudinaryUrl = (url, options = {}) => {
-    if (!url || typeof url !== 'string' || !url.includes('res.cloudinary.com')) return url;
-    const [baseUrl, hash] = url.split('#');
-    if (!baseUrl.includes('/upload/')) return url;
-    const parts = baseUrl.split('/upload/');
+(function () {
+    const CLOUDINARY_HOST = 'res.cloudinary.com';
+    const TRANSFORMATION_PARAMS = [
+        'a_', 'ac_', 'af_', 'ar_', 'b_', 'bo_', 'br_', 'c_', 'co_', 'cs_', 'd_',
+        'dl_', 'dn_', 'dpr_', 'du_', 'e_', 'eo_', 'f_', 'fl_', 'fn_', 'fps_',
+        'g_', 'h_', 'if_', 'ki_', 'l_', 'o_', 'p_', 'pg_', 'q_', 'r_', 'so_',
+        'sp_', 'sr_', 't_', 'u_', 'vc_', 'vs_', 'w_', 'x_', 'y_', 'z_'
+    ];
 
-    // Check if parts[1] starts with an existing transformation segment
-    let pathSegments = parts[1].split('/');
-    if (pathSegments.length > 1) {
-        const firstSegment = pathSegments[0];
-        const isVersion = /^v\d+$/.test(firstSegment);
-        const isTransformation = !isVersion && (firstSegment.includes('_') || firstSegment.includes(','));
-        if (isTransformation) {
-            pathSegments.shift(); // Remove the old transformation segment
+    const isCloudinaryUrl = (url) => typeof url === 'string' && url.includes(CLOUDINARY_HOST);
+
+    const splitSuffix = (url) => {
+        let hash = '';
+        let query = '';
+        let base = url;
+        const hashAt = base.indexOf('#');
+        if (hashAt !== -1) { hash = base.slice(hashAt); base = base.slice(0, hashAt); }
+        const queryAt = base.indexOf('?');
+        if (queryAt !== -1) { query = base.slice(queryAt); base = base.slice(0, queryAt); }
+        return { base, query, hash };
+    };
+
+    // Folder names can contain underscores, so only strip the first segment
+    // when every token is a known Cloudinary transformation parameter.
+    const looksLikeTransformation = (segment) => {
+        if (!segment || !segment.includes('_')) return false;
+        if (/^v\d+$/.test(segment)) return false;
+        return segment.split(',').every((part) =>
+            TRANSFORMATION_PARAMS.some((prefix) => part.startsWith(prefix))
+        );
+    };
+
+    const qualityParam = (value, fallback) => {
+        if (value === undefined || value === null || value === '') return fallback;
+        if (typeof value === 'number') {
+            return String(value <= 1 ? Math.round(value * 100) : Math.round(value));
         }
-    }
-    const cleanPath = pathSegments.join('/');
+        return String(value);
+    };
 
-    let transformations = ['f_auto', 'q_auto:eco', 'dpr_auto'];
-    if (options.width) {
-        transformations.push(`w_${options.width}`);
-    } else {
-        transformations.push('w_400');
-    }
-    if (options.height) transformations.push(`h_${options.height}`);
-    if (options.crop) transformations.push(`c_${options.crop}`);
-    const transformationString = transformations.join(',');
-    const optimizedUrl = `${parts[0]}/upload/${transformationString}/${cleanPath}`;
-    return hash ? `${optimizedUrl}#${hash}` : optimizedUrl;
-};
+    window.optimizeCloudinaryUrl = (url, options = {}) => {
+        if (!isCloudinaryUrl(url)) return url;
+        const suffix = splitSuffix(url);
+        const match = suffix.base.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/)(image|video)\/upload\/(.+)$/);
+        if (!match) return url;
+
+        const prefix = match[1];
+        const resourceType = match[2];
+        const segments = match[3].split('/');
+        if (looksLikeTransformation(segments[0])) segments.shift();
+        const path = segments.join('/');
+        if (!path) return url;
+
+        const transformation = [
+            `f_${options.format || 'auto'}`,
+            `q_${qualityParam(options.quality, resourceType === 'video' ? 'auto' : 'auto:eco')}`
+        ];
+        if (options.width) transformation.push(`w_${Math.round(options.width)}`);
+        if (options.height) transformation.push(`h_${Math.round(options.height)}`);
+        if (options.crop) transformation.push(`c_${options.crop}`);
+        if (options.gravity) transformation.push(`g_${options.gravity}`);
+        if (options.aspectRatio) transformation.push(`ar_${options.aspectRatio}`);
+        if (options.dpr) transformation.push(`dpr_${options.dpr}`);
+        if (resourceType === 'video') {
+            if (options.startOffset !== undefined && options.startOffset !== null) {
+                transformation.push(`so_${options.startOffset}`);
+            }
+            if (options.videoCodec) transformation.push(`vc_${options.videoCodec}`);
+            if (options.streamingProfile) transformation.push(`sp_${options.streamingProfile}`);
+        }
+
+        const unique = transformation.filter((value, index, list) => list.indexOf(value) === index);
+        return `${prefix}${resourceType}/upload/${unique.join(',')}/${path}${suffix.query}${suffix.hash}`;
+    };
+
+    window.buildCloudinarySrcSet = (url, widths, options = {}) => {
+        if (!isCloudinaryUrl(url) || !Array.isArray(widths) || widths.length === 0) return '';
+        const baseOptions = { ...options };
+        delete baseOptions.dpr;
+        return widths.map((width) =>
+            `${window.optimizeCloudinaryUrl(url, { ...baseOptions, width })} ${width}w`
+        ).join(', ');
+    };
+
+    window.cloudinaryVideoPoster = (url, options = {}) => {
+        if (!isCloudinaryUrl(url) || !url.includes('/video/upload/')) return '';
+        const optimized = window.optimizeCloudinaryUrl(url, { width: 600, format: 'jpg', ...options });
+        const suffix = splitSuffix(optimized);
+        const poster = /\.[^./]+$/.test(suffix.base)
+            ? suffix.base.replace(/\.[^./]+$/, '.jpg')
+            : `${suffix.base}.jpg`;
+        return `${poster}${suffix.query}${suffix.hash}`;
+    };
+})();
 
 /**
  * Menutech Gallery Web Component
@@ -599,9 +665,10 @@ class MenutechGallery extends HTMLElement {
                 await this.loadSwiper();
                 const slidesHtml = images.map((img, i) => {
                     const optimizedUrl = window.optimizeCloudinaryUrl(img.image_url, { width: 500, height: 500, crop: 'fill' });
+                    const slideSrcSet = window.buildCloudinarySrcSet(img.image_url, [350, 500, 800], { height: 500, crop: 'fill' });
                     return `
                         <div class="swiper-slide">
-                            <img src="${optimizedUrl}" loading="lazy" width="450" height="450" />
+                            <img src="${optimizedUrl}" ${slideSrcSet ? `srcset="${slideSrcSet}" sizes="(max-width: 640px) 80vw, 450px"` : ''} loading="lazy" decoding="async" width="450" height="450" />
                             ${isAdmin ? `
                                 <div class="admin-overlay">
                                     <button class="btn-delete" data-index="${i}">Remove</button>
@@ -652,11 +719,12 @@ class MenutechGallery extends HTMLElement {
                     const sw = match ? parseInt(match[1]) : 2;
                     const sh = match ? parseInt(match[2]) : 2;
                     const optimizedUrl = window.optimizeCloudinaryUrl(img.image_url, { width: sw * 250, height: sh * 250, crop: 'fill' });
+                    const bentoSrcSet = window.buildCloudinarySrcSet(img.image_url, [sw * 150, sw * 250, sw * 400], { height: sh * 250, crop: 'fill' });
 
                     return `
                         <div class="gallery-item" data-index="${i}" style="grid-column: span ${sw}; grid-row: span ${sh};" draggable="${isAdmin}">
                             <div class="item-inner">
-                                <img src="${optimizedUrl}" loading="lazy" width="${sw * 250}" height="${sh * 250}">
+                                <img src="${optimizedUrl}" ${bentoSrcSet ? `srcset="${bentoSrcSet}" sizes="${sw * 250}px"` : ''} loading="lazy" decoding="async" width="${sw * 250}" height="${sh * 250}">
                                 ${isAdmin ? `
                                     <div class="admin-overlay">
                                         <button class="btn-delete" data-index="${i}">Remove</button>
@@ -682,10 +750,11 @@ class MenutechGallery extends HTMLElement {
 
             } else {
                 const itemsHtml = images.map((img, i) => {
-                    const optimizedUrl = window.optimizeCloudinaryUrl(img.image_url, { width: 500, height: 500, crop: 'fill' });
+                    const optimizedUrl = window.optimizeCloudinaryUrl(img.image_url, { width: 400, height: 400, crop: 'fill' });
+                    const gridSrcSet = window.buildCloudinarySrcSet(img.image_url, [250, 400, 700], { height: 400, crop: 'fill' });
                     return `
                         <div class="gallery-item ${this.getPattern(i)}">
-                            <img src="${optimizedUrl}" loading="lazy" width="300" height="300">
+                            <img src="${optimizedUrl}" ${gridSrcSet ? `srcset="${gridSrcSet}" sizes="(max-width: 640px) 45vw, 300px"` : ''} loading="lazy" decoding="async" width="300" height="300">
                             ${isAdmin ? `
                                 <div class="admin-overlay">
                                     <button class="btn-delete" data-index="${i}">Remove</button>
@@ -1031,7 +1100,8 @@ class MenutechPromoBase extends HTMLElement {
         `;
 
         const rawImageUrl = (promo && promo.image_url) ? promo.image_url.split('#')[0] : '';
-        const imageUrl = window.optimizeCloudinaryUrl(rawImageUrl, { width: 1000 });
+        const imageUrl = window.optimizeCloudinaryUrl(rawImageUrl, { width: 800, quality: 'auto:good' });
+        const imageSrcSet = window.buildCloudinarySrcSet(rawImageUrl, [500, 800, 1200], { quality: 'auto:good' });
 
         const particlesHTML = `
             <div class="particles-wrapper">
@@ -1054,7 +1124,7 @@ class MenutechPromoBase extends HTMLElement {
                         <button class="close-btn" id="close-promo" title="Close">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width:20px;height:20px;color:#000"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
-                        <img src="${imageUrl}" alt="${this.eventType} promotion" loading="lazy" width="500" height="500">
+                        <img src="${imageUrl}" ${imageSrcSet ? `srcset="${imageSrcSet}" sizes="(max-width: 640px) 90vw, 500px"` : ''} alt="${this.eventType} promotion" loading="lazy" decoding="async" width="500" height="500">
                         ${customLabel ? `
                             <div class="cta-container">
                                 <a href="#" class="btn-cta" id="cta-button">${customLabel}</a>
@@ -1080,7 +1150,7 @@ class MenutechPromoBase extends HTMLElement {
                 ${styles}
                 ${particlesHTML}
                 <div class="promo-section">
-                    <img src="${imageUrl}" alt="${this.eventType} promotion" loading="lazy" width="600" height="600">
+                    <img src="${imageUrl}" ${imageSrcSet ? `srcset="${imageSrcSet}" sizes="(max-width: 640px) 90vw, 600px"` : ''} alt="${this.eventType} promotion" loading="lazy" decoding="async" width="600" height="600">
                     ${customLabel ? `
                         <a href="#" class="btn-cta" id="cta-button-section">${customLabel}</a>
                     ` : ''}
@@ -2305,12 +2375,15 @@ class MenutechPlatformOrders extends HTMLElement {
             </style>
         `;
 
-        const optimizedCoverUrl = cover_url ? window.optimizeCloudinaryUrl(cover_url, { width: 1000 }) : '';
+        const optimizedCoverUrl = cover_url ? window.optimizeCloudinaryUrl(cover_url, { width: 1200, quality: 'auto:good' }) : '';
+        const coverSrcSet = cover_url ? window.buildCloudinarySrcSet(cover_url, [600, 1200, 1800], { quality: 'auto:good' }) : '';
+        const optimizedCoverVideo = cover_url ? window.optimizeCloudinaryUrl(cover_url, { width: 1200, quality: 'auto' }) : '';
+        const coverPoster = cover_url ? window.cloudinaryVideoPoster(cover_url, { width: 900 }) : '';
         const coverHtml = cover_url ? `
             <div class="cover-container">
                 ${cover_type === 'video'
-                    ? `<video src="${cover_url}" autoplay loop muted playsinline></video>`
-                    : `<img src="${optimizedCoverUrl}" width="940" height="200">`
+                    ? `<video src="${optimizedCoverVideo}"${coverPoster ? ` poster="${coverPoster}"` : ''} autoplay loop muted playsinline preload="metadata"></video>`
+                    : `<img src="${optimizedCoverUrl}" ${coverSrcSet ? `srcset="${coverSrcSet}" sizes="(max-width: 960px) 100vw, 940px"` : ''} width="940" height="200" loading="eager" decoding="async" fetchpriority="high">`
                 }
             </div>
         ` : '';
@@ -2357,7 +2430,7 @@ class MenutechPlatformOrders extends HTMLElement {
                                         $${finalPrice.toFixed(2)}
                                     </div>
                                 </div>
-                                ${dish.image ? `<div class="dish-image"><img src="${window.optimizeCloudinaryUrl(dish.image, { width: 200, height: 200, crop: 'fill' })}" loading="lazy" width="100" height="100"></div>` : ''}
+                                ${dish.image ? `<div class="dish-image"><img src="${window.optimizeCloudinaryUrl(dish.image, { width: 200, height: 200, crop: 'fill' })}" ${window.buildCloudinarySrcSet(dish.image, [100, 200, 300], { height: 200, crop: 'fill' }) ? `srcset="${window.buildCloudinarySrcSet(dish.image, [100, 200, 300], { height: 200, crop: 'fill' })}" sizes="100px"` : ''} loading="lazy" decoding="async" width="100" height="100"></div>` : ''}
                             </div>
                         `;}).join('')}
                     </div>
@@ -2370,7 +2443,7 @@ class MenutechPlatformOrders extends HTMLElement {
                             return `
                             <div class="mode2-item" data-dish='${JSON.stringify({ ...dish, promoDiscount: disc ? disc.percent : null }).replace(/'/g, "&apos;")}'>
                                 <div class="mode2-top-row">
-                                    ${dish.image ? `<div class="mode2-image"><img src="${window.optimizeCloudinaryUrl(dish.image, { width: 200, height: 200, crop: 'fill' })}" loading="lazy" width="80" height="80"></div>` : ''}
+                                    ${dish.image ? `<div class="mode2-image"><img src="${window.optimizeCloudinaryUrl(dish.image, { width: 200, height: 200, crop: 'fill' })}" ${window.buildCloudinarySrcSet(dish.image, [80, 160, 240], { height: 200, crop: 'fill' }) ? `srcset="${window.buildCloudinarySrcSet(dish.image, [80, 160, 240], { height: 200, crop: 'fill' })}" sizes="80px"` : ''} loading="lazy" decoding="async" width="80" height="80"></div>` : ''}
                                     <div class="mode2-left">
                                         <div class="mode2-name-price">
                                             <span class="mode2-name">${dish.name} ${disc ? `<span class="promo-item-badge">-${disc.percent}%</span>` : ''}</span>
@@ -2393,7 +2466,7 @@ class MenutechPlatformOrders extends HTMLElement {
         const promoBannersHtml = (this.promotions && this.promotions.length > 0) ? `
             <div class="promo-carousel-container">
                 ${this.promotions.map(p => {
-                    const bgStyle = p.image_url ? `background-image: url('${window.optimizeCloudinaryUrl(p.image_url, { width: 1000, height: 400, crop: 'fill' })}');` : 'background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);';
+                    const bgStyle = p.image_url ? `background-image: url('${window.optimizeCloudinaryUrl(p.image_url, { width: 1000, height: 400, crop: 'fill', gravity: 'auto' })}');` : 'background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);';
                     return `
                     <div class="promo-banner-card" data-promo-id="${p.id}" style="${bgStyle}">
                         <div class="promo-banner-content">
@@ -2618,7 +2691,7 @@ class MenutechPlatformOrders extends HTMLElement {
 
         popupContent.innerHTML = `
             <div class="popup-img">
-                ${dish.image ? `<img src="${window.optimizeCloudinaryUrl(dish.image, { width: 600 })}" width="500" height="250">` : '<div style="height:100%; background:#f0f0f0;"></div>'}
+                ${dish.image ? `<img src="${window.optimizeCloudinaryUrl(dish.image, { width: 600, quality: 'auto:good' })}" ${window.buildCloudinarySrcSet(dish.image, [400, 600, 900], { quality: 'auto:good' }) ? `srcset="${window.buildCloudinarySrcSet(dish.image, [400, 600, 900], { quality: 'auto:good' })}" sizes="(max-width: 640px) 100vw, 500px"` : ''} width="500" height="250" loading="eager" decoding="async">` : '<div style="height:100%; background:#f0f0f0;"></div>'}
                 <button class="close-popup">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="width:18px;height:18px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
@@ -4490,7 +4563,7 @@ class MenutechFooter extends HTMLElement {
                 ${bgImage ? `
                 .f-bg {
                     position: absolute; inset: 0;
-                    background: url('${bgImage}') center/cover no-repeat;
+                    background: url('${window.optimizeCloudinaryUrl(bgImage, { width: 1600 })}') center/cover no-repeat;
                     opacity: 0.25;
                     filter: grayscale(100%);
                     pointer-events: none;

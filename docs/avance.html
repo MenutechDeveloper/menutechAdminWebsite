@@ -891,6 +891,7 @@
     .toast.warn { background: #78350f; }
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
 
@@ -1386,10 +1387,15 @@
 
       let thumbInner = `<div class="thumb-play-overlay"><div class="thumb-play-btn"></div></div>`;
       if (primary.type === "video") {
-        thumbInner = `<video src="${escapeHtml(primary.url)}" preload="metadata" muted></video>` +
+        // Cloudinary videos use a small still frame instead of downloading
+        // metadata for every card in the list.
+        const poster = window.cloudinaryVideoPoster(primary.url, { width: 400 });
+        thumbInner = (poster
+          ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
+          : `<video src="${escapeHtml(primary.url)}" preload="metadata" muted></video>`) +
           `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-play"></i></div></div>`;
       } else if (primary.type === "image") {
-        thumbInner = `<img src="${escapeHtml(primary.url)}" alt="">` +
+        thumbInner = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(primary.url, { width: 400, height: 300, crop: 'fill' }))}" alt="" loading="lazy" decoding="async">` +
           `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-expand"></i></div></div>`;
       }
 
@@ -1721,9 +1727,12 @@
 
         if (m.type === "video") {
           const v = document.createElement("video");
-          v.src = m.url;
+          v.src = window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' });
           v.controls = true;
           v.playsInline = true;
+          v.preload = "metadata";
+          const poster = window.cloudinaryVideoPoster(m.url, { width: 1200 });
+          if (poster) v.poster = poster;
           wrap.appendChild(v);
 
           // Las notas tambien se muestran sobre el video
@@ -1736,9 +1745,10 @@
           }
         } else {
           const img = document.createElement("img");
-          img.src = m.url;
+          img.src = window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: 'auto:good' });
           img.alt = "";
           img.draggable = false;
+          img.decoding = "async";
           wrap.appendChild(img);
 
           if (Array.isArray(m.strokes) && m.strokes.length > 0) {
@@ -2066,9 +2076,12 @@
         const el = document.createElement("div");
         el.className = "media-item" + (idx === activeMediaIndex ? " active" : "");
 
+        const videoPoster = m.type === "video" ? window.cloudinaryVideoPoster(m.url, { width: 300 }) : '';
         const thumbHtml = m.type === "video"
-          ? `<video src="${escapeHtml(m.url)}" muted preload="metadata"></video>`
-          : `<img src="${escapeHtml(m.url)}" alt="" onerror="this.style.display='none'">`;
+          ? (videoPoster
+              ? `<img src="${escapeHtml(videoPoster)}" alt="" loading="lazy" decoding="async">`
+              : `<video src="${escapeHtml(m.url)}" muted preload="metadata"></video>`)
+          : `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 200, height: 200, crop: 'fill' }))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 
         let infoHtml = "";
         const nCount = Array.isArray(m.notes) ? m.notes.length : 0;
@@ -2128,7 +2141,8 @@
         // Contenedor para poder poner notas tambien sobre el video
         const vidLayer = document.createElement("div");
         vidLayer.className = "editor-zoom-layer";
-        vidLayer.innerHTML = `<video src="${escapeHtml(m.url)}" controls playsinline></video>`;
+        const videoPoster = window.cloudinaryVideoPoster(m.url, { width: 1200 });
+        vidLayer.innerHTML = `<video src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' }))}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} preload="metadata" controls playsinline></video>`;
         stage.appendChild(vidLayer);
 
         const videoEl = vidLayer.querySelector("video");
@@ -2157,7 +2171,7 @@
       // Capa con zoom/pan que contiene imagen + canvas + notas
       const zoomLayer = document.createElement("div");
       zoomLayer.className = "editor-zoom-layer";
-      zoomLayer.innerHTML = `<img src="${escapeHtml(m.url)}" alt="" draggable="false"><canvas></canvas>`;
+      zoomLayer.innerHTML = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: 'auto:good' }))}" alt="" draggable="false" loading="lazy" decoding="async"><canvas></canvas>`;
       stage.appendChild(zoomLayer);
 
       const imgEl = zoomLayer.querySelector("img");
@@ -2545,17 +2559,13 @@
     // ============================================================
     async function uploadToCloudinary(file) {
       const isVideo = file.type.startsWith("video/");
-      const endpoint = isVideo ? "video/upload" : "image/upload";
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("upload_preset", CLOUDINARY.UPLOAD_PRESET);
-
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY.CLOUD_NAME}/${endpoint}`, {
-        method: "POST",
-        body: fd
+      const data = await window.MTCloudinary.upload(file, {
+        cloudName: CLOUDINARY.CLOUD_NAME,
+        uploadPreset: CLOUDINARY.UPLOAD_PRESET,
+        endpoint: isVideo ? "video/upload" : "image/upload",
+        maxDimension: 1920,
+        quality: 0.82
       });
-      if (!res.ok) throw new Error("No se pudo subir el archivo");
-      const data = await res.json();
       return { type: isVideo ? "video" : "image", url: data.secure_url, notes: [], strokes: [] };
     }
 

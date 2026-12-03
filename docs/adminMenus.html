@@ -422,6 +422,7 @@
         @keyframes modalSlideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .modal-close { position: absolute; top: 25px; right: 25px; cursor: pointer; color: var(--text-dim); border: none; background: none; }
     </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
     <div class="bg-mesh"></div>
@@ -975,7 +976,7 @@
                 return `
                 <div class="dish-card">
                     <div class="dish-img" onclick="document.getElementById('dish-img-${catIdx}-${i}').click()">
-                        ${dish.image ? `<img src="${dish.image}">` : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; opacity:0.3; margin:20px"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="21 15 16 10 5 21"/></svg>'}
+                        ${dish.image ? `<img src="${window.optimizeCloudinaryUrl(dish.image, { width: 200, height: 200, crop: 'fill' })}" ${window.buildCloudinarySrcSet(dish.image, [100, 200, 300], { height: 200, crop: 'fill' }) ? `srcset="${window.buildCloudinarySrcSet(dish.image, [100, 200, 300], { height: 200, crop: 'fill' })}" sizes="80px"` : ''} loading="lazy" decoding="async">` : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px; opacity:0.3; margin:20px"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="21 15 16 10 5 21"/></svg>'}
                         <input type="file" id="dish-img-${catIdx}-${i}" class="hidden" onchange="uploadMedia(this.files[0], 'dish', [${catIdx}, ${i}])">
                     </div>
                     <div class="dish-info">
@@ -1138,9 +1139,22 @@
 
             if (menuData.cover_url) {
                 placeholder.classList.add('hidden');
-                const el = document.createElement(menuData.cover_type === 'video' ? 'video' : 'img');
-                el.src = menuData.cover_url;
-                if (menuData.cover_type === 'video') { el.autoplay = true; el.loop = true; el.muted = true; }
+                const isVideo = menuData.cover_type === 'video';
+                const el = document.createElement(isVideo ? 'video' : 'img');
+                el.src = window.optimizeCloudinaryUrl(menuData.cover_url, isVideo
+                    ? { width: 1200, quality: 'auto' }
+                    : { width: 1200, quality: 'auto:good' });
+                if (isVideo) {
+                    el.autoplay = true;
+                    el.loop = true;
+                    el.muted = true;
+                    el.preload = 'metadata';
+                    const poster = window.cloudinaryVideoPoster(menuData.cover_url, { width: 900 });
+                    if (poster) el.poster = poster;
+                } else {
+                    el.loading = 'lazy';
+                    el.decoding = 'async';
+                }
                 zone.appendChild(el);
             } else {
                 placeholder.classList.remove('hidden');
@@ -1158,7 +1172,7 @@
                 <div class="category-card" id="cat-card-${i}">
                     <div class="category-header">
                         <div class="category-drag-img" id="cat-img-zone-${i}" onclick="document.getElementById('cat-img-${i}').click()">
-                            ${cat.image ? `<img src="${cat.image}">` : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px; opacity:0.3"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="21 15 16 10 5 21"/></svg>'}
+                            ${cat.image ? `<img src="${window.optimizeCloudinaryUrl(cat.image, { width: 200, height: 200, crop: 'fill' })}" ${window.buildCloudinarySrcSet(cat.image, [100, 200, 300], { height: 200, crop: 'fill' }) ? `srcset="${window.buildCloudinarySrcSet(cat.image, [100, 200, 300], { height: 200, crop: 'fill' })}" sizes="60px"` : ''} loading="lazy" decoding="async">` : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:24px; opacity:0.3"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="21 15 16 10 5 21"/></svg>'}
                             <input type="file" id="cat-img-${i}" class="hidden" onchange="uploadMedia(this.files[0], 'category', ${i})">
                         </div>
                         <div class="category-info">
@@ -1235,11 +1249,13 @@
         async function uploadMedia(file, target, idx) {
             if (!file) return;
             setChanges(true);
-            const fd = new FormData(); fd.append('file', file); fd.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
             showToast("Uploading...", "warning");
             try {
-                const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/auto/upload`, { method: 'POST', body: fd });
-                const d = await res.json();
+                const d = await window.MTCloudinary.upload(file, {
+                    cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                    uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                    endpoint: 'auto/upload'
+                });
                 if (target === 'cover') {
                     menuData.cover_url = d.secure_url;
                     menuData.cover_type = d.resource_type === 'video' ? 'video' : 'image';

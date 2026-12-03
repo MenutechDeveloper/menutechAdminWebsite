@@ -163,6 +163,7 @@ if (window !== window.top) {
 #top-logo-img { width: 100%; max-width: 240px; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(255,149,51,0.15)); }
 
 </style>
+    <script src="./cloudinary.js"></script>
 </head>
 <body>
 <div class="bg-mesh"></div>
@@ -430,16 +431,13 @@ function loadLogo(file){
 }
 
 async function uploadToCloudinary(blob) {
-  const fd = new FormData();
-  fd.append('file', blob);
-  fd.append('upload_preset', MT_CONFIG.CLOUDINARY.UPLOAD_PRESET);
   try {
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${MT_CONFIG.CLOUDINARY.CLOUD_NAME}/image/upload`, {
-      method: 'POST',
-      body: fd
+    // QR codes stay pixel-exact: upload the generated PNG untouched.
+    const d = await window.MTCloudinary.upload(blob, {
+      cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+      uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+      compress: false
     });
-    if (!res.ok) throw new Error("Cloudinary response not ok");
-    const d = await res.json();
     return d.secure_url;
   } catch (e) {
     console.error("Cloudinary upload error", e);
