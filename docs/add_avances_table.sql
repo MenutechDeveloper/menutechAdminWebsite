@@ -1,7 +1,7 @@
 -- ====================================================================
 -- MENUTECH AVANCES TABLE SCHEMA (public.avances)
 -- Ejecuta este SQL en el SQL Editor de Supabase para crear la tabla.
--- Guarda las funciones (antes "objetivos") de la página avance.html.
+-- Guarda las funciones (antes "objetivos") de la página funciones.html.
 -- Los archivos (imagenes/videos) se suben a Cloudinary; aquí se guarda
 -- la URL y las notas/dibujos de cada imagen.
 --
@@ -75,4 +75,4 @@ CREATE POLICY "Admins can manage avances"
 
 -- 6. Si la tabla ya existia con las politicas antiguas (roles en MAYUSCULAS),
 --    las dos sentencias de arriba ya las reemplazan por las nuevas.
---    Recarga la pagina avance.html y vuelve a intentar guardar.
+--    Recarga la pagina funciones.html y vuelve a intentar guardar.

@@ -264,7 +264,7 @@
             <div id="admin-tools" class="hidden">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 15px;">
                     <div class="section-title" style="margin-bottom: 0;">All Users</div>
-                    <button class="btn btn-save" onclick="openCreateUserModal()" style="padding: 12px 24px; font-size: 0.85rem; font-weight: 800; border-radius: 14px;">+ NUEVO USUARIO</button>
+                    <button class="btn btn-save" id="btn-create-user" onclick="openCreateUserModal()" style="padding: 12px 24px; font-size: 0.85rem; font-weight: 800; border-radius: 14px;">+ NUEVO USUARIO</button>
                 </div>
                 <div style="margin-bottom: 30px;"><input type="text" id="user-search" placeholder="Search users or domains..." style="width: 100%; max-width: 400px; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 14px 20px; color: var(--text);"></div>
                 <div id="user-list" class="user-list"></div>
@@ -333,20 +333,24 @@
                     loadAllUsers();
                 }
                 else if (userRoleNormalized === 'developer') {
+                    // Developer: full admin visibility but read-only users (no edit/delete/password).
+                    document.getElementById('admin-tools').classList.remove('hidden');
+                    document.getElementById('btn-create-user').classList.add('hidden');
+                    loadAllUsers(true);
                     document.getElementById('dev-tools').classList.remove('hidden');
                     loadAssignedOwners();
                 }
             }
         }
 
-        async function loadAllUsers() {
+        async function loadAllUsers(readOnly = false) {
             const { data } = await sb.from('profiles').select('*').order('role', { ascending: true });
             document.getElementById('loading').classList.add('hidden');
-            renderList(data, 'user-list', true);
+            renderList(data, 'user-list', true, readOnly);
             document.getElementById('user-search').oninput = (e) => {
                 const term = e.target.value.toLowerCase();
                 const filtered = data.filter(u => (u.username||'').toLowerCase().includes(term) || (u.domain||'').toLowerCase().includes(term));
-                renderList(filtered, 'user-list', true);
+                renderList(filtered, 'user-list', true, readOnly);
             };
         }
 
@@ -358,8 +362,9 @@
             renderList(data, 'assigned-list', false);
         }
 
-        function renderList(users, targetId, isAdminView) {
+        function renderList(users, targetId, isAdminView, readOnly = false) {
             const list = document.getElementById(targetId);
+            const canEdit = isAdminView && !readOnly;
             list.innerHTML = (users || []).map(u => `
                 <div class="user-card">
                     <div class="user-info">
@@ -367,9 +372,9 @@
                         <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 500; margin-top: 2px;">${u.email || ''}</div>
                         ${u.domain ? `<div style="font-size: 0.75rem; color: var(--orange); font-weight: 600;">${u.domain}</div>` : ''}
                     </div>
-                    <div class="controls"><input type="text" value="${u.username || ''}" id="user-${u.id}" ${!isAdminView ? 'disabled' : ''}><input type="text" value="${u.domain || ''}" id="dom-${u.id}" ${!isAdminView ? 'disabled' : ''}></div>
+                    <div class="controls"><input type="text" value="${u.username || ''}" id="user-${u.id}" ${!canEdit ? 'disabled' : ''}><input type="text" value="${u.domain || ''}" id="dom-${u.id}" ${!canEdit ? 'disabled' : ''}></div>
                     <div class="badge-container">
-                        ${isAdminView ? `
+                        ${canEdit ? `
                             <select id="role-${u.id}" style="width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">
                                 <option value="superadmin" ${String(u.role).toLowerCase() === 'superadmin' ? 'selected' : ''}>Superadmin</option>
                                 <option value="admin" ${String(u.role).toLowerCase() === 'admin' ? 'selected' : ''}>Admin</option>
@@ -383,11 +388,12 @@
                             </select>
                         ` : `<span class="badge badge-${u.role}">${u.role}</span>`}
                     </div>
-                    <div class="actions">${isAdminView ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button></div>
+                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button></div>
                 </div>`).join('');
         }
 
         window.openCreateUserModal = () => {
+            if (userRole === 'developer') return;
             document.getElementById('new-user-username').value = '';
             document.getElementById('new-user-email').value = '';
             document.getElementById('new-user-pass').value = '';
@@ -401,6 +407,7 @@
         };
 
         window.submitCreateUser = async () => {
+            if (userRole === 'developer') return;
             const username = document.getElementById('new-user-username').value.trim();
             const email = document.getElementById('new-user-email').value.trim();
             const password = document.getElementById('new-user-pass').value;
@@ -462,6 +469,7 @@
         };
 
         window.updateUser = async (id) => {
+            if (userRole === 'developer') return;
             const u = document.getElementById(`user-${id}`).value;
             const d = document.getElementById(`dom-${id}`).value;
             const r = document.getElementById(`role-${id}`).value;
@@ -482,6 +490,7 @@
         let currentResetUserId = null;
 
         window.openResetModal = (id, displayName) => {
+            if (userRole === 'developer') return;
             currentResetUserId = id;
             document.getElementById('modal-user-info').textContent = displayName || 'Usuario';
             document.getElementById('modal-new-pass').value = '';
@@ -495,7 +504,7 @@
         };
 
         window.submitResetPassword = async () => {
-            if (!currentResetUserId) return;
+            if (userRole === 'developer' || !currentResetUserId) return;
             const newPass = document.getElementById('modal-new-pass').value.trim();
             const confirmPass = document.getElementById('modal-confirm-pass').value.trim();
 

@@ -396,9 +396,11 @@
 
                     const qrRoles = ['DESIGN', 'ADMINDESIGN', 'RETENTION'];
                     const csRoles = ['CS', 'ADMINCS'];
-                    const isAdminOrSuper = ['ADMIN', 'SUPERADMIN'].includes(role);
+                    // DEVELOPER has the same admin-level access, except user
+                    // editing/deletion which adminCustomer.html enforces.
+                    const isAdminOrSuper = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
 
-                    // Strictly Admin and SuperAdmin get Users, Admin Billing, Online Payment, Reports, Services
+                    // Admin-level roles get Users, Admin Billing, Online Payment, Reports, Services
                     if (!isAdminOrSuper) {
                         document.getElementById('card-users').classList.add('hidden');
                         document.getElementById('card-admin-billing').classList.add('hidden');
@@ -407,11 +409,9 @@
                         document.getElementById('card-services').classList.add('hidden');
                     }
 
-                    if (role === 'ADMIN' || role === 'SUPERADMIN' || role === 'DEVELOPER') {
+                    if (isAdminOrSuper) {
                         document.getElementById('card-buttons').classList.remove('hidden');
-                        if (role === 'ADMIN' || role === 'SUPERADMIN') {
-                            document.getElementById('card-lab').classList.remove('hidden');
-                        }
+                        document.getElementById('card-lab').classList.remove('hidden');
                     }
 
                     if (role === 'OWNER') {

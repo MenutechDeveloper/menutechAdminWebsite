@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Avance de Funciones</title>
+  <title>Funciones</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -838,6 +838,166 @@
     .note-fab:hover { background: #fde047; box-shadow: 0 4px 12px rgba(234, 179, 8, 0.5); }
     .note-fab:active { transform: translateY(1px); }
 
+    .editor-footer-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Boton Observaciones (solo admin / superadmin / developer) */
+    .obs-fab {
+      display: none;
+      align-items: center;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #7f1d3a;
+      background: #7f1d3a;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(127, 29, 58, 0.3);
+      transition: all 0.18s ease;
+    }
+    .obs-fab.visible { display: inline-flex; }
+    .obs-fab.active { background: #5c142a; border-color: #5c142a; box-shadow: 0 0 0 3px rgba(127, 29, 58, 0.22); }
+    .obs-fab:hover { background: #6b1830; }
+    .obs-fab:active { transform: translateY(1px); }
+
+    /* Compositor de observaciones: solo cuadro de texto y Enviar */
+    .obs-composer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid #e7c6d2;
+      background: #fdf4f7;
+      border-radius: var(--radius-md);
+    }
+    .obs-composer.visible { display: flex; }
+    .obs-composer textarea {
+      width: 100%;
+      min-height: 84px;
+      resize: vertical;
+      border: 1px solid #d7a6b8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+    }
+    .obs-composer textarea:focus { border-color: #7f1d3a; box-shadow: 0 0 0 3px rgba(127, 29, 58, 0.12); }
+    .obs-send {
+      align-self: flex-end;
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #7f1d3a;
+      background: #7f1d3a;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .obs-send:hover { background: #6b1830; }
+
+    /* Observaciones privadas sobre el medio */
+    .editor-note.is-observation { border-color: #7f1d3a; }
+    .editor-note.is-observation .note-bar { background: #f5e1e8; }
+    .editor-note.is-observation .note-grip { color: #7f1d3a; }
+    .viewer-observations-layer .viewer-note-box {
+      background: #7f1d3a;
+      color: #ffffff;
+      border: 1px solid #5c142a;
+    }
+
+    /* Boton y panel de Observaciones en cada bloque */
+    .obs-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      margin-top: 4px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #7f1d3a;
+      background: #7f1d3a;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .obs-toggle-btn:hover { background: #6b1830; }
+
+    .observations-panel {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #e7c6d2;
+      border-radius: var(--radius-md);
+      background: #fdf4f7;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .observations-panel.open { display: flex; }
+
+    .obs-media-card {
+      background: #ffffff;
+      border: 1px solid #ecd2da;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .obs-media-thumb {
+      width: 96px;
+      height: 68px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #0f172a;
+      cursor: pointer;
+    }
+    .obs-media-thumb img,
+    .obs-media-thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .obs-media-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .obs-media-title { font-size: 12px; font-weight: 700; color: #7f1d3a; text-transform: uppercase; letter-spacing: 0.04em; }
+    .obs-text-row { display: flex; align-items: flex-start; gap: 8px; }
+    .obs-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #0f172a;
+      background: #fdf4f7;
+      border: 1px solid #ecd2da;
+      border-radius: 8px;
+      padding: 7px 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
+    }
+    .obs-text:focus { border-color: #7f1d3a; background: #ffffff; }
+    .obs-mini-btn {
+      border: 1px solid #ecd2da;
+      background: #ffffff;
+      color: #7f1d3a;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      padding: 6px 9px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .obs-mini-btn:hover { background: #fdf4f7; }
+    .obs-mini-btn.danger { color: #b91c1c; border-color: #fecaca; }
+    .obs-mini-btn.danger:hover { background: #fef2f2; }
+    .obs-composer-inline { margin-top: 4px; }
+    .obs-empty { font-size: 12px; color: #94a3b8; }
+
     @keyframes modalFadeIn {
       from { opacity: 0; transform: scale(0.97) translateY(8px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
@@ -951,13 +1111,19 @@
             <div class="dropzone" id="dropzone">Arrastra imágenes o videos aquí</div>
             <div class="media-list" id="media-list" style="margin-top:10px;"></div>
           </div>
+          <div class="obs-composer" id="obs-composer">
+            <textarea id="obs-composer-text" placeholder="Escribe la observación…"></textarea>
+            <button class="obs-send" id="btn-obs-send" type="button">Enviar</button>
+          </div>
         </div>
       </div>
       <div class="editor-footer">
-        <button class="note-fab" id="btn-note-icon" type="button" title="Agregar una nota">
-          <i class="fa-solid fa-note-sticky"></i>
-          <span>Nota</span>
-        </button>
+        <div class="editor-footer-tools">
+          <button class="note-fab" id="btn-note-icon" type="button" title="Agregar una nota">
+            <span>Nota</span>
+          </button>
+          <button class="obs-fab" id="btn-observation" type="button" title="Agregar una observación">Observaciones</button>
+        </div>
         <div class="editor-footer-actions">
           <button class="btn btn-ghost" id="btn-cancel-editor">Cancelar</button>
           <button class="btn btn-primary" id="btn-save-editor">Guardar Cambios</button>
@@ -976,6 +1142,7 @@
     };
 
     const TABLE = "avances";
+    const OBS_TABLE = "avances_observations";
 
     // Datos de ejemplo (solo si la tabla está vacía).
     // Nota: los id deben ser UUID validos porque la tabla usa UUID como PK.
@@ -1020,8 +1187,14 @@
     // ESTADO
     let objectives = [];
     let isUserAdmin = false;
+    let currentUserRole = null;
+    let canManageObservations = false;
     let isEditingActive = false;
     let editingId = null;
+
+    // Observaciones privadas (solo ADMIN / SUPERADMIN / DEVELOPER)
+    let observationMode = false;
+    let observationsMap = new Map();   // key: itemId::mediaUrl -> { observations, strokes }
 
     // Visor
     let viewerItems = [];
@@ -1042,6 +1215,7 @@
     let editorPan = { x: 0, y: 0 };
     let activeNoteId = null;     // nota seleccionada en el editor
     let imgElRef = null;         // referencia a la imagen activa del editor
+    let editorOriginalMediaUrls = [];  // medios al abrir el editor (para borrar observaciones al guardar)
 
     // INICIALIZACION
     async function init() {
@@ -1113,6 +1287,264 @@
         return Math.round(total / item.subfunctions.length);
       }
       return Math.max(0, Math.min(100, Number(item.progress) || 0));
+    }
+
+    // ============================================================
+    // OBSERVACIONES PRIVADAS (ADMIN / SUPERADMIN / DEVELOPER)
+    // Se guardan en avances_observations, no en el JSON público de avances.
+    // ============================================================
+    function obsKey(itemId, mediaUrl) {
+      return `${itemId}::${mediaUrl}`;
+    }
+
+    function normalizeObservationList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map(n => ({
+        id: n.id || newId(),
+        text: n.text || "",
+        x: typeof n.x === "number" ? n.x : 0.5,
+        y: typeof n.y === "number" ? n.y : 0.5
+      }));
+    }
+
+    function getObservationEntry(itemId, mediaUrl) {
+      return observationsMap.get(obsKey(itemId, mediaUrl)) || { observations: [], strokes: [] };
+    }
+
+    async function loadObservations() {
+      if (!canManageObservations) return;
+      try {
+        const { data, error } = await sb.from(OBS_TABLE).select("*");
+        if (error) throw error;
+        observationsMap = new Map();
+        (data || []).forEach(row => {
+          observationsMap.set(obsKey(row.item_id, row.media_url), {
+            observations: normalizeObservationList(row.observations),
+            strokes: Array.isArray(row.strokes) ? row.strokes : []
+          });
+        });
+      } catch (e) {
+        console.warn("No se pudieron cargar las Observaciones:", e);
+        observationsMap = new Map();
+      }
+    }
+
+    function countObservations(item) {
+      let total = 0;
+      (item.media || []).forEach(m => {
+        total += getObservationEntry(item.id, m.url).observations.length;
+      });
+      (item.subfunctions || []).forEach(sub => {
+        total += countObservations(sub);
+      });
+      return total;
+    }
+
+    function collectObservedMedia(item, out) {
+      (item.media || []).forEach((m, idx) => {
+        const entry = getObservationEntry(item.id, m.url);
+        if (entry.observations.length > 0) {
+          out.push({ item, media: m, mediaIndex: idx, entry });
+        }
+      });
+      (item.subfunctions || []).forEach(sub => collectObservedMedia(sub, out));
+      return out;
+    }
+
+    function findMediaByUrl(itemId, mediaUrl) {
+      const item = findItem(itemId);
+      if (!item) return null;
+      return (item.media || []).find(m => m.url === mediaUrl) || null;
+    }
+
+    async function saveObservationEntry(itemId, media, entry) {
+      if (!canManageObservations || !media) return;
+      const observations = (entry.observations || []).filter(n => (n.text || "").trim() !== "");
+      const strokes = Array.isArray(entry.strokes) ? entry.strokes : [];
+      const key = obsKey(itemId, media.url);
+
+      if (observations.length === 0 && strokes.length === 0) {
+        observationsMap.delete(key);
+        const { error } = await sb.from(OBS_TABLE).delete()
+          .eq("item_id", itemId)
+          .eq("media_url", media.url);
+        if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
+          console.warn("Error borrando observaciones:", error);
+        }
+        return;
+      }
+
+      observationsMap.set(key, { observations, strokes });
+      const { error } = await sb.from(OBS_TABLE).upsert({
+        item_id: itemId,
+        media_url: media.url,
+        media_type: media.type || "image",
+        observations: observations,
+        strokes: strokes,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "item_id,media_url" });
+
+      if (error) {
+        console.error("Error guardando observaciones:", error);
+        toast("No se pudieron guardar las Observaciones. Ejecuta docs/add_avances_observations_table.sql en Supabase.", "err");
+      }
+    }
+
+    async function persistMediaObservations(itemId, media) {
+      if (!canManageObservations || !media) return;
+      await saveObservationEntry(itemId, media, {
+        observations: media.observations || [],
+        strokes: media.observationStrokes || []
+      });
+    }
+
+    async function deleteObservationsForMedia(itemId, mediaUrl) {
+      if (!canManageObservations) return;
+      observationsMap.delete(obsKey(itemId, mediaUrl));
+      const { error } = await sb.from(OBS_TABLE).delete()
+        .eq("item_id", itemId)
+        .eq("media_url", mediaUrl);
+      if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
+        console.warn("Error borrando observaciones del medio:", error);
+      }
+    }
+
+    async function deleteObservationsForItem(item) {
+      if (!canManageObservations || !item) return;
+      for (const m of item.media || []) {
+        await deleteObservationsForMedia(item.id, m.url);
+      }
+      for (const sub of item.subfunctions || []) {
+        await deleteObservationsForItem(sub);
+      }
+    }
+
+    function updateObservationUI() {
+      const btn = document.getElementById("btn-observation");
+      const composer = document.getElementById("obs-composer");
+      if (btn) {
+        btn.classList.toggle("visible", canManageObservations);
+        btn.classList.toggle("active", canManageObservations && observationMode);
+      }
+      if (composer) {
+        composer.classList.toggle("visible", canManageObservations && observationMode);
+      }
+    }
+
+    function toggleObservationMode() {
+      if (!canManageObservations) return;
+      observationMode = !observationMode;
+      activeNoteId = null;
+      updateObservationUI();
+      renderEditorStage();
+      renderMediaList();
+      if (observationMode) {
+        const ta = document.getElementById("obs-composer-text");
+        if (ta) ta.focus();
+      }
+    }
+
+    function addObservationFromComposer() {
+      if (!canManageObservations || !editorItem) return;
+      const ta = document.getElementById("obs-composer-text");
+      const text = (ta && ta.value ? ta.value : "").trim();
+      if (!text) return;
+      if (editorItem.media.length === 0) {
+        alert("Primero agrega una imagen o un video.");
+        return;
+      }
+      if (activeMediaIndex < 0) {
+        activeMediaIndex = editorItem.media.findIndex(x => x.type === "image");
+        if (activeMediaIndex < 0) activeMediaIndex = 0;
+      }
+      const m = editorItem.media[activeMediaIndex];
+      if (!Array.isArray(m.observations)) m.observations = [];
+      const k = m.observations.length % 6;
+      m.observations.push({
+        id: newId(),
+        text: text,
+        x: 0.5 + (k - 2.5) * 0.05,
+        y: 0.5 + (k - 2.5) * 0.06
+      });
+      if (ta) ta.value = "";
+      renderEditorStage();
+      renderMediaList();
+    }
+
+    function buildObsThumb(media) {
+      if (media.type === "video") {
+        const poster = window.cloudinaryVideoPoster(media.url, { width: 200 });
+        return poster
+          ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
+          : `<video src="${escapeHtml(media.url)}" muted preload="metadata"></video>`;
+      }
+      return `<img src="${escapeHtml(window.optimizeCloudinaryUrl(media.url, { width: 200, height: 140, crop: 'fill' }))}" alt="" loading="lazy" decoding="async">`;
+    }
+
+    function buildObservationsContent(item) {
+      const mediaList = collectObservedMedia(item, []);
+      if (mediaList.length === 0) {
+        return `<div class="obs-empty">Sin observaciones.</div>`;
+      }
+      return mediaList.map(entry => {
+        const m = entry.media;
+        const label = entry.item.id === item.id ? item.title : entry.item.title;
+        const rows = entry.entry.observations.map(o => `
+          <div class="obs-text-row">
+            <div class="obs-text" contenteditable="true" data-role="obs-edit"
+                 data-item-id="${escapeHtml(entry.item.id)}"
+                 data-media-url="${escapeHtml(m.url)}"
+                 data-obs-id="${escapeHtml(o.id)}">${escapeHtml(o.text)}</div>
+            <button class="obs-mini-btn danger" type="button" data-role="obs-delete"
+                    data-item-id="${escapeHtml(entry.item.id)}"
+                    data-media-url="${escapeHtml(m.url)}"
+                    data-obs-id="${escapeHtml(o.id)}">Eliminar</button>
+          </div>
+        `).join("");
+        return `
+          <div class="obs-media-card">
+            <div class="obs-media-thumb" data-role="obs-view"
+                 data-item-id="${escapeHtml(entry.item.id)}"
+                 data-media-url="${escapeHtml(m.url)}"
+                 title="Ver la imagen con sus observaciones">${buildObsThumb(m)}</div>
+            <div class="obs-media-body">
+              <div class="obs-media-title">${escapeHtml(label || "Función")} · ${m.type === "video" ? "Video" : "Imagen"}</div>
+              ${rows}
+              <div class="obs-composer visible obs-composer-inline">
+                <textarea data-role="obs-new-text" placeholder="Escribe la observación…"></textarea>
+                <button class="obs-send" type="button" data-role="obs-send"
+                        data-item-id="${escapeHtml(entry.item.id)}"
+                        data-media-url="${escapeHtml(m.url)}">Enviar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function refreshObservationsForTop(topId) {
+      const row = document.querySelector(`.objective-row[data-id="${CSS.escape(topId)}"]`);
+      const item = findItem(topId);
+      if (!row || !item) return;
+
+      const count = countObservations(item);
+      const slot = row.querySelector(":scope > .row-main .obs-btn-slot");
+      if (slot) {
+        slot.innerHTML = (canManageObservations && count > 0)
+          ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>`
+          : "";
+      }
+
+      const panel = row.querySelector(":scope > .observations-panel");
+      if (panel) {
+        if (count > 0) panel.innerHTML = buildObservationsContent(item);
+        else { panel.innerHTML = ""; panel.classList.remove("open"); }
+      }
+    }
+
+    function refreshObservationsPanel(itemId) {
+      const top = findTopLevel(itemId);
+      if (top) refreshObservationsForTop(top.id);
     }
 
     async function loadData() {
@@ -1290,6 +1722,10 @@
         const role = (profile.role || '').trim().toUpperCase();
         const privilegedRoles = ['ADMIN', 'DEVELOPER', 'CS', 'ADMINCS', 'OWNER', 'SUPERADMIN'];
 
+        currentUserRole = role;
+        canManageObservations = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
+        if (canManageObservations) await loadObservations();
+
         if (privilegedRoles.includes(role)) enableAdminUI();
         else disableAdminUI();
       } catch (err) {
@@ -1301,6 +1737,7 @@
     function enableAdminUI() {
       isUserAdmin = true;
       document.body.classList.add("is-admin-user");
+      updateObservationUI();
       // Avisa al admin si hubo problemas de lectura al cargar
       if (lastLoadError) {
         const msg = lastLoadError.message || "";
@@ -1311,14 +1748,19 @@
           toast("Aviso: no se pudo leer la tabla 'avances'. " + msg, "err");
         }
       }
+      renderList();
     }
 
     function disableAdminUI() {
       isUserAdmin = false;
+      currentUserRole = null;
+      canManageObservations = false;
+      observationMode = false;
       isEditingActive = false;
       editingId = null;
       document.body.classList.remove("is-admin-user");
       document.body.classList.remove("is-admin-editing");
+      updateObservationUI();
       renderList();
     }
 
@@ -1422,6 +1864,11 @@
            </button>`
         : ``;
 
+      const obsCount = canManageObservations ? countObservations(item) : 0;
+      const obsButtonHtml = (depth === 0 && obsCount > 0)
+        ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>`
+        : ``;
+
       row.innerHTML = `
         <div class="row-main">
           <div class="drag-handle" title="Arrastra para reordenar"><i class="fa-solid fa-grip-vertical"></i></div>
@@ -1435,6 +1882,7 @@
             <span class="obj-title">${escapeHtml(item.title)}</span>
             ${item.description ? `<p class="obj-desc">${escapeHtml(item.description)}</p>` : ''}
             ${toggleHtml}
+            <span class="obs-btn-slot">${obsButtonHtml}</span>
           </div>
 
           <div class="obj-progress-col">
@@ -1455,6 +1903,15 @@
           </div>
         </div>
       `;
+
+      // Panel de Observaciones (solo admin/superadmin/developer, solo bloque principal)
+      if (canManageObservations && depth === 0) {
+        const obsPanel = document.createElement("div");
+        obsPanel.className = "observations-panel";
+        obsPanel.dataset.id = item.id;
+        obsPanel.innerHTML = obsCount > 0 ? buildObservationsContent(item) : "";
+        row.appendChild(obsPanel);
+      }
 
       // Contenedor de subfunciones (recursivo)
       const subWrap = document.createElement("div");
@@ -1670,6 +2127,7 @@
       if (!item) return;
 
       if (confirm(`¿Eliminar "${item.title}"?`)) {
+        await deleteObservationsForItem(item);
         removeItemById(id);
         if (editingId === id) editingId = null;
         renderList();
@@ -1725,6 +2183,10 @@
         wrap.className = "viewer-media";
         wrap.dataset.mediaIndex = viewerItems.indexOf(m);
 
+        const obsEntry = canManageObservations
+          ? getObservationEntry(item.id, m.url)
+          : { observations: [], strokes: [] };
+
         if (m.type === "video") {
           const v = document.createElement("video");
           v.src = window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' });
@@ -1740,8 +2202,16 @@
           if (notes.length > 0) {
             const layer = document.createElement("div");
             layer.className = "viewer-notes-layer";
+            layer.dataset.noteKind = "public";
             wrap.appendChild(layer);
             pendingNotes.push({ mediaEl: v, layer, notes });
+          }
+          if (obsEntry.observations.length > 0) {
+            const layer = document.createElement("div");
+            layer.className = "viewer-notes-layer viewer-observations-layer";
+            layer.dataset.noteKind = "obs";
+            wrap.appendChild(layer);
+            pendingNotes.push({ mediaEl: v, layer, notes: obsEntry.observations, isObs: true });
           }
         } else {
           const img = document.createElement("img");
@@ -1751,10 +2221,12 @@
           img.decoding = "async";
           wrap.appendChild(img);
 
-          if (Array.isArray(m.strokes) && m.strokes.length > 0) {
+          const allStrokes = (Array.isArray(m.strokes) ? m.strokes : [])
+            .concat(obsEntry.strokes || []);
+          if (allStrokes.length > 0) {
             const canvas = document.createElement("canvas");
             wrap.appendChild(canvas);
-            attachViewerStrokes(img, canvas, m.strokes);
+            attachViewerStrokes(img, canvas, allStrokes);
           }
 
           // Notas flotantes posicionadas sobre la imagen
@@ -1762,8 +2234,16 @@
           if (notes.length > 0) {
             const layer = document.createElement("div");
             layer.className = "viewer-notes-layer";
+            layer.dataset.noteKind = "public";
             wrap.appendChild(layer);
             pendingNotes.push({ mediaEl: img, layer, notes });
+          }
+          if (obsEntry.observations.length > 0) {
+            const layer = document.createElement("div");
+            layer.className = "viewer-notes-layer viewer-observations-layer";
+            layer.dataset.noteKind = "obs";
+            wrap.appendChild(layer);
+            pendingNotes.push({ mediaEl: img, layer, notes: obsEntry.observations, isObs: true });
           }
         }
 
@@ -1775,13 +2255,23 @@
       // display:none la imagen mide 0 y las notas quedarian fuera de sitio.
       document.getElementById("viewer-modal").classList.add("active");
       updateViewerTransform();
-      pendingNotes.forEach(p => positionViewerNotes(p.mediaEl, p.layer, p.notes));
+      pendingNotes.forEach(p => positionViewerNotes(p.mediaEl, p.layer, p.notes, p.isObs));
+    };
+
+    // Abre el visor directamente en un medio concreto (usado por Observaciones).
+    window.openViewerAt = function(id, mediaUrl) {
+      window.openViewer(id);
+      const idx = viewerItems.findIndex(m => m.url === mediaUrl);
+      if (idx > 0) {
+        viewerIndex = idx;
+        updateViewerTransform();
+      }
     };
 
     // Coloca las notas segun su posicion relativa al medio. Las coordenadas x/y
     // son relativas al medio (0..1) pero NO se limitan a 0..1: asi una nota
     // puede quedar fuera de la imagen (en la zona negra del visor).
-    function positionViewerNotes(mediaEl, layer, notes) {
+    function positionViewerNotes(mediaEl, layer, notes, isObs) {
       let tries = 0;
       const place = () => {
         const w = mediaEl.clientWidth, h = mediaEl.clientHeight;
@@ -1802,8 +2292,9 @@
             box.className = "viewer-note-box";
             box.dataset.note = i;
             layer.appendChild(box);
-            // El admin puede arrastrar las notas para acomodarlas (y se guardan)
-            if (isUserAdmin) makeViewerNoteDraggable(box, n, mediaEl, layer, notes);
+            // Las notas públicas se pueden arrastrar; las observaciones privadas
+            // se acomodan desde el editor.
+            if (isUserAdmin && !isObs) makeViewerNoteDraggable(box, n, mediaEl, layer, notes);
           }
           box.textContent = n.text || "";
           box.style.left = (n.x * w) + "px";
@@ -2028,8 +2519,12 @@
       editorItem.media.forEach(m => {
         if (!Array.isArray(m.strokes)) m.strokes = [];
         if (!Array.isArray(m.notes)) m.notes = [];
+        const obs = getObservationEntry(id, m.url);
+        m.observations = JSON.parse(JSON.stringify(obs.observations || []));
+        m.observationStrokes = JSON.parse(JSON.stringify(obs.strokes || []));
       });
       if (!Array.isArray(editorItem.subfunctions)) editorItem.subfunctions = [];
+      editorOriginalMediaUrls = editorItem.media.map(m => m.url);
 
       document.getElementById("ed-title").value = editorItem.title || "";
       document.getElementById("ed-desc").value = editorItem.description || "";
@@ -2042,6 +2537,10 @@
       editorPan = { x: 0, y: 0 };
       drawTool = "pen";
       activeNoteId = null;
+      observationMode = false;
+      const obsText = document.getElementById("obs-composer-text");
+      if (obsText) obsText.value = "";
+      updateObservationUI();
 
       renderMediaList();
       renderEditorStage();
@@ -2064,6 +2563,9 @@
       activeNoteId = null;
       editorZoom = 1;
       editorPan = { x: 0, y: 0 };
+      observationMode = false;
+      editorOriginalMediaUrls = [];
+      updateObservationUI();
     }
 
     function renderMediaList() {
@@ -2086,9 +2588,11 @@
         let infoHtml = "";
         const nCount = Array.isArray(m.notes) ? m.notes.length : 0;
         const sCount = Array.isArray(m.strokes) ? m.strokes.length : 0;
+        const oCount = Array.isArray(m.observations) ? m.observations.length : 0;
         const parts = [];
         if (nCount > 0) parts.push(`${nCount} nota${nCount === 1 ? '' : 's'}`);
         if (sCount > 0) parts.push(`${sCount} trazo${sCount === 1 ? '' : 's'}`);
+        if (oCount > 0) parts.push(`${oCount} observación${oCount === 1 ? '' : 'es'}`);
         if (m.type === "video") parts.unshift("Video");
         infoHtml = `<span style="font-size:12px;color:#94a3b8;">${parts.length ? parts.join(' · ') : 'Sin anotaciones'}</span>`;
 
@@ -2137,6 +2641,14 @@
         return;
       }
 
+      if (!Array.isArray(m.notes)) m.notes = [];
+      if (!Array.isArray(m.strokes)) m.strokes = [];
+      if (!Array.isArray(m.observations)) m.observations = [];
+      if (!Array.isArray(m.observationStrokes)) m.observationStrokes = [];
+
+      const activeNotes = observationMode ? m.observations : m.notes;
+      const activeStrokes = observationMode ? m.observationStrokes : m.strokes;
+
       if (m.type === "video") {
         // Contenedor para poder poner notas tambien sobre el video
         const vidLayer = document.createElement("div");
@@ -2156,17 +2668,14 @@
 
         // La capa de notas usa inset:0 sobre el zoom-layer (que abraza al video),
         // asi que basta con renderizar; se re-renderiza al conocer las dimensiones.
-        renderEditorNotes(notesLayer, videoEl, m);
-        const rerender = () => renderEditorNotes(notesLayer, videoEl, m);
+        renderEditorNotes(notesLayer, videoEl, m, activeNotes);
+        const rerender = () => renderEditorNotes(notesLayer, videoEl, m, activeNotes);
         videoEl.addEventListener("loadedmetadata", rerender);
         videoEl.addEventListener("load", rerender);
         videoEl.addEventListener("loadeddata", rerender);
 
         return;
       }
-
-      if (!Array.isArray(m.notes)) m.notes = [];
-      if (!Array.isArray(m.strokes)) m.strokes = [];
 
       // Capa con zoom/pan que contiene imagen + canvas + notas
       const zoomLayer = document.createElement("div");
@@ -2192,12 +2701,12 @@
         const dpr = window.devicePixelRatio || 1;
         canvas.width = Math.max(1, Math.round(rect.width * dpr));
         canvas.height = Math.max(1, Math.round(rect.height * dpr));
-        drawStrokesOn(canvas, m.strokes);
+        drawStrokesOn(canvas, activeStrokes);
         notesLayer.style.width = imgEl.clientWidth + "px";
         notesLayer.style.height = imgEl.clientHeight + "px";
         notesLayer.style.left = "0";
         notesLayer.style.top = "0";
-        renderEditorNotes(notesLayer, imgEl, m);
+        renderEditorNotes(notesLayer, imgEl, m, activeNotes);
       };
 
       editorCanvasEl = canvas;
@@ -2238,7 +2747,7 @@
         const p = getPos(ev);
         if (drawTool === "pen") currentStroke.pts.push(p);
         else currentStroke.pts[1] = p;
-        drawStrokesOn(canvas, m.strokes.concat([currentStroke]));
+        drawStrokesOn(canvas, activeStrokes.concat([currentStroke]));
       };
 
       canvas.addEventListener("mousedown", start);
@@ -2249,7 +2758,7 @@
       // Colocar texto (Arial 12) con un clic: entrada flotante directa
       canvas.addEventListener("click", (ev) => {
         if (drawTool !== "text") return;
-        openTextInput(zoomLayer, canvas, imgEl, m, getPos(ev));
+        openTextInput(zoomLayer, canvas, imgEl, m, getPos(ev), activeStrokes);
       });
 
       // Herramienta Nota: un clic sobre la imagen crea una nota en esa posicion
@@ -2287,7 +2796,7 @@
     }
 
     // Entrada flotante para la herramienta Texto (Arial 12), sin prompt
-    function openTextInput(container, canvas, imgEl, m, p) {
+    function openTextInput(container, canvas, imgEl, m, p, strokes) {
       const existing = container.querySelector(".editor-text-input");
       if (existing) existing.remove();
 
@@ -2307,8 +2816,9 @@
         const text = inp.value;
         inp.remove();
         if (text && text.trim() !== "") {
-          m.strokes.push({ tool: "text", color: drawColor, size: 12, text: text, pts: [{ x: p.x, y: p.y }] });
-          drawStrokesOn(canvas, m.strokes);
+          const target = strokes || m.strokes;
+          target.push({ tool: "text", color: drawColor, size: 12, text: text, pts: [{ x: p.x, y: p.y }] });
+          drawStrokesOn(canvas, target);
           renderMediaList();
         }
       };
@@ -2324,11 +2834,12 @@
 
     // Renderiza las notas como cuadros movibles sobre la imagen del editor.
     // El texto se edita directamente en el cuadro; se arrastra desde su barra.
-    function renderEditorNotes(layer, imgEl, m) {
+    function renderEditorNotes(layer, imgEl, m, notes) {
       layer.innerHTML = "";
-      m.notes.forEach((n) => {
+      (notes || []).forEach((n) => {
         const box = document.createElement("div");
-        box.className = "editor-note" + (n.id === activeNoteId ? " active" : "");
+        box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") +
+          (observationMode ? " is-observation" : "");
         box.dataset.id = n.id;
         box.style.left = (n.x * 100) + "%";
         box.style.top = (n.y * 100) + "%";
@@ -2349,9 +2860,10 @@
 
         box.querySelector(".note-del").addEventListener("click", (e) => {
           e.stopPropagation();
-          m.notes = m.notes.filter(x => x.id !== n.id);
+          const idx = (notes || []).findIndex(x => x.id === n.id);
+          if (idx >= 0) notes.splice(idx, 1);
           if (activeNoteId === n.id) activeNoteId = null;
-          renderEditorNotes(layer, imgEl, m);
+          renderEditorNotes(layer, imgEl, m, notes);
           renderMediaList();
         });
 
@@ -2381,9 +2893,14 @@
     function addNoteAt(p) {
       const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
       if (!m || m.type !== "image") return;
-      if (!Array.isArray(m.notes)) m.notes = [];
+      if (observationMode) {
+        if (!Array.isArray(m.observations)) m.observations = [];
+      } else if (!Array.isArray(m.notes)) {
+        m.notes = [];
+      }
+      const notes = observationMode ? m.observations : m.notes;
       const note = { id: newId(), text: "", x: p.x, y: p.y };
-      m.notes.push(note);
+      notes.push(note);
       activeNoteId = note.id;
       renderEditorStage();
       renderMediaList();
@@ -2400,15 +2917,20 @@
         if (activeMediaIndex < 0) activeMediaIndex = 0;
       }
       const m = editorItem.media[activeMediaIndex];
-      if (!Array.isArray(m.notes)) m.notes = [];
-      const k = m.notes.length % 6;
+      if (observationMode) {
+        if (!Array.isArray(m.observations)) m.observations = [];
+      } else if (!Array.isArray(m.notes)) {
+        m.notes = [];
+      }
+      const notes = observationMode ? m.observations : m.notes;
+      const k = notes.length % 6;
       const note = {
         id: newId(),
         text: "",
         x: 0.5 + (k - 2.5) * 0.05,
         y: 0.5 + (k - 2.5) * 0.06
       };
-      m.notes.push(note);
+      notes.push(note);
       activeNoteId = note.id;
       renderEditorStage();
       renderMediaList();
@@ -2449,8 +2971,14 @@
       const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
       isDrawing = false;
       if (m && m.type === "image") {
-        m.strokes.push(currentStroke);
-        if (editorCanvasEl) drawStrokesOn(editorCanvasEl, m.strokes);
+        if (observationMode) {
+          if (!Array.isArray(m.observationStrokes)) m.observationStrokes = [];
+        } else if (!Array.isArray(m.strokes)) {
+          m.strokes = [];
+        }
+        const strokes = observationMode ? m.observationStrokes : m.strokes;
+        strokes.push(currentStroke);
+        if (editorCanvasEl) drawStrokesOn(editorCanvasEl, strokes);
         renderMediaList();
       }
       currentStroke = null;
@@ -2537,7 +3065,8 @@
       undo.innerHTML = `<i class="fa-solid fa-rotate-left"></i>`;
       undo.addEventListener("click", () => {
         const m = editorItem.media[activeMediaIndex];
-        if (m && m.strokes.length > 0) { m.strokes.pop(); renderEditorStage(); renderMediaList(); }
+        const strokes = m && (observationMode ? m.observationStrokes : m.strokes);
+        if (strokes && strokes.length > 0) { strokes.pop(); renderEditorStage(); renderMediaList(); }
       });
       wrap.appendChild(undo);
 
@@ -2547,7 +3076,12 @@
       clear.innerHTML = `<i class="fa-solid fa-eraser"></i>`;
       clear.addEventListener("click", () => {
         const m = editorItem.media[activeMediaIndex];
-        if (m) { m.strokes = []; renderEditorStage(); renderMediaList(); }
+        if (m) {
+          if (observationMode) m.observationStrokes = [];
+          else m.strokes = [];
+          renderEditorStage();
+          renderMediaList();
+        }
       });
       wrap.appendChild(clear);
 
@@ -2617,6 +3151,17 @@
       // Las subfunciones se administran desde la lista, aqui se conservan
       if (!Array.isArray(item.subfunctions)) item.subfunctions = [];
 
+      if (canManageObservations) {
+        for (const m of editorItem.media) {
+          m.observations = (m.observations || []).filter(n => (n.text || "").trim() !== "");
+          await persistMediaObservations(editorItem.id, m);
+        }
+        const currentUrls = new Set(editorItem.media.map(m => m.url));
+        for (const url of editorOriginalMediaUrls) {
+          if (!currentUrls.has(url)) await deleteObservationsForMedia(editorItem.id, url);
+        }
+      }
+
       closeEditor();
       renderList();
       await persistAll();
@@ -2627,7 +3172,7 @@
       document.getElementById("btn-add-inline").addEventListener("click", addNewObjective);
 
       // Botones de subfunciones en la lista (delegacion de eventos)
-      document.getElementById("objectives-list").addEventListener("click", (e) => {
+      document.getElementById("objectives-list").addEventListener("click", async (e) => {
         const toggle = e.target.closest('[data-role="toggle-sub"]');
         if (toggle) {
           e.stopPropagation();
@@ -2640,6 +3185,83 @@
           window.addSubfunction(addSub.dataset.id);
           return;
         }
+
+        // Observaciones (solo admin/superadmin/developer)
+        const obsToggle = e.target.closest('[data-role="toggle-obs"]');
+        if (obsToggle) {
+          e.stopPropagation();
+          const row = obsToggle.closest(".objective-row");
+          const panel = row && row.querySelector(":scope > .observations-panel");
+          if (panel) panel.classList.toggle("open");
+          return;
+        }
+
+        const obsView = e.target.closest('[data-role="obs-view"]');
+        if (obsView) {
+          e.stopPropagation();
+          window.openViewerAt(obsView.dataset.itemId, obsView.dataset.mediaUrl);
+          return;
+        }
+
+        const obsDelete = e.target.closest('[data-role="obs-delete"]');
+        if (obsDelete) {
+          e.stopPropagation();
+          const itemId = obsDelete.dataset.itemId;
+          const mediaUrl = obsDelete.dataset.mediaUrl;
+          const media = findMediaByUrl(itemId, mediaUrl);
+          if (!media) return;
+          const entry = getObservationEntry(itemId, mediaUrl);
+          entry.observations = entry.observations.filter(o => o.id !== obsDelete.dataset.obsId);
+          await saveObservationEntry(itemId, media, entry);
+          refreshObservationsPanel(itemId);
+          return;
+        }
+
+        const obsSend = e.target.closest('[data-role="obs-send"]');
+        if (obsSend) {
+          e.stopPropagation();
+          const itemId = obsSend.dataset.itemId;
+          const mediaUrl = obsSend.dataset.mediaUrl;
+          const media = findMediaByUrl(itemId, mediaUrl);
+          const body = obsSend.closest(".obs-media-body");
+          const ta = body && body.querySelector('[data-role="obs-new-text"]');
+          const text = ta && ta.value ? ta.value.trim() : "";
+          if (!media || !text) return;
+          const entry = getObservationEntry(itemId, mediaUrl);
+          const k = entry.observations.length % 6;
+          entry.observations.push({
+            id: newId(),
+            text: text,
+            x: 0.5 + (k - 2.5) * 0.05,
+            y: 0.5 + (k - 2.5) * 0.06
+          });
+          await saveObservationEntry(itemId, media, entry);
+          refreshObservationsPanel(itemId);
+          return;
+        }
+      });
+
+      // Editar el texto de una observación directamente en el panel
+      document.getElementById("objectives-list").addEventListener("focusout", async (e) => {
+        const el = e.target.closest('[data-role="obs-edit"]');
+        if (!el) return;
+        const itemId = el.dataset.itemId;
+        const mediaUrl = el.dataset.mediaUrl;
+        const obsId = el.dataset.obsId;
+        const media = findMediaByUrl(itemId, mediaUrl);
+        if (!media) return;
+        const entry = getObservationEntry(itemId, mediaUrl);
+        const obs = entry.observations.find(o => o.id === obsId);
+        if (!obs) return;
+        const text = (el.textContent || "").trim();
+        if (obs.text === text) return;
+        obs.text = text;
+        const card = el.closest(".obs-media-card");
+        const stayInCard = e.relatedTarget && card && card.contains(e.relatedTarget);
+        await saveObservationEntry(itemId, media, entry);
+        // No re-render when focus moved inside the same card: rebuilding would
+        // swallow the click on Eliminar/Enviar.
+        if (!stayInCard) refreshObservationsPanel(itemId);
       });
 
       // Visor
@@ -2654,6 +3276,10 @@
       document.getElementById("btn-save-editor").addEventListener("click", saveEditor);
       const btnNoteIcon = document.getElementById("btn-note-icon");
       if (btnNoteIcon) btnNoteIcon.addEventListener("click", addNoteFromButton);
+      const btnObservation = document.getElementById("btn-observation");
+      if (btnObservation) btnObservation.addEventListener("click", toggleObservationMode);
+      const btnObsSend = document.getElementById("btn-obs-send");
+      if (btnObsSend) btnObsSend.addEventListener("click", addObservationFromComposer);
       document.getElementById("editor-modal").addEventListener("click", (e) => {
         if (e.target.id === "editor-modal") closeEditor();
       });
@@ -2713,18 +3339,22 @@
         if (document.getElementById("viewer-modal").classList.contains("active")) {
           document.querySelectorAll("#viewer-track .viewer-media").forEach((wrap) => {
             const media = wrap.querySelector("img, video");
-            const layer = wrap.querySelector(".viewer-notes-layer");
-            if (!media || !layer) return;
+            if (!media) return;
             const w = media.clientWidth, h = media.clientHeight;
-            layer.style.width = w + "px";
-            layer.style.height = h + "px";
             const idx = Number(wrap.dataset.mediaIndex) || 0;
-            const notes = (viewerItems[idx] && viewerItems[idx].notes) || [];
-            layer.querySelectorAll(".viewer-note-box").forEach((box, i) => {
-              const n = notes[i];
-              if (!n) return;
-              box.style.left = (n.x * w) + "px";
-              box.style.top = (n.y * h) + "px";
+            wrap.querySelectorAll(".viewer-notes-layer").forEach((layer) => {
+              layer.style.width = w + "px";
+              layer.style.height = h + "px";
+              const m = viewerItems[idx];
+              const notes = layer.dataset.noteKind === "obs"
+                ? (m && canManageObservations ? getObservationEntry(viewerItemId, m.url).observations : [])
+                : ((m && m.notes) || []);
+              layer.querySelectorAll(".viewer-note-box").forEach((box, i) => {
+                const n = notes[i];
+                if (!n) return;
+                box.style.left = (n.x * w) + "px";
+                box.style.top = (n.y * h) + "px";
+              });
             });
           });
         }

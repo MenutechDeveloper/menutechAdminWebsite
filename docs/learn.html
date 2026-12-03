@@ -1275,8 +1275,8 @@
             document.addEventListener('click', () => pill.classList.remove('active'));
             pill.classList.remove('hidden');
 
-            // Strictly ALLOW ADMIN ONLY for learn.html
-            if (role !== 'ADMIN') {
+            // Admin-level roles (ADMIN, SUPERADMIN, DEVELOPER)
+            if (!['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role)) {
                 showAccessDenied();
                 return;
             }
