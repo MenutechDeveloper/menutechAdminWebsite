@@ -5,8 +5,9 @@
 --
 -- They are stored outside public.avances on purpose: that table has a
 -- public SELECT policy, so anything inside its media JSON can be read by
--- anonymous visitors. This table is only readable/writable by
--- admin / superadmin / developer.
+-- anonymous visitors. This table is readable by every authenticated user
+-- (so everyone can see the annotations in the viewer) but only
+-- admin / superadmin / developer can create, edit or delete them.
 --
 -- A row holds every observation and arrow drawn on one media file of one
 -- item (item_id can be a function id or a subfunction id).
@@ -36,20 +37,16 @@ CREATE INDEX IF NOT EXISTS idx_avances_observations_item_id
 ALTER TABLE public.avances_observations ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Privileged can view avances observations" ON public.avances_observations;
+DROP POLICY IF EXISTS "Authenticated can view avances observations" ON public.avances_observations;
 DROP POLICY IF EXISTS "Privileged can insert avances observations" ON public.avances_observations;
 DROP POLICY IF EXISTS "Privileged can update avances observations" ON public.avances_observations;
 DROP POLICY IF EXISTS "Privileged can delete avances observations" ON public.avances_observations;
 
-CREATE POLICY "Privileged can view avances observations"
+-- Everyone logged in can SEE the annotations on the images.
+CREATE POLICY "Authenticated can view avances observations"
     ON public.avances_observations FOR SELECT
     TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.profiles
-            WHERE id = auth.uid()
-            AND LOWER(TRIM(role)) IN ('admin', 'superadmin', 'developer')
-        )
-    );
+    USING (true);
 
 CREATE POLICY "Privileged can insert avances observations"
     ON public.avances_observations FOR INSERT
