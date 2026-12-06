@@ -45,6 +45,7 @@
     }
 
     .container { max-width: 1000px; margin: 0 auto; }
+    body.auth-pending .container { visibility: hidden; }
 
     /* BARRA SUPERIOR DISCRETA (SOLO VISIBLE SI ES ADMIN AUTENTICADO) */
     .top-bar {
@@ -1053,7 +1054,7 @@
   </style>
     <script src="./cloudinary.js"></script>
 </head>
-<body>
+<body class="auth-pending">
 
   <div class="container">
 
@@ -1680,23 +1681,8 @@
       }
     }
 
-    // Helper: usuario de Supabase en localStorage
-    function getStoredAuthUser() {
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && (key.startsWith('sb-') || key.includes('supabase')) && (key.endsWith('-auth-token') || key.includes('auth'))) {
-            const raw = localStorage.getItem(key);
-            if (!raw) continue;
-            const parsed = JSON.parse(raw);
-            const user = parsed.user || (parsed.session ? parsed.session.user : null) || (parsed.currentSession ? parsed.currentSession.user : null);
-            if (user && user.id) return user;
-          }
-        }
-      } catch (e) {
-        console.warn("Error leyendo localStorage de Supabase:", e);
-      }
-      return null;
+    function redirectToIndex() {
+      window.location.replace("index.html");
     }
 
     window.verifyAdminAuth = async function verifyAdminAuthentication() {
@@ -1708,30 +1694,29 @@
           if (data && data.session && data.session.user) userId = data.session.user.id;
         }
 
-        if (!userId) {
-          const storedUser = getStoredAuthUser();
-          if (storedUser && storedUser.id) userId = storedUser.id;
-        }
-
-        if (!userId) { disableAdminUI(); return; }
+        if (!userId) { redirectToIndex(); return; }
 
         const { data, error } = await sb.from('profiles').select('role').eq('id', userId);
         const profile = (data && data.length > 0) ? data[0] : null;
 
-        if (error || !profile) { disableAdminUI(); return; }
+        if (error || !profile) { redirectToIndex(); return; }
 
         const role = (profile.role || '').trim().toUpperCase();
-        const privilegedRoles = ['ADMIN', 'DEVELOPER', 'CS', 'ADMINCS', 'OWNER', 'SUPERADMIN'];
 
+        // OWNER no puede ver esta sección; el resto de usuarios autenticados sí.
+        if (role === 'OWNER') { redirectToIndex(); return; }
+
+        document.body.classList.remove("auth-pending");
         currentUserRole = role;
         canManageObservations = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
         await loadObservations();
 
+        const privilegedRoles = ['ADMIN', 'DEVELOPER', 'CS', 'ADMINCS', 'SUPERADMIN'];
         if (privilegedRoles.includes(role)) enableAdminUI();
         else disableAdminUI();
       } catch (err) {
         console.error("Error en verificación de administrador:", err);
-        disableAdminUI();
+        redirectToIndex();
       }
     }
 
@@ -1757,7 +1742,6 @@
       currentUserRole = null;
       canManageObservations = false;
       observationMode = false;
-      observationsMap = new Map();
       isEditingActive = false;
       editingId = null;
       document.body.classList.remove("is-admin-user");
