@@ -3228,8 +3228,10 @@
 
       if (canManageObservations) {
         let observationsSaved = true;
+        let hadObservations = false;
         for (const m of editorItem.media) {
           m.observations = (m.observations || []).filter(n => (n.text || "").trim() !== "");
+          if (m.observations.length > 0) hadObservations = true;
           if (!(await persistMediaObservations(editorItem.id, m))) observationsSaved = false;
         }
         if (!observationsSaved) {
@@ -3242,6 +3244,7 @@
         for (const url of editorOriginalMediaUrls) {
           if (!currentUrls.has(url)) await deleteObservationsForMedia(editorItem.id, url);
         }
+        if (hadObservations) toast("Observaciones guardadas.", "ok");
       }
 
       closeEditor();
