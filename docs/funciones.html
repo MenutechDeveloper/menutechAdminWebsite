@@ -1124,10 +1124,6 @@
             <div class="dropzone" id="dropzone">Arrastra imágenes o videos aquí</div>
             <div class="media-list" id="media-list" style="margin-top:10px;"></div>
           </div>
-          <div class="obs-composer" id="obs-composer">
-            <textarea id="obs-composer-text" placeholder="Escribe la observación…"></textarea>
-            <button class="obs-send" id="btn-obs-send" type="button">Enviar</button>
-          </div>
         </div>
       </div>
       <div class="editor-footer">
@@ -1436,50 +1432,10 @@
 
     function updateObservationUI() {
       const btn = document.getElementById("btn-observation");
-      const composer = document.getElementById("obs-composer");
       if (btn) {
         btn.classList.toggle("visible", canManageObservations);
         btn.classList.toggle("active", canManageObservations && observationMode);
       }
-      if (composer) {
-        composer.classList.toggle("visible", canManageObservations && observationMode);
-      }
-    }
-
-    function toggleObservationMode() {
-      if (!canManageObservations) return;
-      observationMode = !observationMode;
-      activeNoteId = null;
-      updateObservationUI();
-      renderEditorStage();
-      renderMediaList();
-    }
-
-    function addObservationFromComposer() {
-      if (!canManageObservations || !editorItem) return;
-      const ta = document.getElementById("obs-composer-text");
-      const text = (ta && ta.value ? ta.value : "").trim();
-      if (!text) return;
-      if (editorItem.media.length === 0) {
-        alert("Primero agrega una imagen o un video.");
-        return;
-      }
-      if (activeMediaIndex < 0) {
-        activeMediaIndex = editorItem.media.findIndex(x => x.type === "image");
-        if (activeMediaIndex < 0) activeMediaIndex = 0;
-      }
-      const m = editorItem.media[activeMediaIndex];
-      if (!Array.isArray(m.observations)) m.observations = [];
-      const k = m.observations.length % 6;
-      m.observations.push({
-        id: newId(),
-        text: text,
-        x: 0.5 + (k - 2.5) * 0.05,
-        y: 0.5 + (k - 2.5) * 0.06
-      });
-      if (ta) ta.value = "";
-      renderEditorStage();
-      renderMediaList();
     }
 
     function buildObsThumb(media) {
@@ -2526,8 +2482,6 @@
       drawTool = "pen";
       activeNoteId = null;
       observationMode = false;
-      const obsText = document.getElementById("obs-composer-text");
-      if (obsText) obsText.value = "";
       updateObservationUI();
 
       renderMediaList();
@@ -2613,8 +2567,8 @@
     }
 
     // Alinea la capa de notas y el canvas con la caja real del medio. El
-    // zoom-layer puede ser mas ancho que la imagen (max-width: 78%), asi que
-    // sin este offset las notas se guardaban desplazadas respecto a la imagen.
+    // zoom-layer puede ser mas ancho que la imagen, asi que sin este offset
+    // las notas se guardaban desplazadas respecto a la imagen.
     function layoutEditorMediaLayer(layer, mediaEl) {
       const width = mediaEl.offsetWidth;
       const height = mediaEl.offsetHeight;
@@ -2641,6 +2595,14 @@
       return true;
     }
 
+    // Los dibujos públicos siempre se ven; en modo Observaciones se suman
+    // encima los trazos privados, sin ocultar lo que ya había.
+    function editorVisibleStrokes(m) {
+      const pub = Array.isArray(m && m.strokes) ? m.strokes : [];
+      const obs = Array.isArray(m && m.observationStrokes) ? m.observationStrokes : [];
+      return observationMode ? pub.concat(obs) : pub;
+    }
+
     function renderEditorStage() {
       const stage = document.getElementById("editor-stage");
       const toolbar = document.getElementById("draw-toolbar");
@@ -2663,7 +2625,6 @@
       if (!Array.isArray(m.observations)) m.observations = [];
       if (!Array.isArray(m.observationStrokes)) m.observationStrokes = [];
 
-      const activeNotes = observationMode ? m.observations : m.notes;
       const activeStrokes = observationMode ? m.observationStrokes : m.strokes;
 
       if (m.type === "video") {
@@ -2676,21 +2637,33 @@
 
         const videoEl = vidLayer.querySelector("video");
         imgElRef = videoEl;           // se usa como referencia para posicionar notas
-        const notesLayer = document.createElement("div");
-        notesLayer.className = "editor-notes-layer";
-        vidLayer.appendChild(notesLayer);
+        const noteLayers = [];
+        const addNoteLayer = (notes, isObs) => {
+          const layer = document.createElement("div");
+          layer.className = "editor-notes-layer";
+          vidLayer.appendChild(layer);
+          noteLayers.push({ layer, notes, isObs });
+          layoutEditorMediaLayer(layer, videoEl);
+          renderEditorNotes(layer, videoEl, m, notes, isObs);
+        };
+        addNoteLayer(m.notes, false);
+        if (observationMode) addNoteLayer(m.observations, true);
 
         editorCanvasEl = null;
         editorSetupCanvasFn = null;
 
-        // La capa de notas se ajusta a la caja real del video en cuanto se
-        // conocen sus dimensiones.
-        layoutEditorMediaLayer(notesLayer, videoEl);
-        renderEditorNotes(notesLayer, videoEl, m, activeNotes);
+        // Las capas se ajustan a la caja real del video en cuanto se conocen
+        // sus dimensiones.
         const rerender = () => {
-          if (!layoutEditorMediaLayer(notesLayer, videoEl)) return;
-          renderEditorNotes(notesLayer, videoEl, m, activeNotes);
+          let ready = false;
+          noteLayers.forEach(({ layer, notes, isObs }) => {
+            if (!layoutEditorMediaLayer(layer, videoEl)) return;
+            ready = true;
+            renderEditorNotes(layer, videoEl, m, notes, isObs);
+          });
+          return ready;
         };
+        rerender();
         videoEl.addEventListener("loadedmetadata", rerender);
         videoEl.addEventListener("load", rerender);
         videoEl.addEventListener("loadeddata", rerender);
@@ -2707,9 +2680,15 @@
       const imgEl = zoomLayer.querySelector("img");
       imgElRef = imgEl;
       const canvas = zoomLayer.querySelector("canvas");
-      const notesLayer = document.createElement("div");
-      notesLayer.className = "editor-notes-layer";
-      zoomLayer.appendChild(notesLayer);
+      const publicNotesLayer = document.createElement("div");
+      publicNotesLayer.className = "editor-notes-layer";
+      zoomLayer.appendChild(publicNotesLayer);
+      let obsNotesLayer = null;
+      if (observationMode) {
+        obsNotesLayer = document.createElement("div");
+        obsNotesLayer.className = "editor-notes-layer";
+        zoomLayer.appendChild(obsNotesLayer);
+      }
 
       const applyZoom = () => {
         zoomLayer.style.transform = `translate(${editorPan.x}px, ${editorPan.y}px) scale(${editorZoom})`;
@@ -2718,9 +2697,11 @@
 
       const setupCanvas = () => {
         if (!layoutEditorCanvas(canvas, imgEl)) return;
-        if (!layoutEditorMediaLayer(notesLayer, imgEl)) return;
-        drawStrokesOn(canvas, activeStrokes);
-        renderEditorNotes(notesLayer, imgEl, m, activeNotes);
+        if (!layoutEditorMediaLayer(publicNotesLayer, imgEl)) return;
+        if (obsNotesLayer && !layoutEditorMediaLayer(obsNotesLayer, imgEl)) return;
+        drawStrokesOn(canvas, editorVisibleStrokes(m));
+        renderEditorNotes(publicNotesLayer, imgEl, m, m.notes, false);
+        if (obsNotesLayer) renderEditorNotes(obsNotesLayer, imgEl, m, m.observations, true);
       };
 
       editorCanvasEl = canvas;
@@ -2761,7 +2742,7 @@
         const p = getPos(ev);
         if (drawTool === "pen") currentStroke.pts.push(p);
         else currentStroke.pts[1] = p;
-        drawStrokesOn(canvas, activeStrokes.concat([currentStroke]));
+        drawStrokesOn(canvas, editorVisibleStrokes(m).concat([currentStroke]));
       };
 
       canvas.addEventListener("mousedown", start);
@@ -2832,7 +2813,7 @@
         if (text && text.trim() !== "") {
           const target = strokes || m.strokes;
           target.push({ tool: "text", color: drawColor, size: 12, text: text, pts: [{ x: p.x, y: p.y }] });
-          drawStrokesOn(canvas, target);
+          drawStrokesOn(canvas, editorVisibleStrokes(m));
           renderMediaList();
         }
       };
@@ -2848,12 +2829,12 @@
 
     // Renderiza las notas como cuadros movibles sobre la imagen del editor.
     // El texto se edita directamente en el cuadro; se arrastra desde su barra.
-    function renderEditorNotes(layer, imgEl, m, notes) {
+    function renderEditorNotes(layer, imgEl, m, notes, isObs) {
       layer.innerHTML = "";
       (notes || []).forEach((n) => {
         const box = document.createElement("div");
         box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") +
-          (observationMode ? " is-observation" : "");
+          (isObs ? " is-observation" : "");
         box.dataset.id = n.id;
         box.style.left = (n.x * 100) + "%";
         box.style.top = (n.y * 100) + "%";
@@ -2877,7 +2858,7 @@
           const idx = (notes || []).findIndex(x => x.id === n.id);
           if (idx >= 0) notes.splice(idx, 1);
           if (activeNoteId === n.id) activeNoteId = null;
-          renderEditorNotes(layer, imgEl, m, notes);
+          renderEditorNotes(layer, imgEl, m, notes, isObs);
           renderMediaList();
         });
 
@@ -2921,11 +2902,12 @@
       requestAnimationFrame(focusNoteInput);
     }
 
-    // Crea una nota al pulsar el icono amarillo del pie del form.
-    // Aparece centrada sobre la imagen (con una leve cascada si hay varias)
-    // y queda lista para escribir; luego se arrastra a la izquierda o derecha.
-    function addNoteFromButton() {
+    // Crea una nota pública o una observación privada sobre la imagen.
+    // El cuadro aparece de inmediato sobre el medio y queda listo para escribir.
+    function addNoteFromButton(mode) {
+      if (mode === "observation" && !canManageObservations) return;
       if (!editorItem || editorItem.media.length === 0) { alert("Primero agrega una imagen o un video."); return; }
+      if (mode) observationMode = mode === "observation";
       if (activeMediaIndex < 0) {
         activeMediaIndex = editorItem.media.findIndex(x => x.type === "image");
         if (activeMediaIndex < 0) activeMediaIndex = 0;
@@ -2942,10 +2924,12 @@
         id: newId(),
         text: "",
         x: 0.5 + (k - 2.5) * 0.05,
-        y: 0.5 + (k - 2.5) * 0.06
+        y: (observationMode ? 0.8 : 0.5) + (k - 2.5) * 0.06
       };
       notes.push(note);
       activeNoteId = note.id;
+      drawTool = "note";
+      updateObservationUI();
       renderEditorStage();
       renderMediaList();
       requestAnimationFrame(focusNoteInput);
@@ -2992,7 +2976,7 @@
         }
         const strokes = observationMode ? m.observationStrokes : m.strokes;
         strokes.push(currentStroke);
-        if (editorCanvasEl) drawStrokesOn(editorCanvasEl, strokes);
+        if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
         renderMediaList();
       }
       currentStroke = null;
@@ -3289,11 +3273,9 @@
       document.getElementById("btn-cancel-editor").addEventListener("click", closeEditor);
       document.getElementById("btn-save-editor").addEventListener("click", saveEditor);
       const btnNoteIcon = document.getElementById("btn-note-icon");
-      if (btnNoteIcon) btnNoteIcon.addEventListener("click", addNoteFromButton);
+      if (btnNoteIcon) btnNoteIcon.addEventListener("click", () => addNoteFromButton("note"));
       const btnObservation = document.getElementById("btn-observation");
-      if (btnObservation) btnObservation.addEventListener("click", toggleObservationMode);
-      const btnObsSend = document.getElementById("btn-obs-send");
-      if (btnObsSend) btnObsSend.addEventListener("click", addObservationFromComposer);
+      if (btnObservation) btnObservation.addEventListener("click", () => addNoteFromButton("observation"));
       document.getElementById("editor-modal").addEventListener("click", (e) => {
         if (e.target.id === "editor-modal") closeEditor();
       });
