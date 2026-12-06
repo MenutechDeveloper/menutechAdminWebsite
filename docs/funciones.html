@@ -2506,7 +2506,10 @@
       editorPan = { x: 0, y: 0 };
       drawTool = "pen";
       activeNoteId = null;
-      observationMode = false;
+      observationMode = canManageObservations && editorItem.media.some(m =>
+        (Array.isArray(m.observations) && m.observations.length > 0) ||
+        (Array.isArray(m.observationStrokes) && m.observationStrokes.length > 0)
+      );
       updateObservationUI();
 
       renderMediaList();
@@ -2637,12 +2640,22 @@
       return true;
     }
 
-    // Los dibujos públicos siempre se ven; en modo Observaciones se suman
-    // encima los trazos privados, sin ocultar lo que ya había.
+    // Las observaciones ya guardadas deben verse al reabrir el editor, aunque
+    // el modo Observaciones no esté activo. El modo solo decide dónde se
+    // agregan las notas/trazos nuevos.
+    function shouldShowObservations(m) {
+      if (!canManageObservations) return false;
+      if (observationMode) return true;
+      return (Array.isArray(m && m.observations) && m.observations.length > 0) ||
+        (Array.isArray(m && m.observationStrokes) && m.observationStrokes.length > 0);
+    }
+
+    // Los dibujos públicos siempre se ven; las observaciones se suman encima
+    // sin ocultar lo que ya había.
     function editorVisibleStrokes(m) {
       const pub = Array.isArray(m && m.strokes) ? m.strokes : [];
       const obs = Array.isArray(m && m.observationStrokes) ? m.observationStrokes : [];
-      return observationMode ? pub.concat(obs) : pub;
+      return shouldShowObservations(m) ? pub.concat(obs) : pub;
     }
 
     // Vuelve a pintar solo las capas de notas. Evita reconstruir la imagen
@@ -2653,11 +2666,11 @@
         return;
       }
       const m = editorActiveMedia;
-      if (observationMode && !editorObsNotesLayer) {
+      if (shouldShowObservations(m) && !editorObsNotesLayer) {
         editorObsNotesLayer = document.createElement("div");
         editorObsNotesLayer.className = "editor-notes-layer";
         editorZoomLayerEl.appendChild(editorObsNotesLayer);
-      } else if (!observationMode && editorObsNotesLayer) {
+      } else if (!shouldShowObservations(m) && editorObsNotesLayer) {
         editorObsNotesLayer.remove();
         editorObsNotesLayer = null;
       }
@@ -2716,7 +2729,7 @@
         editorPublicNotesLayer.className = "editor-notes-layer";
         vidLayer.appendChild(editorPublicNotesLayer);
         editorObsNotesLayer = null;
-        if (observationMode) {
+        if (shouldShowObservations(m)) {
           editorObsNotesLayer = document.createElement("div");
           editorObsNotesLayer.className = "editor-notes-layer";
           vidLayer.appendChild(editorObsNotesLayer);
@@ -2760,7 +2773,7 @@
       editorPublicNotesLayer.className = "editor-notes-layer";
       zoomLayer.appendChild(editorPublicNotesLayer);
       editorObsNotesLayer = null;
-      if (observationMode) {
+      if (shouldShowObservations(m)) {
         editorObsNotesLayer = document.createElement("div");
         editorObsNotesLayer.className = "editor-notes-layer";
         zoomLayer.appendChild(editorObsNotesLayer);
