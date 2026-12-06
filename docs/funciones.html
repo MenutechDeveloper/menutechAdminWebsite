@@ -442,15 +442,35 @@
       background: #ffffff;
       color: #0f172a;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 13px;
-      line-height: 1.45;
-      padding: 10px 13px;
-      border-radius: 10px;
-      min-width: 100px;
-      max-width: 240px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      font-size: 15px;
+      line-height: 1.5;
+      border-radius: 12px;
+      width: max-content;
+      min-width: 240px;
+      max-width: 330px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      border: 2px solid #eab308;
+      touch-action: none;
+      animation: noteIn 0.16s ease-out;
+    }
+    .viewer-note-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #fef9c3;
+      padding: 5px 10px;
+      border-radius: 10px 10px 0 0;
+      user-select: none;
+    }
+    .viewer-note-grip { color: #a16207; font-size: 13px; letter-spacing: 1px; }
+    .viewer-note-text {
+      padding: 14px 16px;
+      min-height: 116px;
+      outline: none;
       white-space: pre-wrap;
       word-break: break-word;
+      color: #0f172a;
     }
     /* Cuando el admin esta logueado puede arrastrar las notas dentro del visor */
     .viewer-note-box.draggable {
@@ -906,11 +926,9 @@
     .editor-note.is-observation { border-color: #7f1d3a; }
     .editor-note.is-observation .note-bar { background: #f5e1e8; }
     .editor-note.is-observation .note-grip { color: #7f1d3a; }
-    .viewer-observations-layer .viewer-note-box {
-      background: #7f1d3a;
-      color: #ffffff;
-      border: 1px solid #5c142a;
-    }
+    .viewer-observations-layer .viewer-note-box { border-color: #7f1d3a; }
+    .viewer-observations-layer .viewer-note-bar { background: #f5e1e8; }
+    .viewer-observations-layer .viewer-note-grip { color: #7f1d3a; }
 
     /* Boton y panel de Observaciones en cada bloque */
     .obs-toggle-btn {
@@ -2252,38 +2270,66 @@
       }
     };
 
+    // Caja real del medio dentro de .viewer-media. Se usan offsets (no rects)
+    // para que el zoom/pan del visor no descuadre las notas.
+    function getViewerMediaBox(mediaEl) {
+      const wrap = mediaEl.closest(".viewer-media") || mediaEl.parentElement;
+      if (!wrap) {
+        return { left: 0, top: 0, width: mediaEl.clientWidth, height: mediaEl.clientHeight };
+      }
+      return {
+        left: mediaEl.offsetLeft,
+        top: mediaEl.offsetTop,
+        width: mediaEl.offsetWidth,
+        height: mediaEl.offsetHeight
+      };
+    }
+
+    function layoutViewerNoteLayer(mediaEl, layer, notes) {
+      const box = getViewerMediaBox(mediaEl);
+      if (!box.width || !box.height) return false;
+      layer.style.left = box.left + "px";
+      layer.style.top = box.top + "px";
+      layer.style.width = box.width + "px";
+      layer.style.height = box.height + "px";
+      notes.forEach((n, i) => {
+        const el = layer.querySelector(`[data-note="${i}"]`);
+        if (!el) return;
+        el.style.left = (n.x * box.width) + "px";
+        el.style.top = (n.y * box.height) + "px";
+      });
+      return true;
+    }
+
     // Coloca las notas segun su posicion relativa al medio. Las coordenadas x/y
     // son relativas al medio (0..1) pero NO se limitan a 0..1: asi una nota
     // puede quedar fuera de la imagen (en la zona negra del visor).
     function positionViewerNotes(mediaEl, layer, notes, isObs) {
       let tries = 0;
       const place = () => {
-        const w = mediaEl.clientWidth, h = mediaEl.clientHeight;
-        if (!w || !h) {
+        if (!layoutViewerNoteLayer(mediaEl, layer, notes)) {
           // El medio aun no tiene tamano (p.ej. imagen no cargada todavia):
           // reintenta unos frames para no dejar las notas sin colocar.
           if (++tries <= 120) requestAnimationFrame(place);
           return;
         }
-        layer.style.width = w + "px";
-        layer.style.height = h + "px";
-        layer.style.left = "0";
-        layer.style.top = "0";
         notes.forEach((n, i) => {
           let box = layer.querySelector(`[data-note="${i}"]`);
           if (!box) {
             box = document.createElement("div");
             box.className = "viewer-note-box";
             box.dataset.note = i;
+            box.innerHTML =
+              `<div class="viewer-note-bar"><span class="viewer-note-grip" title="Nota">⠿</span></div>` +
+              `<div class="viewer-note-text"></div>`;
             layer.appendChild(box);
             // Las notas públicas se pueden arrastrar; las observaciones privadas
             // se acomodan desde el editor.
             if (isUserAdmin && !isObs) makeViewerNoteDraggable(box, n, mediaEl, layer, notes);
           }
-          box.textContent = n.text || "";
-          box.style.left = (n.x * w) + "px";
-          box.style.top = (n.y * h) + "px";
+          box.querySelector(".viewer-note-text").textContent = n.text || "";
         });
+        layoutViewerNoteLayer(mediaEl, layer, notes);
       };
       if (mediaEl.tagName === "VIDEO") {
         if (mediaEl.readyState >= 1) place();
@@ -2339,23 +2385,30 @@
       persistOne(item);
     }
 
+    function sizeViewerCanvas(canvas, mediaEl, strokes) {
+      const box = getViewerMediaBox(mediaEl);
+      if (!box.width || !box.height) return false;
+      canvas.style.left = box.left + "px";
+      canvas.style.top = box.top + "px";
+      canvas.style.width = box.width + "px";
+      canvas.style.height = box.height + "px";
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(box.width * dpr);
+      canvas.height = Math.round(box.height * dpr);
+      drawStrokesOn(canvas, strokes);
+      return true;
+    }
+
     function attachViewerStrokes(img, canvas, strokes) {
       let tries = 0;
       const draw = () => {
-        const rect = img.getBoundingClientRect();
         // La imagen puede estar completa antes de entrar al DOM (cache/data URI):
         // en ese momento mide 0 y el canvas se quedaria vacio. Reintenta unos
         // frames hasta que el visor este visible.
-        if ((!rect.width || !rect.height) && tries < 120) {
+        if (!sizeViewerCanvas(canvas, img, strokes) && tries < 120) {
           tries++;
           requestAnimationFrame(draw);
-          return;
         }
-        if (!rect.width || !rect.height) return;
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.round(rect.width * dpr);
-        canvas.height = Math.round(rect.height * dpr);
-        drawStrokesOn(canvas, strokes);
       };
       if (img.complete) draw();
       else img.addEventListener("load", draw);
@@ -2617,6 +2670,34 @@
       });
     }
 
+    // Alinea la capa de notas y el canvas con la caja real del medio. El
+    // zoom-layer puede ser mas ancho que la imagen (max-width: 78%), asi que
+    // sin este offset las notas se guardaban desplazadas respecto a la imagen.
+    function layoutEditorMediaLayer(layer, mediaEl) {
+      const width = mediaEl.offsetWidth;
+      const height = mediaEl.offsetHeight;
+      if (!width || !height) return false;
+      layer.style.left = mediaEl.offsetLeft + "px";
+      layer.style.top = mediaEl.offsetTop + "px";
+      layer.style.width = width + "px";
+      layer.style.height = height + "px";
+      return true;
+    }
+
+    function layoutEditorCanvas(canvas, mediaEl) {
+      const width = mediaEl.offsetWidth;
+      const height = mediaEl.offsetHeight;
+      if (!width || !height) return false;
+      canvas.style.left = mediaEl.offsetLeft + "px";
+      canvas.style.top = mediaEl.offsetTop + "px";
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      return true;
+    }
+
     function renderEditorStage() {
       const stage = document.getElementById("editor-stage");
       const toolbar = document.getElementById("draw-toolbar");
@@ -2659,10 +2740,14 @@
         editorCanvasEl = null;
         editorSetupCanvasFn = null;
 
-        // La capa de notas usa inset:0 sobre el zoom-layer (que abraza al video),
-        // asi que basta con renderizar; se re-renderiza al conocer las dimensiones.
+        // La capa de notas se ajusta a la caja real del video en cuanto se
+        // conocen sus dimensiones.
+        layoutEditorMediaLayer(notesLayer, videoEl);
         renderEditorNotes(notesLayer, videoEl, m, activeNotes);
-        const rerender = () => renderEditorNotes(notesLayer, videoEl, m, activeNotes);
+        const rerender = () => {
+          if (!layoutEditorMediaLayer(notesLayer, videoEl)) return;
+          renderEditorNotes(notesLayer, videoEl, m, activeNotes);
+        };
         videoEl.addEventListener("loadedmetadata", rerender);
         videoEl.addEventListener("load", rerender);
         videoEl.addEventListener("loadeddata", rerender);
@@ -2689,16 +2774,9 @@
       applyZoom();
 
       const setupCanvas = () => {
-        const rect = imgEl.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.round(rect.width * dpr));
-        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        if (!layoutEditorCanvas(canvas, imgEl)) return;
+        if (!layoutEditorMediaLayer(notesLayer, imgEl)) return;
         drawStrokesOn(canvas, activeStrokes);
-        notesLayer.style.width = imgEl.clientWidth + "px";
-        notesLayer.style.height = imgEl.clientHeight + "px";
-        notesLayer.style.left = "0";
-        notesLayer.style.top = "0";
         renderEditorNotes(notesLayer, imgEl, m, activeNotes);
       };
 
@@ -3333,22 +3411,19 @@
           document.querySelectorAll("#viewer-track .viewer-media").forEach((wrap) => {
             const media = wrap.querySelector("img, video");
             if (!media) return;
-            const w = media.clientWidth, h = media.clientHeight;
             const idx = Number(wrap.dataset.mediaIndex) || 0;
+            const m = viewerItems[idx];
             wrap.querySelectorAll(".viewer-notes-layer").forEach((layer) => {
-              layer.style.width = w + "px";
-              layer.style.height = h + "px";
-              const m = viewerItems[idx];
               const notes = layer.dataset.noteKind === "obs"
                 ? (m ? getObservationEntry(viewerItemId, m.url).observations : [])
                 : ((m && m.notes) || []);
-              layer.querySelectorAll(".viewer-note-box").forEach((box, i) => {
-                const n = notes[i];
-                if (!n) return;
-                box.style.left = (n.x * w) + "px";
-                box.style.top = (n.y * h) + "px";
-              });
+              layoutViewerNoteLayer(media, layer, notes);
             });
+            const canvas = wrap.querySelector("canvas");
+            if (canvas && m) {
+              const strokes = (m.strokes || []).concat(getObservationEntry(viewerItemId, m.url).strokes || []);
+              if (strokes.length) sizeViewerCanvas(canvas, media, strokes);
+            }
           });
         }
       });
