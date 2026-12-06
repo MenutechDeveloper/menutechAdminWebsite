@@ -1226,6 +1226,11 @@
     let activeNoteId = null;     // nota seleccionada en el editor
     let imgElRef = null;         // referencia a la imagen activa del editor
     let editorOriginalMediaUrls = [];  // medios al abrir el editor (para borrar observaciones al guardar)
+    let editorZoomLayerEl = null;
+    let editorNotesMediaEl = null;
+    let editorActiveMedia = null;
+    let editorPublicNotesLayer = null;
+    let editorObsNotesLayer = null;
 
     // INICIALIZACION
     async function init() {
@@ -1369,7 +1374,7 @@
     }
 
     async function saveObservationEntry(itemId, media, entry) {
-      if (!canManageObservations || !media) return;
+      if (!canManageObservations || !media) return false;
       const observations = (entry.observations || []).filter(n => (n.text || "").trim() !== "");
       const strokes = Array.isArray(entry.strokes) ? entry.strokes : [];
       const key = obsKey(itemId, media.url);
@@ -1381,29 +1386,49 @@
           .eq("media_url", media.url);
         if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
           console.warn("Error borrando observaciones:", error);
+          return false;
         }
-        return;
+        return true;
       }
 
+      // Se guarda primero en memoria para que el visor lo muestre al instante.
       observationsMap.set(key, { observations, strokes });
-      const { error } = await sb.from(OBS_TABLE).upsert({
+      const payload = {
         item_id: itemId,
         media_url: media.url,
         media_type: media.type || "image",
         observations: observations,
         strokes: strokes,
         updated_at: new Date().toISOString()
-      }, { onConflict: "item_id,media_url" });
+      };
+      let { error } = await sb.from(OBS_TABLE).upsert(payload, { onConflict: "item_id,media_url" });
+
+      // Compatibilidad con tablas creadas sin la restriccion UNIQUE: buscar
+      // la fila y actualizarla, o insertarla si todavia no existe.
+      if (error && /no unique|on conflict|constraint/i.test(error.message || "")) {
+        const { data: existing } = await sb.from(OBS_TABLE)
+          .select("id")
+          .eq("item_id", itemId)
+          .eq("media_url", media.url)
+          .limit(1);
+        if (existing && existing.length) {
+          ({ error } = await sb.from(OBS_TABLE).update(payload).eq("id", existing[0].id));
+        } else {
+          ({ error } = await sb.from(OBS_TABLE).insert(payload));
+        }
+      }
 
       if (error) {
         console.error("Error guardando observaciones:", error);
-        toast("No se pudieron guardar las Observaciones. Ejecuta docs/add_avances_observations_table.sql en Supabase.", "err");
+        toast("No se pudieron guardar las Observaciones: " + (error.message || "error desconocido"), "err");
+        return false;
       }
+      return true;
     }
 
     async function persistMediaObservations(itemId, media) {
-      if (!canManageObservations || !media) return;
-      await saveObservationEntry(itemId, media, {
+      if (!canManageObservations || !media) return true;
+      return saveObservationEntry(itemId, media, {
         observations: media.observations || [],
         strokes: media.observationStrokes || []
       });
@@ -2507,7 +2532,33 @@
       editorPan = { x: 0, y: 0 };
       observationMode = false;
       editorOriginalMediaUrls = [];
+      editorZoomLayerEl = null;
+      editorNotesMediaEl = null;
+      editorActiveMedia = null;
+      editorPublicNotesLayer = null;
+      editorObsNotesLayer = null;
       updateObservationUI();
+    }
+
+    function mediaInfoText(m) {
+      const nCount = Array.isArray(m.notes) ? m.notes.length : 0;
+      const sCount = Array.isArray(m.strokes) ? m.strokes.length : 0;
+      const oCount = Array.isArray(m.observations) ? m.observations.length : 0;
+      const parts = [];
+      if (nCount > 0) parts.push(`${nCount} nota${nCount === 1 ? '' : 's'}`);
+      if (sCount > 0) parts.push(`${sCount} trazo${sCount === 1 ? '' : 's'}`);
+      if (oCount > 0) parts.push(`${oCount} observación${oCount === 1 ? '' : 'es'}`);
+      if (m.type === "video") parts.unshift("Video");
+      return parts.length ? parts.join(' · ') : 'Sin anotaciones';
+    }
+
+    function updateMediaListInfo() {
+      if (!editorItem) return;
+      document.querySelectorAll("#media-list .media-item").forEach((el, idx) => {
+        const m = editorItem.media[idx];
+        const span = el.querySelector(".media-item-body span");
+        if (m && span) span.textContent = mediaInfoText(m);
+      });
     }
 
     function renderMediaList() {
@@ -2527,16 +2578,7 @@
               : `<video src="${escapeHtml(m.url)}" muted preload="metadata"></video>`)
           : `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 200, height: 200, crop: 'fill' }))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 
-        let infoHtml = "";
-        const nCount = Array.isArray(m.notes) ? m.notes.length : 0;
-        const sCount = Array.isArray(m.strokes) ? m.strokes.length : 0;
-        const oCount = Array.isArray(m.observations) ? m.observations.length : 0;
-        const parts = [];
-        if (nCount > 0) parts.push(`${nCount} nota${nCount === 1 ? '' : 's'}`);
-        if (sCount > 0) parts.push(`${sCount} trazo${sCount === 1 ? '' : 's'}`);
-        if (oCount > 0) parts.push(`${oCount} observación${oCount === 1 ? '' : 'es'}`);
-        if (m.type === "video") parts.unshift("Video");
-        infoHtml = `<span style="font-size:12px;color:#94a3b8;">${parts.length ? parts.join(' · ') : 'Sin anotaciones'}</span>`;
+        const infoHtml = `<span style="font-size:12px;color:#94a3b8;">${mediaInfoText(m)}</span>`;
 
         el.innerHTML = `
           <div class="media-item-thumb">${thumbHtml}</div>
@@ -2603,12 +2645,42 @@
       return observationMode ? pub.concat(obs) : pub;
     }
 
+    // Vuelve a pintar solo las capas de notas. Evita reconstruir la imagen
+    // entera (y su parpadeo) cada vez que se agrega una nota u observación.
+    function refreshEditorNotes() {
+      if (!editorActiveMedia || !editorNotesMediaEl || !editorPublicNotesLayer || !editorZoomLayerEl) {
+        renderEditorStage();
+        return;
+      }
+      const m = editorActiveMedia;
+      if (observationMode && !editorObsNotesLayer) {
+        editorObsNotesLayer = document.createElement("div");
+        editorObsNotesLayer.className = "editor-notes-layer";
+        editorZoomLayerEl.appendChild(editorObsNotesLayer);
+      } else if (!observationMode && editorObsNotesLayer) {
+        editorObsNotesLayer.remove();
+        editorObsNotesLayer = null;
+      }
+      if (!layoutEditorMediaLayer(editorPublicNotesLayer, editorNotesMediaEl)) return;
+      if (editorObsNotesLayer) layoutEditorMediaLayer(editorObsNotesLayer, editorNotesMediaEl);
+      renderEditorNotes(editorPublicNotesLayer, editorNotesMediaEl, m, m.notes, false);
+      if (editorObsNotesLayer) {
+        renderEditorNotes(editorObsNotesLayer, editorNotesMediaEl, m, m.observations, true);
+      }
+      if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
+    }
+
     function renderEditorStage() {
       const stage = document.getElementById("editor-stage");
       const toolbar = document.getElementById("draw-toolbar");
       stage.innerHTML = "";
       toolbar.innerHTML = "";
       stage.className = "editor-stage";
+      editorZoomLayerEl = null;
+      editorNotesMediaEl = null;
+      editorActiveMedia = null;
+      editorPublicNotesLayer = null;
+      editorObsNotesLayer = null;
 
       const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
 
@@ -2637,17 +2709,18 @@
 
         const videoEl = vidLayer.querySelector("video");
         imgElRef = videoEl;           // se usa como referencia para posicionar notas
-        const noteLayers = [];
-        const addNoteLayer = (notes, isObs) => {
-          const layer = document.createElement("div");
-          layer.className = "editor-notes-layer";
-          vidLayer.appendChild(layer);
-          noteLayers.push({ layer, notes, isObs });
-          layoutEditorMediaLayer(layer, videoEl);
-          renderEditorNotes(layer, videoEl, m, notes, isObs);
-        };
-        addNoteLayer(m.notes, false);
-        if (observationMode) addNoteLayer(m.observations, true);
+        editorZoomLayerEl = vidLayer;
+        editorNotesMediaEl = videoEl;
+        editorActiveMedia = m;
+        editorPublicNotesLayer = document.createElement("div");
+        editorPublicNotesLayer.className = "editor-notes-layer";
+        vidLayer.appendChild(editorPublicNotesLayer);
+        editorObsNotesLayer = null;
+        if (observationMode) {
+          editorObsNotesLayer = document.createElement("div");
+          editorObsNotesLayer.className = "editor-notes-layer";
+          vidLayer.appendChild(editorObsNotesLayer);
+        }
 
         editorCanvasEl = null;
         editorSetupCanvasFn = null;
@@ -2655,13 +2728,13 @@
         // Las capas se ajustan a la caja real del video en cuanto se conocen
         // sus dimensiones.
         const rerender = () => {
-          let ready = false;
-          noteLayers.forEach(({ layer, notes, isObs }) => {
-            if (!layoutEditorMediaLayer(layer, videoEl)) return;
-            ready = true;
-            renderEditorNotes(layer, videoEl, m, notes, isObs);
-          });
-          return ready;
+          if (!layoutEditorMediaLayer(editorPublicNotesLayer, videoEl)) return false;
+          renderEditorNotes(editorPublicNotesLayer, videoEl, m, m.notes, false);
+          if (editorObsNotesLayer) {
+            layoutEditorMediaLayer(editorObsNotesLayer, videoEl);
+            renderEditorNotes(editorObsNotesLayer, videoEl, m, m.observations, true);
+          }
+          return true;
         };
         rerender();
         videoEl.addEventListener("loadedmetadata", rerender);
@@ -2680,14 +2753,17 @@
       const imgEl = zoomLayer.querySelector("img");
       imgElRef = imgEl;
       const canvas = zoomLayer.querySelector("canvas");
-      const publicNotesLayer = document.createElement("div");
-      publicNotesLayer.className = "editor-notes-layer";
-      zoomLayer.appendChild(publicNotesLayer);
-      let obsNotesLayer = null;
+      editorZoomLayerEl = zoomLayer;
+      editorNotesMediaEl = imgEl;
+      editorActiveMedia = m;
+      editorPublicNotesLayer = document.createElement("div");
+      editorPublicNotesLayer.className = "editor-notes-layer";
+      zoomLayer.appendChild(editorPublicNotesLayer);
+      editorObsNotesLayer = null;
       if (observationMode) {
-        obsNotesLayer = document.createElement("div");
-        obsNotesLayer.className = "editor-notes-layer";
-        zoomLayer.appendChild(obsNotesLayer);
+        editorObsNotesLayer = document.createElement("div");
+        editorObsNotesLayer.className = "editor-notes-layer";
+        zoomLayer.appendChild(editorObsNotesLayer);
       }
 
       const applyZoom = () => {
@@ -2697,11 +2773,11 @@
 
       const setupCanvas = () => {
         if (!layoutEditorCanvas(canvas, imgEl)) return;
-        if (!layoutEditorMediaLayer(publicNotesLayer, imgEl)) return;
-        if (obsNotesLayer && !layoutEditorMediaLayer(obsNotesLayer, imgEl)) return;
+        if (!layoutEditorMediaLayer(editorPublicNotesLayer, imgEl)) return;
+        if (editorObsNotesLayer && !layoutEditorMediaLayer(editorObsNotesLayer, imgEl)) return;
         drawStrokesOn(canvas, editorVisibleStrokes(m));
-        renderEditorNotes(publicNotesLayer, imgEl, m, m.notes, false);
-        if (obsNotesLayer) renderEditorNotes(obsNotesLayer, imgEl, m, m.observations, true);
+        renderEditorNotes(editorPublicNotesLayer, imgEl, m, m.notes, false);
+        if (editorObsNotesLayer) renderEditorNotes(editorObsNotesLayer, imgEl, m, m.observations, true);
       };
 
       editorCanvasEl = canvas;
@@ -2814,7 +2890,7 @@
           const target = strokes || m.strokes;
           target.push({ tool: "text", color: drawColor, size: 12, text: text, pts: [{ x: p.x, y: p.y }] });
           drawStrokesOn(canvas, editorVisibleStrokes(m));
-          renderMediaList();
+          updateMediaListInfo();
         }
       };
       inp.addEventListener("keydown", (e) => {
@@ -2859,7 +2935,7 @@
           if (idx >= 0) notes.splice(idx, 1);
           if (activeNoteId === n.id) activeNoteId = null;
           renderEditorNotes(layer, imgEl, m, notes, isObs);
-          renderMediaList();
+          updateMediaListInfo();
         });
 
         // Arrastrar la nota desde su barra superior
@@ -2897,8 +2973,8 @@
       const note = { id: newId(), text: "", x: p.x, y: p.y };
       notes.push(note);
       activeNoteId = note.id;
-      renderEditorStage();
-      renderMediaList();
+      refreshEditorNotes();
+      updateMediaListInfo();
       requestAnimationFrame(focusNoteInput);
     }
 
@@ -2930,8 +3006,9 @@
       activeNoteId = note.id;
       drawTool = "note";
       updateObservationUI();
-      renderEditorStage();
-      renderMediaList();
+      if (editorActiveMedia && editorActiveMedia !== m) renderEditorStage();
+      else refreshEditorNotes();
+      updateMediaListInfo();
       requestAnimationFrame(focusNoteInput);
     }
 
@@ -2977,7 +3054,7 @@
         const strokes = observationMode ? m.observationStrokes : m.strokes;
         strokes.push(currentStroke);
         if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
-        renderMediaList();
+        updateMediaListInfo();
       }
       currentStroke = null;
     }
@@ -3064,7 +3141,7 @@
       undo.addEventListener("click", () => {
         const m = editorItem.media[activeMediaIndex];
         const strokes = m && (observationMode ? m.observationStrokes : m.strokes);
-        if (strokes && strokes.length > 0) { strokes.pop(); renderEditorStage(); renderMediaList(); }
+        if (strokes && strokes.length > 0) { strokes.pop(); refreshEditorNotes(); updateMediaListInfo(); }
       });
       wrap.appendChild(undo);
 
@@ -3077,8 +3154,8 @@
         if (m) {
           if (observationMode) m.observationStrokes = [];
           else m.strokes = [];
-          renderEditorStage();
-          renderMediaList();
+          refreshEditorNotes();
+          updateMediaListInfo();
         }
       });
       wrap.appendChild(clear);
@@ -3150,9 +3227,16 @@
       if (!Array.isArray(item.subfunctions)) item.subfunctions = [];
 
       if (canManageObservations) {
+        let observationsSaved = true;
         for (const m of editorItem.media) {
           m.observations = (m.observations || []).filter(n => (n.text || "").trim() !== "");
-          await persistMediaObservations(editorItem.id, m);
+          if (!(await persistMediaObservations(editorItem.id, m))) observationsSaved = false;
+        }
+        if (!observationsSaved) {
+          // No cerrar: las observaciones siguen en el editor para reintentar.
+          await persistAll();
+          toast("Las Observaciones no se guardaron. Revisa la tabla/permisos y vuelve a intentar.", "err");
+          return;
         }
         const currentUrls = new Set(editorItem.media.map(m => m.url));
         for (const url of editorOriginalMediaUrls) {
@@ -3227,13 +3311,20 @@
           if (!media || !text) return;
           const entry = getObservationEntry(itemId, mediaUrl);
           const k = entry.observations.length % 6;
+          const obsId = newId();
           entry.observations.push({
-            id: newId(),
+            id: obsId,
             text: text,
             x: 0.5 + (k - 2.5) * 0.05,
             y: 0.5 + (k - 2.5) * 0.06
           });
-          await saveObservationEntry(itemId, media, entry);
+          if (!(await saveObservationEntry(itemId, media, entry))) {
+            // No borrar el texto del formulario si no se pudo guardar.
+            const current = getObservationEntry(itemId, mediaUrl);
+            current.observations = current.observations.filter(o => o.id !== obsId);
+            observationsMap.set(obsKey(itemId, mediaUrl), current);
+            return;
+          }
           refreshObservationsPanel(itemId);
           return;
         }
@@ -3354,7 +3445,11 @@
       });
 
       if (sb && sb.auth && sb.auth.onAuthStateChange) {
-        sb.auth.onAuthStateChange(() => { window.verifyAdminAuth(); });
+        // No recargar datos/observaciones en cada refresco de token: eso
+        // reemplazaba el mapa local y hacia parpadear la pagina.
+        sb.auth.onAuthStateChange((event) => {
+          if (event === "SIGNED_OUT") redirectToIndex();
+        });
       }
     }
 
