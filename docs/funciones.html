@@ -374,6 +374,33 @@
       padding: 24px;
     }
     .viewer-overlay.active { display: flex; }
+    .viewer-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 20;
+      width: 46px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 28px;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .viewer-close:hover {
+      background: #7f1d3a;
+      border-color: #7f1d3a;
+      transform: scale(1.04);
+    }
+    .viewer-close:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 
     .viewer-stage-wrap {
       display: flex;
@@ -618,7 +645,6 @@
       border: 0.133em solid #eab308;
       touch-action: none;
       pointer-events: auto;
-      animation: noteIn 0.16s ease-out;
     }
     @keyframes noteIn {
       from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
@@ -1086,6 +1112,7 @@
 
   <!-- VISOR DE MEDIOS (SLIDE LIMPIO) -->
   <div class="viewer-overlay" id="viewer-modal">
+    <button class="viewer-close" id="btn-close-viewer" type="button" aria-label="Cerrar">&times;</button>
     <div class="viewer-stage-wrap">
       <div class="viewer-stage" id="viewer-stage">
         <div class="viewer-track" id="viewer-track"></div>
@@ -2676,9 +2703,9 @@
       }
       if (!layoutEditorMediaLayer(editorPublicNotesLayer, editorNotesMediaEl)) return;
       if (editorObsNotesLayer) layoutEditorMediaLayer(editorObsNotesLayer, editorNotesMediaEl);
-      renderEditorNotes(editorPublicNotesLayer, editorNotesMediaEl, m, m.notes, false);
+      renderEditorNotes(editorPublicNotesLayer, editorNotesMediaEl, m, m.notes, false, false);
       if (editorObsNotesLayer) {
-        renderEditorNotes(editorObsNotesLayer, editorNotesMediaEl, m, m.observations, true);
+        renderEditorNotes(editorObsNotesLayer, editorNotesMediaEl, m, m.observations, true, false);
       }
       if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
     }
@@ -2742,10 +2769,10 @@
         // sus dimensiones.
         const rerender = () => {
           if (!layoutEditorMediaLayer(editorPublicNotesLayer, videoEl)) return false;
-          renderEditorNotes(editorPublicNotesLayer, videoEl, m, m.notes, false);
+          renderEditorNotes(editorPublicNotesLayer, videoEl, m, m.notes, false, false);
           if (editorObsNotesLayer) {
             layoutEditorMediaLayer(editorObsNotesLayer, videoEl);
-            renderEditorNotes(editorObsNotesLayer, videoEl, m, m.observations, true);
+            renderEditorNotes(editorObsNotesLayer, videoEl, m, m.observations, true, false);
           }
           return true;
         };
@@ -2789,8 +2816,8 @@
         if (!layoutEditorMediaLayer(editorPublicNotesLayer, imgEl)) return;
         if (editorObsNotesLayer && !layoutEditorMediaLayer(editorObsNotesLayer, imgEl)) return;
         drawStrokesOn(canvas, editorVisibleStrokes(m));
-        renderEditorNotes(editorPublicNotesLayer, imgEl, m, m.notes, false);
-        if (editorObsNotesLayer) renderEditorNotes(editorObsNotesLayer, imgEl, m, m.observations, true);
+        renderEditorNotes(editorPublicNotesLayer, imgEl, m, m.notes, false, false);
+        if (editorObsNotesLayer) renderEditorNotes(editorObsNotesLayer, imgEl, m, m.observations, true, false);
       };
 
       editorCanvasEl = canvas;
@@ -2918,53 +2945,77 @@
 
     // Renderiza las notas como cuadros movibles sobre la imagen del editor.
     // El texto se edita directamente en el cuadro; se arrastra desde su barra.
-    function renderEditorNotes(layer, imgEl, m, notes, isObs) {
+    function createEditorNoteBox(n, layer, imgEl, m, notes, isObs, animate = true) {
+      const box = document.createElement("div");
+      box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") +
+        (isObs ? " is-observation" : "");
+      box.dataset.id = n.id;
+      box.style.left = (n.x * 100) + "%";
+      box.style.top = (n.y * 100) + "%";
+      if (!animate) box.style.animation = "none";
+      box.innerHTML =
+        `<div class="note-bar">` +
+          `<span class="note-grip" title="Arrastrar">⠿</span>` +
+          `<button class="note-del" title="Eliminar nota">&times;</button>` +
+        `</div>` +
+        `<div class="note-input" contenteditable="true" data-ph="Escribe la nota…"></div>`;
+
+      // Texto editable directamente en el cuadro (sin ventanas emergentes)
+      const input = box.querySelector(".note-input");
+      input.textContent = n.text || "";
+      input.addEventListener("input", () => { n.text = input.textContent; });
+      // Evita que escribir arrastre la nota o dispare el dibujo
+      input.addEventListener("mousedown", (e) => e.stopPropagation());
+      input.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+
+      box.querySelector(".note-del").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const idx = (notes || []).findIndex(x => x.id === n.id);
+        if (idx >= 0) notes.splice(idx, 1);
+        if (activeNoteId === n.id) activeNoteId = null;
+        renderEditorNotes(layer, imgEl, m, notes, isObs, false);
+        updateMediaListInfo();
+      });
+
+      // Arrastrar la nota desde su barra superior
+      const bar = box.querySelector(".note-bar");
+      bar.addEventListener("mousedown", (e) => startNoteDrag(e, box, n, imgEl, layer, m));
+      bar.addEventListener("touchstart", (e) => startNoteDrag(e, box, n, imgEl, layer, m), { passive: false });
+      return box;
+    }
+
+    function renderEditorNotes(layer, imgEl, m, notes, isObs, animate = true) {
       layer.innerHTML = "";
       (notes || []).forEach((n) => {
-        const box = document.createElement("div");
-        box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") +
-          (isObs ? " is-observation" : "");
-        box.dataset.id = n.id;
-        box.style.left = (n.x * 100) + "%";
-        box.style.top = (n.y * 100) + "%";
-        box.innerHTML =
-          `<div class="note-bar">` +
-            `<span class="note-grip" title="Arrastrar">⠿</span>` +
-            `<button class="note-del" title="Eliminar nota">&times;</button>` +
-          `</div>` +
-          `<div class="note-input" contenteditable="true" data-ph="Escribe la nota…"></div>`;
-
-        // Texto editable directamente en el cuadro (sin ventanas emergentes)
-        const input = box.querySelector(".note-input");
-        input.textContent = n.text || "";
-        input.addEventListener("input", () => { n.text = input.textContent; });
-        // Evita que escribir arrastre la nota o dispare el dibujo
-        input.addEventListener("mousedown", (e) => e.stopPropagation());
-        input.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
-
-        box.querySelector(".note-del").addEventListener("click", (e) => {
-          e.stopPropagation();
-          const idx = (notes || []).findIndex(x => x.id === n.id);
-          if (idx >= 0) notes.splice(idx, 1);
-          if (activeNoteId === n.id) activeNoteId = null;
-          renderEditorNotes(layer, imgEl, m, notes, isObs);
-          updateMediaListInfo();
-        });
-
-        // Arrastrar la nota desde su barra superior
-        const bar = box.querySelector(".note-bar");
-        bar.addEventListener("mousedown", (e) => startNoteDrag(e, box, n, imgEl, layer, m));
-        bar.addEventListener("touchstart", (e) => startNoteDrag(e, box, n, imgEl, layer, m), { passive: false });
-
-        layer.appendChild(box);
+        layer.appendChild(createEditorNoteBox(n, layer, imgEl, m, notes, isObs, animate));
       });
+    }
+
+    // Agrega solo la nota nueva: no vuelve a crear las que ya estaban.
+    function addEditorNoteToStage(note, m, notes, isObs) {
+      if (!editorItem || !editorNotesMediaEl || !editorPublicNotesLayer || !editorZoomLayerEl || editorActiveMedia !== m) {
+        renderEditorStage();
+        return;
+      }
+      let layer = isObs ? editorObsNotesLayer : editorPublicNotesLayer;
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.className = "editor-notes-layer";
+        editorZoomLayerEl.appendChild(layer);
+        if (isObs) editorObsNotesLayer = layer;
+        else editorPublicNotesLayer = layer;
+        layoutEditorMediaLayer(layer, editorNotesMediaEl);
+      }
+      editorZoomLayerEl.querySelectorAll(".editor-note.active").forEach(el => el.classList.remove("active"));
+      layer.appendChild(createEditorNoteBox(note, layer, editorNotesMediaEl, m, notes, isObs));
+      if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
     }
 
     // Deja el cursor listo para escribir en la nota recien creada
     function focusNoteInput() {
       const input = document.querySelector(".editor-note.active .note-input");
       if (!input) return;
-      input.focus();
+      input.focus({ preventScroll: true });
       const range = document.createRange();
       range.selectNodeContents(input);
       range.collapse(false);
@@ -2986,7 +3037,7 @@
       const note = { id: newId(), text: "", x: p.x, y: p.y };
       notes.push(note);
       activeNoteId = note.id;
-      refreshEditorNotes();
+      addEditorNoteToStage(note, m, notes, observationMode);
       updateMediaListInfo();
       requestAnimationFrame(focusNoteInput);
     }
@@ -3019,8 +3070,7 @@
       activeNoteId = note.id;
       drawTool = "note";
       updateObservationUI();
-      if (editorActiveMedia && editorActiveMedia !== m) renderEditorStage();
-      else refreshEditorNotes();
+      addEditorNoteToStage(note, m, notes, observationMode);
       updateMediaListInfo();
       requestAnimationFrame(focusNoteInput);
     }
@@ -3373,6 +3423,7 @@
       document.getElementById("viewer-modal").addEventListener("click", (e) => {
         if (e.target.id === "viewer-modal") closeViewer();
       });
+      document.getElementById("btn-close-viewer").addEventListener("click", closeViewer);
       setupViewerGestures();
 
       // Editor
