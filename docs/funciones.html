@@ -1312,7 +1312,8 @@
     }
 
     async function loadObservations() {
-      if (!canManageObservations) return;
+      // Todos los usuarios autenticados pueden VER las observaciones en el
+      // visor; solo ADMIN/SUPERADMIN/DEVELOPER pueden gestionarlas.
       try {
         const { data, error } = await sb.from(OBS_TABLE).select("*");
         if (error) throw error;
@@ -1724,7 +1725,7 @@
 
         currentUserRole = role;
         canManageObservations = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
-        if (canManageObservations) await loadObservations();
+        await loadObservations();
 
         if (privilegedRoles.includes(role)) enableAdminUI();
         else disableAdminUI();
@@ -1756,6 +1757,7 @@
       currentUserRole = null;
       canManageObservations = false;
       observationMode = false;
+      observationsMap = new Map();
       isEditingActive = false;
       editingId = null;
       document.body.classList.remove("is-admin-user");
@@ -2183,9 +2185,7 @@
         wrap.className = "viewer-media";
         wrap.dataset.mediaIndex = viewerItems.indexOf(m);
 
-        const obsEntry = canManageObservations
-          ? getObservationEntry(item.id, m.url)
-          : { observations: [], strokes: [] };
+        const obsEntry = getObservationEntry(item.id, m.url);
 
         if (m.type === "video") {
           const v = document.createElement("video");
@@ -2356,8 +2356,17 @@
     }
 
     function attachViewerStrokes(img, canvas, strokes) {
+      let tries = 0;
       const draw = () => {
         const rect = img.getBoundingClientRect();
+        // La imagen puede estar completa antes de entrar al DOM (cache/data URI):
+        // en ese momento mide 0 y el canvas se quedaria vacio. Reintenta unos
+        // frames hasta que el visor este visible.
+        if ((!rect.width || !rect.height) && tries < 120) {
+          tries++;
+          requestAnimationFrame(draw);
+          return;
+        }
         if (!rect.width || !rect.height) return;
         const dpr = window.devicePixelRatio || 1;
         canvas.width = Math.round(rect.width * dpr);
@@ -3347,7 +3356,7 @@
               layer.style.height = h + "px";
               const m = viewerItems[idx];
               const notes = layer.dataset.noteKind === "obs"
-                ? (m && canManageObservations ? getObservationEntry(viewerItemId, m.url).observations : [])
+                ? (m ? getObservationEntry(viewerItemId, m.url).observations : [])
                 : ((m && m.notes) || []);
               layer.querySelectorAll(".viewer-note-box").forEach((box, i) => {
                 const n = notes[i];
