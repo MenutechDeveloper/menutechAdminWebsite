@@ -442,14 +442,14 @@
       background: #ffffff;
       color: #0f172a;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 15px;
+      font-size: calc(15px * var(--note-scale, 1));
       line-height: 1.5;
-      border-radius: 12px;
+      border-radius: 0.8em;
       width: max-content;
-      min-width: 240px;
-      max-width: 330px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-      border: 2px solid #eab308;
+      min-width: 16em;
+      max-width: 22em;
+      box-shadow: 0 0.667em 1.867em rgba(0, 0, 0, 0.4);
+      border: 0.133em solid #eab308;
       touch-action: none;
       animation: noteIn 0.16s ease-out;
     }
@@ -457,16 +457,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 0.4em;
       background: #fef9c3;
-      padding: 5px 10px;
-      border-radius: 10px 10px 0 0;
+      padding: 0.333em 0.667em;
+      border-radius: 0.667em 0.667em 0 0;
       user-select: none;
     }
-    .viewer-note-grip { color: #a16207; font-size: 13px; letter-spacing: 1px; }
+    .viewer-note-grip { color: #a16207; font-size: 0.867em; letter-spacing: 0.067em; }
     .viewer-note-text {
-      padding: 14px 16px;
-      min-height: 116px;
+      padding: 0.933em 1.067em;
+      min-height: 7.733em;
       outline: none;
       white-space: pre-wrap;
       word-break: break-word;
@@ -580,14 +580,16 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
       transform-origin: center center;
       transition: transform 0.18s ease;
     }
     .editor-zoom-layer img,
     .editor-zoom-layer video {
       display: block;
-      max-width: 78%;
-      max-height: 46vh;
+      max-width: 100%;
+      max-height: 62vh;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -616,14 +618,14 @@
       background: #ffffff;
       color: #0f172a;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 15px;
+      font-size: calc(15px * var(--note-scale, 1));
       line-height: 1.5;
-      border-radius: 12px;
+      border-radius: 0.8em;
       width: max-content;
-      min-width: 240px;
-      max-width: 330px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-      border: 2px solid #eab308;
+      min-width: 16em;
+      max-width: 22em;
+      box-shadow: 0 0.667em 1.867em rgba(0, 0, 0, 0.4);
+      border: 0.133em solid #eab308;
       touch-action: none;
       pointer-events: auto;
       animation: noteIn 0.16s ease-out;
@@ -632,32 +634,32 @@
       from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
       to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
-    .editor-note.active { border-color: #ea580c; box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.28); }
+    .editor-note.active { border-color: #ea580c; box-shadow: 0 0 0 0.2em rgba(234, 88, 12, 0.28); }
     .editor-note .note-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 0.4em;
       background: #fef9c3;
-      padding: 5px 10px;
-      border-radius: 10px 10px 0 0;
+      padding: 0.333em 0.667em;
+      border-radius: 0.667em 0.667em 0 0;
       cursor: grab;
       user-select: none;
     }
     .editor-note .note-bar:active { cursor: grabbing; }
-    .editor-note .note-grip { color: #a16207; font-size: 13px; letter-spacing: 1px; }
+    .editor-note .note-grip { color: #a16207; font-size: 0.867em; letter-spacing: 0.067em; }
     .editor-note .note-del {
       border: none;
       background: transparent;
       color: #ef4444;
-      font-size: 18px;
+      font-size: 1.2em;
       line-height: 1;
       cursor: pointer;
-      padding: 0 2px;
+      padding: 0 0.133em;
     }
     .editor-note .note-input {
-      padding: 14px 16px;
-      min-height: 116px;
+      padding: 0.933em 1.067em;
+      min-height: 7.733em;
       outline: none;
       white-space: pre-wrap;
       word-break: break-word;
@@ -1162,6 +1164,7 @@
 
     const TABLE = "avances";
     const OBS_TABLE = "avances_observations";
+    const NOTE_REFERENCE_WIDTH = 900;
 
     // Datos de ejemplo (solo si la tabla está vacía).
     // Nota: los id deben ser UUID validos porque la tabla usa UUID como PK.
@@ -2292,6 +2295,7 @@
       layer.style.top = box.top + "px";
       layer.style.width = box.width + "px";
       layer.style.height = box.height + "px";
+      layer.style.setProperty("--note-scale", box.width / NOTE_REFERENCE_WIDTH);
       notes.forEach((n, i) => {
         const el = layer.querySelector(`[data-note="${i}"]`);
         if (!el) return;
@@ -2681,6 +2685,7 @@
       layer.style.top = mediaEl.offsetTop + "px";
       layer.style.width = width + "px";
       layer.style.height = height + "px";
+      layer.style.setProperty("--note-scale", width / NOTE_REFERENCE_WIDTH);
       return true;
     }
 
