@@ -472,16 +472,6 @@
       word-break: break-word;
       color: #0f172a;
     }
-    /* Cuando el admin esta logueado puede arrastrar las notas dentro del visor */
-    .viewer-note-box.draggable {
-      pointer-events: auto;
-      cursor: grab;
-      touch-action: none;
-      outline: 1px dashed rgba(234, 88, 12, 0.6);
-      outline-offset: 3px;
-    }
-    .viewer-note-box.draggable:active { cursor: grabbing; }
-
     /* ============================================================
        EDITOR DE FUNCION (MODAL)
        ============================================================ */
@@ -495,7 +485,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
     }
     .editor-overlay.active { display: flex; }
 
@@ -503,7 +493,7 @@
       background: #ffffff;
       border-radius: var(--radius-lg);
       width: 100%;
-      max-width: 1400px;
+      max-width: min(96vw, 1400px);
       max-height: 94vh;
       display: flex;
       flex-direction: column;
@@ -532,32 +522,33 @@
     .editor-close:hover { color: #0f172a; }
 
     .editor-body {
-      display: grid;
-      grid-template-columns: minmax(0, 2.3fr) minmax(260px, 1fr);
+      display: flex;
+      flex-direction: column;
       gap: 0;
-      overflow: hidden;
+      overflow-y: auto;
       flex: 1;
       min-height: 0;
     }
 
     .editor-left {
-      padding: 18px 22px;
-      border-right: 1px solid #e2e8f0;
+      padding: 18px 48px;
+      border-bottom: 1px solid #e2e8f0;
       display: flex;
       flex-direction: column;
       gap: 12px;
       min-height: 0;
       overflow: visible;
       background: #f8fafc;
+      flex: 0 0 auto;
     }
 
     .editor-right {
-      padding: 18px 22px;
+      padding: 18px 48px;
       display: flex;
       flex-direction: column;
       gap: 14px;
       min-height: 0;
-      overflow-y: auto;
+      flex: 0 0 auto;
     }
 
     .editor-stage-wrap { display: flex; flex-direction: column; gap: 10px; align-items: center; }
@@ -1026,8 +1017,9 @@
 
     /* RESPONSIVE */
     @media (max-width: 860px) {
-      .editor-body { grid-template-columns: 1fr; }
-      .editor-left { border-right: none; border-bottom: 1px solid #e2e8f0; }
+      .editor-modal { max-width: 100%; }
+      .editor-left { border-right: none; border-bottom: 1px solid #e2e8f0; padding: 18px 24px; }
+      .editor-right { padding: 18px 24px; }
       .viewer-slide { padding: 40px 24px; }
     }
 
@@ -1461,10 +1453,6 @@
       updateObservationUI();
       renderEditorStage();
       renderMediaList();
-      if (observationMode) {
-        const ta = document.getElementById("obs-composer-text");
-        if (ta) ta.focus();
-      }
     }
 
     function addObservationFromComposer() {
@@ -2216,7 +2204,7 @@
             layer.className = "viewer-notes-layer viewer-observations-layer";
             layer.dataset.noteKind = "obs";
             wrap.appendChild(layer);
-            pendingNotes.push({ mediaEl: v, layer, notes: obsEntry.observations, isObs: true });
+            pendingNotes.push({ mediaEl: v, layer, notes: obsEntry.observations });
           }
         } else {
           const img = document.createElement("img");
@@ -2248,7 +2236,7 @@
             layer.className = "viewer-notes-layer viewer-observations-layer";
             layer.dataset.noteKind = "obs";
             wrap.appendChild(layer);
-            pendingNotes.push({ mediaEl: img, layer, notes: obsEntry.observations, isObs: true });
+            pendingNotes.push({ mediaEl: img, layer, notes: obsEntry.observations });
           }
         }
 
@@ -2260,7 +2248,7 @@
       // display:none la imagen mide 0 y las notas quedarian fuera de sitio.
       document.getElementById("viewer-modal").classList.add("active");
       updateViewerTransform();
-      pendingNotes.forEach(p => positionViewerNotes(p.mediaEl, p.layer, p.notes, p.isObs));
+      pendingNotes.forEach(p => positionViewerNotes(p.mediaEl, p.layer, p.notes));
     };
 
     // Abre el visor directamente en un medio concreto (usado por Observaciones).
@@ -2308,7 +2296,7 @@
     // Coloca las notas segun su posicion relativa al medio. Las coordenadas x/y
     // son relativas al medio (0..1) pero NO se limitan a 0..1: asi una nota
     // puede quedar fuera de la imagen (en la zona negra del visor).
-    function positionViewerNotes(mediaEl, layer, notes, isObs) {
+    function positionViewerNotes(mediaEl, layer, notes) {
       let tries = 0;
       const place = () => {
         if (!layoutViewerNoteLayer(mediaEl, layer, notes)) {
@@ -2327,9 +2315,6 @@
               `<div class="viewer-note-bar"><span class="viewer-note-grip" title="Nota">⠿</span></div>` +
               `<div class="viewer-note-text"></div>`;
             layer.appendChild(box);
-            // Las notas públicas se pueden arrastrar; las observaciones privadas
-            // se acomodan desde el editor.
-            if (isUserAdmin && !isObs) makeViewerNoteDraggable(box, n, mediaEl, layer, notes);
           }
           box.querySelector(".viewer-note-text").textContent = n.text || "";
         });
@@ -2342,51 +2327,6 @@
         if (mediaEl.complete) place();
       }
       mediaEl.addEventListener("load", place);
-    }
-
-    // Permite al admin arrastrar una nota del visor dentro o fuera de la imagen.
-    function makeViewerNoteDraggable(box, note, mediaEl, layer, notes) {
-      if (!isUserAdmin) return;
-      box.classList.add("draggable");
-      box.title = "Arrastra para acomodar la nota";
-      const startDrag = (ev) => {
-        if (ev.button !== undefined && ev.button !== 0) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        const rect = mediaEl.getBoundingClientRect();
-        const move = (e) => {
-          const cx = (e.touches ? e.touches[0].clientX : e.clientX);
-          const cy = (e.touches ? e.touches[0].clientY : e.clientY);
-          note.x = (cx - rect.left) / rect.width;
-          note.y = (cy - rect.top) / rect.height;
-          box.style.left = (note.x * rect.width) + "px";
-          box.style.top = (note.y * rect.height) + "px";
-        };
-        const up = () => {
-          window.removeEventListener("mousemove", move);
-          window.removeEventListener("touchmove", move);
-          window.removeEventListener("mouseup", up);
-          window.removeEventListener("touchend", up);
-          saveViewerNotePositions(mediaEl, layer, notes);
-        };
-        window.addEventListener("mousemove", move);
-        window.addEventListener("touchmove", move, { passive: false });
-        window.addEventListener("mouseup", up);
-        window.addEventListener("touchend", up);
-      };
-      box.addEventListener("mousedown", startDrag);
-      box.addEventListener("touchstart", startDrag, { passive: false });
-    }
-
-    // Guarda en Supabase la nueva posicion de las notas del medio visible
-    function saveViewerNotePositions(mediaEl, layer, notes) {
-      if (!isUserAdmin || !viewerItemId) return;
-      const wrap = mediaEl.closest(".viewer-media");
-      const idx = wrap ? Number(wrap.dataset.mediaIndex) : -1;
-      const item = findItem(viewerItemId);
-      if (!item || !Array.isArray(item.media) || !item.media[idx]) return;
-      item.media[idx].notes = notes.map(n => ({ id: n.id, text: n.text || "", x: n.x, y: n.y }));
-      persistOne(item);
     }
 
     function sizeViewerCanvas(canvas, mediaEl, strokes) {
@@ -2538,12 +2478,10 @@
       }, { passive: true });
 
       // Arrastrar con el raton (escritorio) para pasar de imagen: mismo gesto
-      // que el swipe en movil. Si el gesto empieza sobre una nota arrastrable
-      // del admin, no se cambia de imagen (esa nota se esta acomodando).
+      // que el swipe en movil.
       let mDown = false, mx0 = 0, my0 = 0;
       stage.addEventListener("mousedown", (e) => {
         if (e.button !== 0) return;
-        if (e.target.closest && e.target.closest(".viewer-note-box.draggable")) return;
         mDown = true; mx0 = e.clientX; my0 = e.clientY;
       });
       stage.addEventListener("mouseup", (e) => {
