@@ -1,0 +1,222 @@
+=================================================================
+ FICHA Y DECLARACIONES PARA GOOGLE PLAY  ·  Menutech
+=================================================================
+
+ESTADO ACTUAL (lo que ya tienes)
+  [x] App funcional y compilada
+  [x] Llave .jks creada
+  [x] key.properties configurado
+  [x] versionCode 1.0.1+2 (correcto para la primera publicación)
+  [x] AAB generado (51.8 MB)
+  [x] Políticas publicadas y enlazadas dentro de la app
+  [ ] Verificación de firma  -> comando al final de este archivo
+  [ ] Ficha de la tienda (textos, icono, gráfico, capturas)
+  [ ] Seguridad de los datos
+  [ ] Clasificación de contenido
+  [ ] Acceso a la app (usuario demo para el revisor)
+  [ ] Prueba interna y luego producción
+
+
+=================================================================
+ 1. IMÁGENES  (carpeta playstore/)
+=================================================================
+icon-512-symbol.png            512x512   Icono principal (RECOMENDADO)
+icon-512-wordmark.png          512x512   Alternativa con el logotipo completo
+feature-graphic-1024x500.png   1024x500  Gráfico destacado (obligatorio)
+
+Sube el icono en: Ficha de la tienda > Gráficos > Icono de la app
+Sube el gráfico en: Ficha de la tienda > Gráficos > Gráfico destacado
+
+CAPTURAS DE PANTALLA (todavía te faltan)
+  Mínimo 2, máximo 8. Formato 9:16 vertical, entre 320 y 3840 px.
+  Tómalas desde el propio teléfono (no desde el emulador con marco).
+  Sugerencia de 5 capturas, en este orden:
+    1. Pantalla de pedidos con 2-3 pedidos en curso
+    2. Detalle de un pedido (productos, notas, total)
+    3. Menú / categorías
+    4. Ajustes de impresora con "Printer connected"
+    5. Reservas o pantalla de inicio (dashboard)
+  IMPORTANTE: usa el restaurante DEMO, nunca datos de un cliente real
+  (nombres, teléfonos o direcciones reales). Google rechaza por eso.
+
+
+=================================================================
+ 2. TEXTOS DE LA FICHA  (todo en inglés)
+=================================================================
+TÍTULO (máx. 30 caracteres)
+  Menutech
+
+DESCRIPCIÓN CORTA (máx. 80 caracteres)
+  Receive orders and reservations
+
+DESCRIPCIÓN COMPLETA (inglés, máx. 4000 caracteres)
+-----------------------------------------------------------------
+Menutech is the app that runs your restaurant service from your phone.
+
+Every order and every reservation arrives the moment it is placed, with the
+customer name and phone number, the items, the notes and the total.
+
+PRINT TICKETS ON YOUR THERMAL PRINTER
+Connect an Epson thermal printer (TM-m30, TM-T20, TM-T88 and compatible
+models) to the same Wi-Fi network and the app sends the ticket to the kitchen
+automatically. It includes automatic printer discovery on your network and a
+test ticket so you can check the setup in seconds.
+
+MANAGE YOUR MENU
+Categories, products, sizes, extras and prices always in sync with your web
+menu and your QR menu.
+
+RESERVATIONS AND DELIVERY
+See reservations with date, time and party size, and delivery orders with the
+address and delivery notes.
+
+ONLINE PAYMENTS
+When your restaurant has it enabled, you can collect payments securely with
+Stripe and review your charges and payouts from the app.
+
+CUSTOMER NOTIFICATIONS
+Send the "your order is ready" email to your customer with one tap.
+
+TEAM AND PERMISSIONS
+Create accounts for your staff with different access levels.
+
+REQUIREMENTS
+A Menutech restaurant account is required. The printer must be on the same
+Wi-Fi network as the phone and must accept connections on port 9100.
+
+Privacy: https://menutech.io/privacy.html
+Terms: https://menutech.io/terms.html
+-----------------------------------------------------------------
+
+CATEGORÍA: Business
+ETIQUETAS: orders, restaurant, ticket printing, menu, reservations
+CORREO DE CONTACTO: admin@menutech.io
+SITIO WEB: https://menutech.io
+POLÍTICA DE PRIVACIDAD: https://menutech.io/privacy.html
+
+Nota: la ficha va en inglés. Si más adelante quieres publicar también en
+español, Play Console permite una traducción por idioma; dime y te paso
+esos textos.
+
+=================================================================
+ 3. ACCESO A LA APP  (usuario demo para el revisor)  ← OBLIGATORIO
+=================================================================
+Sin esto Google no puede entrar a tu app y la rechaza.
+
+Crea el restaurante demo (en el panel web, una sola vez):
+  1. Entra a https://menutech.io/adminCustomer.html como ADMIN
+  2. "Nuevo Usuario" -> crea la cuenta del restaurante de prueba:
+       Nombre del restaurante: Menutech Demo
+       Correo: demo@menutech.io
+       Contraseña: una contraseña simple pero válida (mín. 8 caracteres)
+  3. Entra a https://menutech.io/adminMenus.html con esa cuenta y crea
+     3 o 4 productos con precio (no uses fotos de un cliente real)
+  4. Genera 1 pedido de prueba desde el menú público, para que el revisor
+     vea la pantalla de pedidos con contenido
+
+En Play Console > Presencia en la tienda > Acceso a la app:
+  Tipo: "Todas o algunas funcionalidades están restringidas"
+  Instrucciones para el revisor (pega esto):
+-----------------------------------------------------------------
+  The app is a tool for restaurants and requires an account.
+
+  Email: demo@menutech.io
+  Password: (la que hayas puesto)
+
+  After signing in you will see the orders list of the demo restaurant
+  "Menutech Demo". From the bottom menu you can open the menu, the
+  reservations and Settings > Printer. The printer settings screen shows
+  the printer connection and a "Test ticket" button; printing requires a
+  physical printer on the same network, so it can be skipped.
+
+  Online payments are optional and are not enabled in this demo account.
+-----------------------------------------------------------------
+  IMPORTANTE: la cuenta demo debe seguir activa mientras la app esté publicada.
+  Si cambias la contraseña, actualiza también este campo en Play Console.
+
+
+=================================================================
+ 4. SEGURIDAD DE LOS DATOS  (Data safety)
+=================================================================
+Responde así (coincide con https://menutech.io/privacy.html):
+
+  ¿Tu app recopila o comparte datos? -> SÍ, recopila
+  ¿Los datos se cifran en tránsito?  -> SÍ
+  ¿El usuario puede pedir que se borren? -> SÍ
+  URL de eliminación de cuenta: https://menutech.io/account-deletion.html
+
+  Datos recopilados:
+    Información personal > Dirección de correo electrónico
+        Recopilado · Finalidad: funcionamiento de la app, gestión de la cuenta
+        Compartido: NO · Obligatorio · Procesado efímeramente: NO
+    Información personal > Nombre
+        Recopilado · Finalidad: funcionamiento de la app
+        Compartido: NO · Opcional
+    Información personal > Número de teléfono
+        Recopilado · Finalidad: funcionamiento de la app (datos de contacto de
+        los pedidos que registra el restaurante) · Compartido: NO
+    Actividad en la app > Otras acciones en la app
+        Recopilado · Finalidad: funcionamiento de la app, análisis
+        (pedidos, reservas y estado de cuenta) · Compartido: NO
+    Información y rendimiento de la app > Registros de errores
+        Recopilado · Finalidad: análisis · Compartido: NO
+
+  NO declares: ubicación, contactos, fotos, SMS, micrófono, cámara ni
+  identificador de publicidad. La app no los usa.
+
+  Anuncios: la app NO contiene anuncios.
+
+
+=================================================================
+ 5. CLASIFICACIÓN DE CONTENIDO (cuestionario IARC)
+=================================================================
+  Categoría: Utilidad / Productividad / Comunicación
+  Violencia, sexo, lenguaje sobrante, drogas, apuestas: NO en todo
+  ¿Permite compras digitales? NO
+  ¿Comparte ubicación del usuario? NO
+  ¿Permite interacción entre usuarios? NO
+  ¿Acceso a internet sin restricciones? NO
+  Resultado esperado: "Para todos" / PEGI 3.
+
+
+=================================================================
+ 6. OTRAS DECLARACIONES
+=================================================================
+  Público objetivo: 18+ (herramienta de negocios, no dirigida a niños)
+  ¿App para familias? NO
+  ¿App del gobierno? NO
+  ¿Funciones financieras? NO (los cobros los procesa Stripe, no la app)
+  ¿App de noticias? NO
+  Países: los que atiendas (México / EE. UU. según tu operación)
+
+
+=================================================================
+ 7. OJO: CUENTAS PERSONALES NECESITAN 12 TESTERS POR 14 DÍAS
+=================================================================
+Si tu cuenta de Play Console es PERSONAL (no de organización), Google exige
+antes de publicar en producción:
+  - una prueba cerrada con al menos 12 testers inscritos,
+  - que se mantengan inscritos 14 días seguidos,
+  - y luego solicitar el acceso a producción.
+Si tu cuenta es de ORGANIZACIÓN (empresa con verificación D-U-N-S), esto no
+aplica y puedes ir a producción directamente.
+Revisa en Play Console > Configuración > Identidad de la cuenta.
+
+
+=================================================================
+ 8. VERIFICAR LA FIRMA DEL AAB (lo que te falta)
+=================================================================
+Windows (JDK que trae Android Studio):
+  "C:\Program Files\Android\Android Studio\jbr\bin\jarsigner.exe" ^
+     -verify -verbose -certs app-release.aab
+
+macOS / Linux:
+  jarsigner -verify -verbose -certs app-release.aab
+
+Busca al final:  "jar verified."
+Y en la salida, una línea con:  CN=TU NOMBRE O EMPRESA
+Si aparece "CN=Android Debug" el AAB está mal firmado: no lo subas.
+
+Alternativa más rápida: sube el AAB a Prueba interna y Play Console te muestra
+el certificado de firma en "Versión > Detalles". Si dice "Android Debug",
+cancela la subida.
