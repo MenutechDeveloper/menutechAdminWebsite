@@ -283,6 +283,7 @@
                                     <button class="editor-tab active" onclick="setEditorTab('html', this)">HTML</button>
                                     <button class="editor-tab" onclick="setEditorTab('css', this)">CSS</button>
                                     <button class="editor-tab" onclick="setEditorTab('js', this)">JS</button>
+                                    <button class="editor-tab" onclick="setEditorTab('sql', this)">SQL</button>
                                 </div>
                                 <div class="editor-group">
                                     <textarea id="code-editor" placeholder="Escribe tu código aquí..."></textarea>
@@ -333,14 +334,15 @@
             user = session.user;
             const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
 
-            if (!profile || profile.role !== 'admin') {
+            const role = (profile?.role || '').trim().toUpperCase();
+            if (!['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role)) {
                 location.href = "index.html";
                 return;
             }
 
             document.getElementById('user-name').textContent = profile.username || user.email.split('@')[0];
             document.getElementById('user-role-label').textContent = profile.role;
-            if (profile.role === 'admin') document.getElementById('user-display-pill').classList.add('admin-glow');
+            document.getElementById('user-display-pill').classList.add('admin-glow');
 
             document.getElementById('main-app').classList.remove('hidden');
             document.getElementById('user-display-pill').classList.remove('hidden');
@@ -432,10 +434,18 @@
         }
 
         // Compiler Logic
+        const editorPlaceholders = {
+            html: 'Escribe tu HTML aquí...',
+            css: 'Escribe tu CSS aquí...',
+            js: 'Escribe tu JavaScript aquí...',
+            sql: 'Escribe tu SQL aquí...'
+        };
+
         let codeState = {
             html: '',
             css: '',
             js: '',
+            sql: '',
             currentTab: 'html'
         };
         let currentBlobUrl = null;
@@ -450,39 +460,196 @@
             // Switch tab
             codeState.currentTab = tab;
             editorEl.value = codeState[tab];
+            editorEl.placeholder = editorPlaceholders[tab] || 'Escribe tu código aquí...';
 
             document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
             el.classList.add('active');
         };
 
+        function loadPreview(html) {
+            const iframe = document.getElementById('preview-iframe');
+            if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+            currentBlobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+            iframe.src = currentBlobUrl;
+        }
+
+        const SQL_KEYWORDS = [
+            'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'ALTER', 'DROP', 'TRUNCATE',
+            'WITH', 'GRANT', 'REVOKE', 'COMMENT', 'DO', 'BEGIN', 'COMMIT', 'ROLLBACK',
+            'EXPLAIN', 'ANALYZE', 'VACUUM', 'SET', 'SHOW', 'COPY', 'REFRESH', 'REINDEX',
+            'CLUSTER', 'DISCARD', 'LISTEN', 'NOTIFY', 'UNLISTEN', 'LOCK', 'CALL',
+            'PREPARE', 'EXECUTE', 'DEALLOCATE', 'DECLARE', 'FETCH', 'MOVE', 'CLOSE'
+        ];
+
+        function scanSql(sql) {
+            const statements = [];
+            let current = '';
+            let quote = null;
+            let lineComment = false;
+            let blockComment = false;
+            let parens = 0;
+            let parenError = '';
+
+            for (let i = 0; i < sql.length; i++) {
+                const ch = sql[i];
+                const next = sql[i + 1];
+
+                if (lineComment) {
+                    current += ch;
+                    if (ch === '\n') lineComment = false;
+                    continue;
+                }
+                if (blockComment) {
+                    current += ch;
+                    if (ch === '*' && next === '/') { current += next; i++; blockComment = false; }
+                    continue;
+                }
+                if (quote) {
+                    current += ch;
+                    if (ch === quote) {
+                        if (next === quote) { current += next; i++; }
+                        else quote = null;
+                    }
+                    continue;
+                }
+                if (ch === '-' && next === '-') { current += ch + next; i++; lineComment = true; continue; }
+                if (ch === '#') { current += ch; lineComment = true; continue; }
+                if (ch === '/' && next === '*') { current += ch + next; i++; blockComment = true; continue; }
+                if (ch === "'" || ch === '"' || ch === '`') { quote = ch; current += ch; continue; }
+                if (ch === '(') parens++;
+                if (ch === ')') {
+                    parens--;
+                    if (parens < 0 && !parenError) parenError = 'Hay un paréntesis de cierre sin su apertura.';
+                }
+                if (ch === ';') {
+                    if (parens !== 0 && !parenError) parenError = 'Hay paréntesis sin cerrar.';
+                    if (current.trim()) statements.push(current.trim());
+                    current = '';
+                    parens = 0;
+                    continue;
+                }
+                current += ch;
+            }
+
+            if (current.trim()) statements.push(current.trim());
+            return { statements, unterminatedQuote: quote, unterminatedBlockComment: blockComment, parens, parenError };
+        }
+
+        function validateSql(sql) {
+            const errors = [];
+            const warnings = [];
+
+            if (!sql.trim()) {
+                return { errors: ['Escribe al menos una sentencia SQL.'], warnings, statements: [] };
+            }
+
+            const scan = scanSql(sql);
+            if (scan.unterminatedQuote) errors.push(`Comilla ${scan.unterminatedQuote} sin cerrar.`);
+            if (scan.unterminatedBlockComment) errors.push('Comentario de bloque /* ... */ sin cerrar.');
+            if (scan.parenError) errors.push(scan.parenError);
+            else if (scan.parens !== 0) errors.push('Hay paréntesis sin cerrar.');
+
+            const statements = scan.statements.map((raw, index) => {
+                const clean = raw
+                    .replace(/--[^\n]*/g, ' ')
+                    .replace(/#[^\n]*/g, ' ')
+                    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+                    .trim();
+                const keyword = (clean.match(/^[A-Za-z]+/) || [''])[0].toUpperCase();
+
+                if (!clean) errors.push(`La sentencia ${index + 1} sólo contiene comentarios.`);
+                else if (keyword && !SQL_KEYWORDS.includes(keyword)) {
+                    warnings.push(`La sentencia ${index + 1} empieza con "${keyword}", que no es una palabra clave SQL habitual.`);
+                }
+                return { index: index + 1, keyword: keyword || '—', sql: raw };
+            });
+
+            return { errors, warnings, statements };
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function renderSqlReport(sql) {
+            const { errors, warnings, statements } = validateSql(sql);
+            const hasErrors = errors.length > 0;
+            const statusColor = hasErrors ? '#dc2626' : '#059669';
+            const statusText = hasErrors ? 'Con errores' : 'Válido';
+
+            const list = (items, color) => items.length
+                ? `<ul style="margin:8px 0 0;padding-left:20px;color:${color}">${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+                : '';
+
+            const rows = statements.map(statement => `
+                <tr>
+                    <td style="padding:10px 12px;border-bottom:1px solid #f0e6da;color:#6b7280;">${statement.index}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid #f0e6da;font-weight:700;color:#ff9533;">${escapeHtml(statement.keyword)}</td>
+                    <td style="padding:10px 12px;border-bottom:1px solid #f0e6da;"><pre style="margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#1a1c1e;">${escapeHtml(statement.sql)}</pre></td>
+                </tr>`).join('');
+
+            const html = `<!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { margin: 0; padding: 24px; font-family: 'Segoe UI', system-ui, sans-serif; background: #fffcf0; color: #1a1c1e; }
+                        h2 { margin: 0 0 4px; font-size: 1.1rem; }
+                        .status { display: inline-block; margin-bottom: 18px; padding: 4px 12px; border-radius: 999px; background: ${statusColor}1a; color: ${statusColor}; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+                        .note { margin: 0 0 18px; color: #6b7280; font-size: 0.8rem; }
+                        table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #f0e6da; border-radius: 14px; overflow: hidden; }
+                        th { padding: 10px 12px; background: #fff7ea; color: #b45309; font-size: 0.7rem; text-align: left; text-transform: uppercase; letter-spacing: 0.5px; }
+                        .empty { padding: 18px; color: #6b7280; font-size: 0.85rem; }
+                    </style>
+                </head>
+                <body>
+                    <h2>Validación SQL</h2>
+                    <div class="status">${statusText} · ${statements.length} sentencia(s)</div>
+                    <p class="note">Este laboratorio revisa la estructura del SQL; no ejecuta consultas contra la base de datos.</p>
+                    ${list(errors, '#dc2626')}
+                    ${list(warnings, '#b45309')}
+                    ${statements.length
+                        ? `<table><thead><tr><th>#</th><th>Tipo</th><th>Sentencia</th></tr></thead><tbody>${rows}</tbody></table>`
+                        : '<div class="empty">No se detectaron sentencias.</div>'}
+                </body>
+                </html>`;
+
+            loadPreview(html);
+        }
+
         window.runCode = () => {
             // Save current tab content first
             codeState[codeState.currentTab] = editorEl.value;
 
-            const iframe = document.getElementById('preview-iframe');
+            if (codeState.currentTab === 'sql') {
+                renderSqlReport(codeState.sql);
+                return;
+            }
+
+            const safeCss = codeState.css.replace(/<\/style/gi, '<\\/style');
+            const safeJs = codeState.js.replace(/<\/script/gi, '<\\/script');
             const combined = `
                 <!DOCTYPE html>
                 <html>
                 <head>
-                    <style>${codeState.css}</style>
+                    <style>${safeCss}</style>
                 </head>
                 <body>
                     ${codeState.html}
-                    <script>${codeState.js}<\/script>
-                    <script src="chatbot.js"></script>
+                    <script>${safeJs}<\/script>
 </body>
                 </html>
             `;
 
-            if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-            const blob = new Blob([combined], { type: 'text/html' });
-            currentBlobUrl = URL.createObjectURL(blob);
-            iframe.src = currentBlobUrl;
+            loadPreview(combined);
         };
 
         window.clearCode = () => {
-            codeState = { html: '', css: '', js: '', currentTab: 'html' };
+            codeState = { html: '', css: '', js: '', sql: '', currentTab: 'html' };
             editorEl.value = '';
+            editorEl.placeholder = editorPlaceholders.html;
             document.querySelectorAll('.editor-tab').forEach(t => t.classList.remove('active'));
             document.querySelector('.editor-tab[onclick*="html"]').classList.add('active');
             document.getElementById('preview-iframe').src = 'about:blank';
