@@ -396,17 +396,21 @@
 
                     const qrRoles = ['DESIGN', 'ADMINDESIGN', 'RETENTION'];
                     const csRoles = ['CS', 'ADMINCS'];
-                    // DEVELOPER has the same admin-level access, except user
-                    // editing/deletion which adminCustomer.html enforces.
+                    // DEVELOPER has admin-level access to the other modules, but the
+                    // Users slot is reserved for ADMIN and SUPERADMIN only.
                     const isAdminOrSuper = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
+                    const canManageUsers = ['ADMIN', 'SUPERADMIN'].includes(role);
 
-                    // Admin-level roles get Users, Admin Billing, Online Payment, Reports, Services
+                    // Admin-level roles get Admin Billing, Online Payment, Reports, Services
                     if (!isAdminOrSuper) {
-                        document.getElementById('card-users').classList.add('hidden');
                         document.getElementById('card-admin-billing').classList.add('hidden');
                         document.getElementById('card-online-payment').classList.add('hidden');
                         document.getElementById('card-reports').classList.add('hidden');
                         document.getElementById('card-services').classList.add('hidden');
+                    }
+
+                    if (!canManageUsers) {
+                        document.getElementById('card-users').classList.add('hidden');
                     }
 
                     if (isAdminOrSuper) {
