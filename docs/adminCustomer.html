@@ -269,10 +269,6 @@
                 <div style="margin-bottom: 30px;"><input type="text" id="user-search" placeholder="Search users or domains..." style="width: 100%; max-width: 400px; background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 14px 20px; color: var(--text);"></div>
                 <div id="user-list" class="user-list"></div>
             </div>
-            <div id="dev-tools" class="hidden">
-                <div class="section-title">Assigned Projects</div>
-                <div id="assigned-list" class="user-list"></div>
-            </div>
             <div id="loading" class="loader"></div>
         </div>
     </div>
@@ -304,67 +300,40 @@
             user = session.user;
             const { data } = await sb.from('profiles').select('role, username').eq('id', user.id).single();
 
-            if (data && (data.role === 'CS' || data.role === 'adminCS')) {
-                location.href = "index.html";
-                return;
-            }
-
-            const allowedRoles = ['admin', 'superadmin', 'developer'];
+            const allowedRoles = ['admin', 'superadmin'];
             const userRoleNormalized = (data?.role || '').toLowerCase();
             if (!data || !allowedRoles.includes(userRoleNormalized)) {
                 location.href = "index.html";
                 return;
             }
-            else {
-                userRole = userRoleNormalized;
-                const pill = document.getElementById('user-display-pill');
-                document.getElementById('user-name').textContent = data.username || user.email.split('@')[0];
-                document.getElementById('user-role-label').textContent = data.role;
-                if (userRoleNormalized === 'superadmin') pill.classList.add('superadmin-glow');
-                else if (userRoleNormalized === 'admin') pill.classList.add('admin-glow');
-                else if (userRoleNormalized === 'developer') pill.classList.add('dev-glow');
-                else pill.classList.add('owner-glow');
 
-                document.getElementById('app').classList.remove('hidden');
-                document.getElementById('top-nav').classList.remove('hidden');
+            userRole = userRoleNormalized;
+            const pill = document.getElementById('user-display-pill');
+            document.getElementById('user-name').textContent = data.username || user.email.split('@')[0];
+            document.getElementById('user-role-label').textContent = data.role;
+            if (userRoleNormalized === 'superadmin') pill.classList.add('superadmin-glow');
+            else pill.classList.add('admin-glow');
 
-                if (userRoleNormalized === 'admin' || userRoleNormalized === 'superadmin') {
-                    document.getElementById('admin-tools').classList.remove('hidden');
-                    loadAllUsers();
-                }
-                else if (userRoleNormalized === 'developer') {
-                    // Developer: full admin visibility but read-only users (no edit/delete/password).
-                    document.getElementById('admin-tools').classList.remove('hidden');
-                    document.getElementById('btn-create-user').classList.add('hidden');
-                    loadAllUsers(true);
-                    document.getElementById('dev-tools').classList.remove('hidden');
-                    loadAssignedOwners();
-                }
-            }
+            document.getElementById('app').classList.remove('hidden');
+            document.getElementById('top-nav').classList.remove('hidden');
+            document.getElementById('admin-tools').classList.remove('hidden');
+            loadAllUsers();
         }
 
-        async function loadAllUsers(readOnly = false) {
+        async function loadAllUsers() {
             const { data } = await sb.from('profiles').select('*').order('role', { ascending: true });
             document.getElementById('loading').classList.add('hidden');
-            renderList(data, 'user-list', true, readOnly);
+            renderList(data, 'user-list', true);
             document.getElementById('user-search').oninput = (e) => {
                 const term = e.target.value.toLowerCase();
                 const filtered = data.filter(u => (u.username||'').toLowerCase().includes(term) || (u.domain||'').toLowerCase().includes(term));
-                renderList(filtered, 'user-list', true, readOnly);
+                renderList(filtered, 'user-list', true);
             };
         }
 
-        async function loadAssignedOwners() {
-            const { data: access } = await sb.from('developer_access').select('owner_id').eq('developer_id', user.id);
-            const ids = (access || []).map(a => a.owner_id);
-            const { data } = await sb.from('profiles').select('*').in('id', ids);
-            document.getElementById('loading').classList.add('hidden');
-            renderList(data, 'assigned-list', false);
-        }
-
-        function renderList(users, targetId, isAdminView, readOnly = false) {
+        function renderList(users, targetId, isAdminView) {
             const list = document.getElementById(targetId);
-            const canEdit = isAdminView && !readOnly;
+            const canEdit = isAdminView;
             list.innerHTML = (users || []).map(u => `
                 <div class="user-card">
                     <div class="user-info">
@@ -393,7 +362,6 @@
         }
 
         window.openCreateUserModal = () => {
-            if (userRole === 'developer') return;
             document.getElementById('new-user-username').value = '';
             document.getElementById('new-user-email').value = '';
             document.getElementById('new-user-pass').value = '';
@@ -407,7 +375,6 @@
         };
 
         window.submitCreateUser = async () => {
-            if (userRole === 'developer') return;
             const username = document.getElementById('new-user-username').value.trim();
             const email = document.getElementById('new-user-email').value.trim();
             const password = document.getElementById('new-user-pass').value;
@@ -469,7 +436,6 @@
         };
 
         window.updateUser = async (id) => {
-            if (userRole === 'developer') return;
             const u = document.getElementById(`user-${id}`).value;
             const d = document.getElementById(`dom-${id}`).value;
             const r = document.getElementById(`role-${id}`).value;
@@ -490,7 +456,6 @@
         let currentResetUserId = null;
 
         window.openResetModal = (id, displayName) => {
-            if (userRole === 'developer') return;
             currentResetUserId = id;
             document.getElementById('modal-user-info').textContent = displayName || 'Usuario';
             document.getElementById('modal-new-pass').value = '';
@@ -504,7 +469,7 @@
         };
 
         window.submitResetPassword = async () => {
-            if (userRole === 'developer' || !currentResetUserId) return;
+            if (!currentResetUserId) return;
             const newPass = document.getElementById('modal-new-pass').value.trim();
             const confirmPass = document.getElementById('modal-confirm-pass').value.trim();
 
