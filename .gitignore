@@ -24,3 +24,6 @@ android/menutech_admin.iml
 android/android/key.properties
 android/android/*.jks
 android/android/*.keystore
+
+# Play Store upload assets must be tracked
+!playstore/*.png
