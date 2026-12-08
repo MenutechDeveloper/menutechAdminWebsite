@@ -208,28 +208,28 @@ page payloads in `detail`; that is what the caps and retention are for.
   `cloudinary.js` into the export (escaping `</script>`), so do not rely on the sibling script
   request surviving a download.
 
-## funciones.html in a separate repo (`funciones-standalone/`)
-`funciones-standalone/funciones.html` is a single self-contained file: the Supabase client, config,
-Cloudinary helpers and the activity tracker are inlined, plus a login overlay that is shown only when
-there is no session. The external repository contains that one file and nothing else.
+## funciones.html in a separate repo (`funciones-standalone/docs/`)
+The external repo is a two-file GitHub Pages site: `docs/index.html` (login) and
+`docs/funciones.html` (the page). `funciones.html` is self-contained — the Supabase client/config,
+Cloudinary helpers and the activity tracker are inlined — and keeps the original auth flow: it
+redirects to `index.html` when there is no session. The same file is committed to this project as
+`docs/funciones.html`, so both copies are byte-identical and a manual replacement is 1:1.
 
-Session sharing: the production page is `docs/funciones.html` on menutech.io, the same origin as
-`index.html`, so `createClient` reads the existing Supabase session and the login overlay stays
-hidden. A GitHub Pages copy lives on another origin, where the browser does not share localStorage,
-so it asks for the same account once. Automatic cross-origin session detection is not possible
-without a token handoff; do not add one.
+On menutech.io, `docs/funciones.html` shares the origin with `index.html`, so the inlined Supabase
+client reads the existing session. On GitHub Pages the login lives in `docs/index.html` and the
+session is created on that origin. Cross-origin session detection is not possible without a token
+handoff; do not add one.
 
-`.github/workflows/sync-funciones.yml` downloads `funciones.html` from `vars.FUNCIONES_SOURCE_REPO`
-(daily, manual, or `repository_dispatch: funciones-updated`), validates that it is HTML, creates the
-Supabase client, has no service-role/secret key and has no relative script/style dependencies, then
-opens a PR against `docs/funciones.html`. The standalone repo is the source of truth for
-`funciones.html`; editing `docs/funciones.html` directly would be reverted by the next sync.
+`.github/workflows/sync-funciones.yml` downloads `docs/funciones.html` from
+`vars.FUNCIONES_SOURCE_REPO` (daily, manual, or `repository_dispatch: funciones-updated`), validates
+that it is HTML, creates the Supabase client, has no service-role/secret key and has no relative
+script/style dependencies, then opens a PR against `docs/funciones.html`. The standalone repo is the
+source of truth for `funciones.html`; editing `docs/funciones.html` directly would be reverted by the
+next sync. `docs/index.html` is only for the external Pages site and is never synced.
 
-Manual replacement (download `funciones.html` from the external repo and drop it in `docs/`): keep
-the same Supabase URL (`eemqyrysdgasfjlitads.supabase.co`), the same Cloudinary preset (`dp776nphp` /
-`vit0x7dr`) and `createClient(`; do not add relative script/style deps. Those are the same checks the
-sync workflow runs. Data (images, videos, notes, observations) lives in Supabase/Cloudinary, so it is
-shared automatically; only the HTML needs replacing.
+Manual replacement: download `docs/funciones.html` from the external repo and upload it over
+`docs/funciones.html`. Data (images, videos, notes, observations) lives in Supabase/Cloudinary, so it
+is shared automatically; only the HTML needs replacing.
 
 ## Customer notification emails (`mailgun-email`)
 `mailgun-email` sends the "your order is ready" / "your table is ready" email. It is invoked from

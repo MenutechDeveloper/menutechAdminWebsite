@@ -1089,31 +1089,6 @@
     .toast.ok { background: #14532d; }
     .toast.warn { background: #78350f; }
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    /* LOGIN (archivo unico: mismo Supabase, misma cuenta) */
-    .mtl-overlay {
-      position: fixed; inset: 0; z-index: 5000;
-      display: none; align-items: center; justify-content: center;
-      padding: 24px;
-      background: radial-gradient(1200px 600px at 15% 0%, #1e293b 0%, #0f172a 55%, #020617 100%);
-    }
-    .mtl-overlay.active { display: flex; }
-    .mtl-card {
-      width: 100%; max-width: 380px; background: #fff; border-radius: 20px;
-      padding: 32px 28px 26px; box-shadow: var(--shadow-modal);
-    }
-    .mtl-brand { font-family: 'Outfit', sans-serif; font-weight: 800; color: var(--color-orange); letter-spacing: .04em; font-size: .95rem; margin-bottom: 14px; }
-    .mtl-card h2 { font-size: 1.25rem; margin-bottom: 6px; }
-    .mtl-sub { font-size: .84rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
-    .mtl-field { margin-bottom: 14px; }
-    .mtl-field label { display: block; font-size: .74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
-    .mtl-field input { width: 100%; padding: 11px 13px; border: 1px solid var(--card-border); border-radius: 10px; font: inherit; font-size: .9rem; background: #f8fafc; color: var(--text-main); outline: none; }
-    .mtl-field input:focus { border-color: var(--color-orange); box-shadow: 0 0 0 3px rgba(234, 88, 12, .12); background: #fff; }
-    .mtl-btn { width: 100%; padding: 11px 16px; border: 0; border-radius: 10px; background: var(--color-orange); color: #fff; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
-    .mtl-btn:disabled { opacity: .6; cursor: default; }
-    .mtl-msg { font-size: .8rem; line-height: 1.45; margin-top: 12px; min-height: 1em; color: var(--text-muted); }
-    .mtl-msg.err { color: #b91c1c; }
-    .mtl-msg.warn { color: #92400e; }
-    .mtl-link { display: block; margin: 16px auto 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: .76rem; cursor: pointer; text-decoration: underline; }
   </style>
     <script>
 /**
@@ -1425,27 +1400,6 @@
     </script>
 </head>
 <body class="auth-pending">
-
-  <div class="mtl-overlay" id="mt-login">
-    <div class="mtl-card">
-      <div class="mtl-brand">MENUTECH</div>
-      <h2>Acceso al equipo</h2>
-      <p class="mtl-sub">Usa tu cuenta de Menutech. Esta página trabaja con el mismo Supabase y los mismos permisos.</p>
-      <form id="mt-login-form">
-        <div class="mtl-field">
-          <label for="mt-login-email">Email</label>
-          <input id="mt-login-email" type="email" autocomplete="username" required>
-        </div>
-        <div class="mtl-field">
-          <label for="mt-login-pass">Contraseña</label>
-          <input id="mt-login-pass" type="password" autocomplete="current-password" required>
-        </div>
-        <button class="mtl-btn" id="mt-login-btn" type="submit">Entrar</button>
-      </form>
-      <p class="mtl-msg" id="mt-login-msg"></p>
-      <button class="mtl-link" id="mt-login-signout" type="button">Cerrar sesión</button>
-    </div>
-  </div>
 
   <div class="container">
 
@@ -2030,21 +1984,13 @@ async function forceLogout() {
         try { await tracker.client.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
     }
 
-    if (typeof window.mtOnForcedLogout === 'function') {
-        window.mtOnForcedLogout();
-        return;
-    }
-    window.location.reload();
+    window.location.replace('index.html?session_closed=1');
 }
 
     return initActivityTracker;
     })();
 
     initActivityTracker(sb);
-
-    window.mtOnForcedLogout = function () {
-      showLogin("Un administrador cerró tu sesión. Vuelve a entrar.", "warn");
-    };
 
     // Cloudinary (solo para este archivo)
     const CLOUDINARY = {
@@ -2139,7 +2085,6 @@ async function forceLogout() {
       await loadData();
       renderList();
       setupEvents();
-      setupLogin();
       await window.verifyAdminAuth();
     }
 
@@ -2574,62 +2519,8 @@ async function forceLogout() {
       }
     }
 
-    // ---- LOGIN (archivo unico: mismo Supabase, misma cuenta) ----
-    // En menutech.io la sesion ya existe y se reutiliza porque el origen es el mismo.
-    // En otro dominio (GitHub Pages) se pide una vez con la misma cuenta.
-    function showLogin(message, kind) {
-      const overlay = document.getElementById("mt-login");
-      const msg = document.getElementById("mt-login-msg");
-      if (overlay) overlay.classList.add("active");
-      document.body.classList.add("auth-pending");
-      if (msg) {
-        msg.textContent = message || "";
-        msg.className = "mtl-msg" + (message ? " show" : "") + (kind ? " " + kind : "");
-      }
-    }
-
-    function hideLogin() {
-      const overlay = document.getElementById("mt-login");
-      if (overlay) overlay.classList.remove("active");
-      document.body.classList.remove("auth-pending");
-    }
-
-    function setupLogin() {
-      const form = document.getElementById("mt-login-form");
-      if (!form) return;
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const email = document.getElementById("mt-login-email").value.trim();
-        const password = document.getElementById("mt-login-pass").value;
-        const btn = document.getElementById("mt-login-btn");
-        const msg = document.getElementById("mt-login-msg");
-        if (!email || !password) {
-          msg.textContent = "Escribe tu email y contraseña.";
-          msg.className = "mtl-msg show err";
-          return;
-        }
-        btn.disabled = true;
-        btn.textContent = "Entrando…";
-        msg.className = "mtl-msg";
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        btn.disabled = false;
-        btn.textContent = "Entrar";
-        if (error) {
-          msg.textContent = error.message;
-          msg.className = "mtl-msg show err";
-          return;
-        }
-        await window.verifyAdminAuth();
-      });
-
-      const signOutBtn = document.getElementById("mt-login-signout");
-      if (signOutBtn) {
-        signOutBtn.addEventListener("click", async () => {
-          await sb.auth.signOut();
-          showLogin("Sesión cerrada.", "warn");
-        });
-      }
+    function redirectToIndex() {
+      window.location.replace("index.html");
     }
 
     window.verifyAdminAuth = async function verifyAdminAuthentication() {
@@ -2641,19 +2532,19 @@ async function forceLogout() {
           if (data && data.session && data.session.user) userId = data.session.user.id;
         }
 
-        if (!userId) { showLogin(); return; }
+        if (!userId) { redirectToIndex(); return; }
 
         const { data, error } = await sb.from('profiles').select('role').eq('id', userId);
         const profile = (data && data.length > 0) ? data[0] : null;
 
-        if (error || !profile) { showLogin("No pudimos leer tu perfil. Intenta de nuevo.", "err"); return; }
+        if (error || !profile) { redirectToIndex(); return; }
 
         const role = (profile.role || '').trim().toUpperCase();
 
         // OWNER no puede ver esta sección; el resto de usuarios autenticados sí.
-        if (role === 'OWNER') { showLogin("Esta sección es solo para el equipo de Menutech.", "warn"); return; }
+        if (role === 'OWNER') { redirectToIndex(); return; }
 
-        hideLogin();
+        document.body.classList.remove("auth-pending");
         currentUserRole = role;
         canManageObservations = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
         await loadObservations();
@@ -2663,7 +2554,7 @@ async function forceLogout() {
         else disableAdminUI();
       } catch (err) {
         console.error("Error en verificación de administrador:", err);
-        showLogin("No se pudo verificar tu sesión. Intenta de nuevo.", "err");
+        redirectToIndex();
       }
     }
 
@@ -4445,7 +4336,7 @@ async function forceLogout() {
         // No recargar datos/observaciones en cada refresco de token: eso
         // reemplazaba el mapa local y hacia parpadear la pagina.
         sb.auth.onAuthStateChange((event) => {
-          if (event === "SIGNED_OUT") showLogin("Tu sesión se cerró. Vuelve a entrar.", "warn");
+          if (event === "SIGNED_OUT") redirectToIndex();
         });
       }
     }

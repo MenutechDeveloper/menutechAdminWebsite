@@ -43,11 +43,11 @@ jobs:
             curl -fsSL --retry 3 \
               -H "Authorization: Bearer ${SOURCE_TOKEN}" \
               -H "Accept: application/vnd.github.raw" \
-              "https://api.github.com/repos/${SOURCE_REPO}/contents/funciones.html?ref=main" \
+              "https://api.github.com/repos/${SOURCE_REPO}/contents/docs/funciones.html?ref=main" \
               -o /tmp/funciones.html
           else
             curl -fsSL --retry 3 \
-              "https://raw.githubusercontent.com/${SOURCE_REPO}/main/funciones.html" \
+              "https://raw.githubusercontent.com/${SOURCE_REPO}/main/docs/funciones.html" \
               -o /tmp/funciones.html
           fi
           wc -c /tmp/funciones.html
