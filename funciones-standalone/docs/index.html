@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Menutech · Acceso</title>
+  <title>Menutech</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +16,7 @@
       --orange: #ea580c;
       --red: #b91c1c;
       --green: #15803d;
+      --amber: #92400e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -30,24 +31,22 @@
     }
     .card {
       width: 100%;
-      max-width: 400px;
+      max-width: 380px;
       background: #fff;
       border-radius: 20px;
-      padding: 36px 32px 30px;
+      padding: 32px 28px 26px;
       box-shadow: 0 30px 60px -20px rgba(2, 6, 23, 0.7);
     }
     .brand {
       font-family: 'Outfit', sans-serif;
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1rem;
       letter-spacing: 0.02em;
       color: var(--orange);
-      margin-bottom: 18px;
+      margin-bottom: 22px;
     }
-    h1 { font-size: 1.35rem; line-height: 1.25; margin-bottom: 8px; }
-    .sub { font-size: 0.86rem; color: var(--muted); line-height: 1.5; margin-bottom: 24px; }
     label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-    .field { margin-bottom: 16px; }
+    .field { margin-bottom: 14px; }
     input {
       width: 100%;
       padding: 12px 14px;
@@ -79,13 +78,12 @@
     .msg { font-size: 0.82rem; line-height: 1.45; margin-top: 14px; min-height: 1em; }
     .msg.err { color: var(--red); }
     .msg.ok { color: var(--green); }
-    .msg.warn { color: #92400e; }
-    .foot { margin-top: 22px; text-align: center; font-size: 0.75rem; color: var(--muted); }
-    .foot a { color: var(--muted); }
+    .msg.warn { color: var(--amber); }
     .spinner {
       display: inline-block;
-      width: 14px; height: 14px;
-      border: 2px solid rgba(255,255,255,0.45);
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
       border-top-color: #fff;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
@@ -98,8 +96,6 @@
 <body>
   <main class="card">
     <div class="brand">MENUTECH</div>
-    <h1>Acceso al equipo</h1>
-    <p class="sub">Usa tu cuenta de Menutech. Esta página solo abre el panel de Funciones.</p>
 
     <form id="login-form" hidden>
       <div class="field">
@@ -114,41 +110,46 @@
     </form>
 
     <p id="msg" class="msg"></p>
-    <p class="foot">Edición: ADMIN, SUPERADMIN, DEVELOPER, CS y ADMINCS. · <a href="https://menutech.io">menutech.io</a></p>
   </main>
 
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js";
 
+    // ------------- Configuración -------------
     const MT_CONFIG = {
       SUPABASE_URL: "https://eemqyrysdgasfjlitads.supabase.co",
       SUPABASE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlbXF5cnlzZGdhc2ZqbGl0YWRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3MjA0NDUsImV4cCI6MjA4OTI5NjQ0NX0.UiyZLqhXSQ1Z_FoL006PDrDYKXbr_pxCOugYTulhdPY"
     };
 
+    // ------------- Supabase -------------
     const sb = createClient(MT_CONFIG.SUPABASE_URL, MT_CONFIG.SUPABASE_KEY);
-    const msgEl = document.getElementById('msg');
-    const form = document.getElementById('login-form');
-    const btn = document.getElementById('btn');
-    const REDIRECT_KEY = 'mt_funciones_redirect_at';
 
-    function show(text, kind = 'err') {
+    const msgEl = document.getElementById("msg");
+    const form = document.getElementById("login-form");
+    const btn = document.getElementById("btn");
+    const REDIRECT_KEY = "mt_funciones_redirect_at";
+
+    function show(text, kind = "err") {
       msgEl.className = `msg ${kind}`;
       msgEl.textContent = text;
     }
 
+    // ------------- Sesión -------------
     async function currentRole() {
       const { data, error } = await sb.auth.getSession();
       if (error) throw error;
+
       const user = data && data.session && data.session.user;
       if (!user) return null;
 
       const { data: profile, error: profileError } = await sb
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
         .maybeSingle();
       if (profileError) throw profileError;
-      return ((profile && profile.role) || '').trim().toUpperCase();
+
+      return ((profile && profile.role) || "").trim().toUpperCase();
     }
 
     async function enterIfAllowed() {
@@ -157,44 +158,48 @@
 
       if (!role) {
         await sb.auth.signOut();
-        show('Tu cuenta no tiene un perfil asignado. Contacta a un administrador.', 'warn');
-        return false;
-      }
-      if (role === 'OWNER') {
-        await sb.auth.signOut();
-        show('Esta sección es solo para el equipo de Menutech.', 'warn');
+        show("Tu cuenta no tiene un perfil asignado. Contacta a un administrador.", "warn");
         return false;
       }
 
-      // Avoid a redirect loop if funciones.html rejects the session.
+      if (role === "OWNER") {
+        await sb.auth.signOut();
+        show("Esta sección es solo para el equipo de Menutech.", "warn");
+        return false;
+      }
+
       const lastRedirect = Number(sessionStorage.getItem(REDIRECT_KEY) || 0);
       if (Date.now() - lastRedirect < 10000) {
         sessionStorage.removeItem(REDIRECT_KEY);
-        show('No se pudo abrir Funciones con esta cuenta. Vuelve a iniciar sesión.', 'warn');
+        show("No se pudo abrir Funciones con esta cuenta. Vuelve a iniciar sesión.", "warn");
         return false;
       }
+
       sessionStorage.setItem(REDIRECT_KEY, String(Date.now()));
-      location.replace('funciones.html');
+      location.replace("funciones.html");
       return true;
     }
 
-    form.addEventListener('submit', async (event) => {
+    // ------------- Formulario -------------
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('pass').value;
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("pass").value;
+
       if (!email || !password) {
-        show('Escribe tu email y contraseña.');
+        show("Escribe tu email y contraseña.");
         return;
       }
 
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span>Entrando…';
-      show('');
+      show("");
 
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
         btn.disabled = false;
-        btn.textContent = 'Entrar';
+        btn.textContent = "Entrar";
         show(error.message);
         return;
       }
@@ -202,24 +207,27 @@
       try {
         if (!(await enterIfAllowed())) {
           btn.disabled = false;
-          btn.textContent = 'Entrar';
+          btn.textContent = "Entrar";
         }
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = 'Entrar';
-        show('No se pudo verificar tu perfil: ' + (err.message || err));
+        btn.textContent = "Entrar";
+        show("No se pudo verificar tu perfil: " + (err.message || err));
       }
     });
 
+    // ------------- Inicio -------------
     (async () => {
       try {
         if (await enterIfAllowed()) return;
       } catch (err) {
-        show('No se pudo verificar tu sesión: ' + (err.message || err));
+        show("No se pudo verificar tu sesión: " + (err.message || err));
       }
+
       form.hidden = false;
-      if (new URLSearchParams(location.search).get('session_closed') === '1') {
-        show('Tu sesión se cerró. Vuelve a entrar.', 'warn');
+
+      if (new URLSearchParams(location.search).get("session_closed") === "1") {
+        show("Tu sesión se cerró. Vuelve a entrar.", "warn");
       }
     })();
   </script>

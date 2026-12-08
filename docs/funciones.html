@@ -47,7 +47,7 @@
     .container { max-width: 1000px; margin: 0 auto; }
     body.auth-pending .container { visibility: hidden; }
 
-    /* BARRA SUPERIOR DISCRETA (SOLO VISIBLE SI ES ADMIN AUTENTICADO) */
+    /* ------------- Barra superior ------------- */
     .top-bar {
       display: none;
       justify-content: flex-end;
@@ -95,7 +95,7 @@
     .admin-only-btn { display: none; }
     body.is-admin-editing .admin-only-btn { display: inline-flex; }
 
-    /* LISTA VERTICAL DE FUNCIONES */
+    /* ------------- Lista de funciones ------------- */
     .objectives-list { display: flex; flex-direction: column; gap: 16px; }
 
     .objective-row {
@@ -113,7 +113,7 @@
 
     .row-main { display: flex; width: 100%; align-items: center; gap: 20px; flex-wrap: wrap; }
 
-    /* ARRASTRAR PARA REORDENAR */
+    /* ------------- Reordenar ------------- */
     .drag-handle {
       display: none;
       align-items: center;
@@ -141,7 +141,7 @@
       box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
     }
 
-    /* SUBFUNCIONES */
+    /* ------------- Subfunciones ------------- */
     .subfunctions-wrap {
       display: none;
       margin-top: 14px;
@@ -208,7 +208,7 @@
       white-space: nowrap;
     }
 
-    /* MINIATURA */
+    /* ------------- Miniatura ------------- */
     .media-thumb-box {
       width: 90px;
       height: 62px;
@@ -281,7 +281,7 @@
       backdrop-filter: blur(2px);
     }
 
-    /* INFORMACION */
+    /* ------------- Información ------------- */
     .obj-info-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .obj-title {
       font-family: 'Outfit', sans-serif;
@@ -293,7 +293,7 @@
     }
     .obj-desc { font-size: 13px; color: #64748b; line-height: 1.45; font-weight: 450; }
 
-    /* PROGRESO Y CONTROLES */
+    /* ------------- Progreso ------------- */
     .obj-progress-col { display: flex; align-items: center; gap: 16px; margin-left: auto; flex-shrink: 0; }
 
     .progress-pill {
@@ -358,9 +358,7 @@
     .btn-action-icon:hover { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
     .btn-action-icon.btn-delete:hover { background: #fef2f2; color: #ef4444; border-color: #fca5a5; }
 
-    /* ============================================================
-       VISOR DE MEDIOS (SLIDE LIMPIO, SIN TITULOS NI BOTONES)
-       ============================================================ */
+    /* ------------- Visor de medios ------------- */
     .viewer-overlay {
       position: fixed;
       inset: 0;
@@ -456,7 +454,7 @@
     }
     .viewer-media canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-    /* Notas flotantes (visor) */
+    /* ------------- Notas del visor ------------- */
     .viewer-notes-layer {
       position: absolute;
       inset: 0;
@@ -499,9 +497,7 @@
       word-break: break-word;
       color: #0f172a;
     }
-    /* ============================================================
-       EDITOR DE FUNCION (MODAL)
-       ============================================================ */
+    /* ------------- Editor ------------- */
     .editor-overlay {
       position: fixed;
       inset: 0;
@@ -627,7 +623,7 @@
     .editor-stage.tool-pan:active { cursor: grabbing; }
     .editor-stage.tool-pan canvas { pointer-events: none; }
 
-    /* Capa de notas del editor */
+    /* ------------- Notas del editor ------------- */
     .editor-notes-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
     .editor-note {
       position: absolute;
@@ -688,7 +684,7 @@
       font-style: italic;
     }
 
-    /* Entrada de texto flotante (herramienta Texto) */
+    /* ------------- Texto ------------- */
     .editor-text-input {
       position: absolute;
       transform: translateY(-50%);
@@ -780,7 +776,7 @@
 
     .field-group { display: flex; flex-direction: column; }
 
-    /* Zona de carga (drag & drop) */
+    /* ------------- Carga ------------- */
     .dropzone {
       border: 2px dashed #cbd5e1;
       border-radius: var(--radius-md);
@@ -796,7 +792,7 @@
     .dropzone.dragover { border-color: #ea580c; background: #fff7ed; color: #ea580c; }
     .dropzone.uploading { opacity: 0.7; pointer-events: none; }
 
-    /* Lista de medios del editor */
+    /* ------------- Medios ------------- */
     .media-list { display: flex; flex-direction: column; gap: 10px; }
 
     .media-item {
@@ -856,7 +852,7 @@
     }
     .editor-footer-actions { display: flex; align-items: center; gap: 10px; }
 
-    /* Icono amarillo de Nota (abajo del form) */
+    /* ------------- Nota ------------- */
     .note-fab {
       display: inline-flex;
       align-items: center;
@@ -879,7 +875,7 @@
 
     .editor-footer-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-    /* Boton Observaciones (solo admin / superadmin / developer) */
+    /* ------------- Observaciones ------------- */
     .obs-fab {
       display: none;
       align-items: center;
@@ -900,7 +896,7 @@
     .obs-fab:hover { background: #6b1830; }
     .obs-fab:active { transform: translateY(1px); }
 
-    /* Compositor de observaciones: solo cuadro de texto y Enviar */
+    /* ------------- Compositor ------------- */
     .obs-composer {
       display: none;
       flex-direction: column;
@@ -940,7 +936,7 @@
     }
     .obs-send:hover { background: #6b1830; }
 
-    /* Observaciones privadas sobre el medio */
+    /* ------------- Observaciones del medio ------------- */
     .editor-note.is-observation { border-color: #7f1d3a; }
     .editor-note.is-observation .note-bar { background: #f5e1e8; }
     .editor-note.is-observation .note-grip { color: #7f1d3a; }
@@ -948,7 +944,7 @@
     .viewer-observations-layer .viewer-note-bar { background: #f5e1e8; }
     .viewer-observations-layer .viewer-note-grip { color: #7f1d3a; }
 
-    /* Boton y panel de Observaciones en cada bloque */
+    /* ------------- Panel de observaciones ------------- */
     .obs-toggle-btn {
       display: inline-flex;
       align-items: center;
@@ -1040,7 +1036,7 @@
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
 
-    /* RESPONSIVE */
+    /* ------------- Responsive ------------- */
     @media (max-width: 860px) {
       .editor-modal { max-width: 100%; }
       .editor-body { grid-template-columns: 1fr; overflow-y: auto; }
@@ -1055,9 +1051,7 @@
       .obj-progress-col { width: 100%; justify-content: space-between; margin-left: 0; }
       .admin-slider-wrap { width: 100%; }
     }
-    /* ============================================================
-       AVISOS (TOAST)
-       ============================================================ */
+    /* ------------- Avisos ------------- */
     .toast-wrap {
       position: fixed;
       left: 50%;
@@ -1091,311 +1085,294 @@
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   </style>
     <script>
-/**
- * Menutech Cloudinary helpers.
- *
- * Two independent optimizations, neither of which touches stored assets:
- *  1. Delivery: rewrite a Cloudinary URL to request a smaller/compressed
- *     derivative (f_auto, q_auto:eco, w_*, srcset). The original upload is
- *     never deleted or modified, so every existing image keeps working.
- *  2. Upload: downscale and re-encode images in the browser before sending
- *     them to Cloudinary, so new uploads use less storage and bandwidth.
- *
- * This file is a classic script on purpose: it can be loaded with a script tag
- * or imported as a module. It exposes `window.MTCloudinary` plus the legacy
- * global aliases.
- */
-(function (global) {
-    'use strict';
-
-    var CLOUDINARY_HOST = 'res.cloudinary.com';
-    var TRANSFORMATION_PARAMS = [
-        'a_', 'ac_', 'af_', 'ar_', 'b_', 'bo_', 'br_', 'c_', 'co_', 'cs_', 'd_',
-        'dl_', 'dn_', 'dpr_', 'du_', 'e_', 'eo_', 'f_', 'fl_', 'fn_', 'fps_',
-        'g_', 'h_', 'if_', 'ki_', 'l_', 'o_', 'p_', 'pg_', 'q_', 'r_', 'so_',
-        'sp_', 'sr_', 't_', 'u_', 'vc_', 'vs_', 'w_', 'x_', 'y_', 'z_'
-    ];
-
-    var DEFAULTS = {
-        maxDimension: 1920,
-        quality: 0.82,
-        minBytes: 350 * 1024,
-        skipTypes: /^image\/(gif|svg\+xml|heic|heif)$/i
-    };
-
-    function isCloudinaryUrl(url) {
-        return typeof url === 'string' && url.indexOf(CLOUDINARY_HOST) !== -1;
-    }
-
-    function splitSuffix(url) {
-        var hash = '';
-        var query = '';
-        var base = url;
-        var hashAt = base.indexOf('#');
-        if (hashAt !== -1) {
+      (function(global) {
+        "use strict";
+        var CLOUDINARY_HOST = "res.cloudinary.com";
+        var TRANSFORMATION_PARAMS = [
+          "a_",
+          "ac_",
+          "af_",
+          "ar_",
+          "b_",
+          "bo_",
+          "br_",
+          "c_",
+          "co_",
+          "cs_",
+          "d_",
+          "dl_",
+          "dn_",
+          "dpr_",
+          "du_",
+          "e_",
+          "eo_",
+          "f_",
+          "fl_",
+          "fn_",
+          "fps_",
+          "g_",
+          "h_",
+          "if_",
+          "ki_",
+          "l_",
+          "o_",
+          "p_",
+          "pg_",
+          "q_",
+          "r_",
+          "so_",
+          "sp_",
+          "sr_",
+          "t_",
+          "u_",
+          "vc_",
+          "vs_",
+          "w_",
+          "x_",
+          "y_",
+          "z_"
+        ];
+        var DEFAULTS = {
+          maxDimension: 1920,
+          quality: 0.82,
+          minBytes: 350 * 1024,
+          skipTypes: /^image\/(gif|svg\+xml|heic|heif)$/i
+        };
+        function isCloudinaryUrl(url) {
+          return typeof url === "string" && url.indexOf(CLOUDINARY_HOST) !== -1;
+        }
+        function splitSuffix(url) {
+          var hash = "";
+          var query = "";
+          var base = url;
+          var hashAt = base.indexOf("#");
+          if (hashAt !== -1) {
             hash = base.slice(hashAt);
             base = base.slice(0, hashAt);
-        }
-        var queryAt = base.indexOf('?');
-        if (queryAt !== -1) {
+          }
+          var queryAt = base.indexOf("?");
+          if (queryAt !== -1) {
             query = base.slice(queryAt);
             base = base.slice(0, queryAt);
+          }
+          return { base, query, hash };
         }
-        return { base: base, query: query, hash: hash };
-    }
-
-    // A transformation segment looks like "f_auto,q_auto:eco,w_500". Folder
-    // names may also contain underscores (e.g. "menutech_assets"), so only
-    // treat the segment as a transformation when every token is a known param.
-    function looksLikeTransformation(segment) {
-        if (!segment || segment.indexOf('_') === -1) return false;
-        if (/^v\d+$/.test(segment)) return false;
-        return segment.split(',').every(function (part) {
-            return TRANSFORMATION_PARAMS.some(function (prefix) {
-                return part.indexOf(prefix) === 0;
+        function looksLikeTransformation(segment) {
+          if (!segment || segment.indexOf("_") === -1) return false;
+          if (/^v\d+$/.test(segment)) return false;
+          return segment.split(",").every(function(part) {
+            return TRANSFORMATION_PARAMS.some(function(prefix) {
+              return part.indexOf(prefix) === 0;
             });
-        });
-    }
-
-    // Numeric quality is treated as a 0-1 ratio (canvas style); strings such as
-    // "auto:good" or "80" pass through unchanged.
-    function qualityParam(value, fallback) {
-        if (value === undefined || value === null || value === '') return fallback;
-        if (typeof value === 'number') {
+          });
+        }
+        function qualityParam(value, fallback) {
+          if (value === void 0 || value === null || value === "") return fallback;
+          if (typeof value === "number") {
             return String(value <= 1 ? Math.round(value * 100) : Math.round(value));
+          }
+          return String(value);
         }
-        return String(value);
-    }
-
-    function optimizeUrl(url, options) {
-        options = options || {};
-        if (!isCloudinaryUrl(url)) return url;
-
-        var parts = splitSuffix(url);
-        var match = parts.base.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/)(image|video)\/upload\/(.+)$/);
-        if (!match) return url;
-
-        var prefix = match[1];
-        var resourceType = match[2];
-        var segments = match[3].split('/');
-        if (looksLikeTransformation(segments[0])) segments.shift();
-        var path = segments.join('/');
-        if (!path) return url;
-
-        var transformation = [];
-        transformation.push('f_' + (options.format || 'auto'));
-        transformation.push('q_' + qualityParam(options.quality, resourceType === 'video' ? 'auto' : 'auto:eco'));
-        if (options.width) transformation.push('w_' + Math.round(options.width));
-        if (options.height) transformation.push('h_' + Math.round(options.height));
-        if (options.crop) transformation.push('c_' + options.crop);
-        else if (options.width || options.height) transformation.push('c_limit');
-        if (options.gravity) transformation.push('g_' + options.gravity);
-        if (options.aspectRatio) transformation.push('ar_' + options.aspectRatio);
-        if (options.dpr) transformation.push('dpr_' + options.dpr);
-        if (resourceType === 'video') {
-            if (options.startOffset !== undefined && options.startOffset !== null) {
-                transformation.push('so_' + options.startOffset);
+        function optimizeUrl(url, options) {
+          options = options || {};
+          if (!isCloudinaryUrl(url)) return url;
+          var parts = splitSuffix(url);
+          var match = parts.base.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/)(image|video)\/upload\/(.+)$/);
+          if (!match) return url;
+          var prefix = match[1];
+          var resourceType = match[2];
+          var segments = match[3].split("/");
+          if (looksLikeTransformation(segments[0])) segments.shift();
+          var path = segments.join("/");
+          if (!path) return url;
+          var transformation = [];
+          transformation.push("f_" + (options.format || "auto"));
+          transformation.push("q_" + qualityParam(options.quality, resourceType === "video" ? "auto" : "auto:eco"));
+          if (options.width) transformation.push("w_" + Math.round(options.width));
+          if (options.height) transformation.push("h_" + Math.round(options.height));
+          if (options.crop) transformation.push("c_" + options.crop);
+          else if (options.width || options.height) transformation.push("c_limit");
+          if (options.gravity) transformation.push("g_" + options.gravity);
+          if (options.aspectRatio) transformation.push("ar_" + options.aspectRatio);
+          if (options.dpr) transformation.push("dpr_" + options.dpr);
+          if (resourceType === "video") {
+            if (options.startOffset !== void 0 && options.startOffset !== null) {
+              transformation.push("so_" + options.startOffset);
             }
-            if (options.videoCodec) transformation.push('vc_' + options.videoCodec);
-            if (options.streamingProfile) transformation.push('sp_' + options.streamingProfile);
-        }
-
-        var unique = transformation.filter(function (value, index, list) {
+            if (options.videoCodec) transformation.push("vc_" + options.videoCodec);
+            if (options.streamingProfile) transformation.push("sp_" + options.streamingProfile);
+          }
+          var unique = transformation.filter(function(value, index, list) {
             return list.indexOf(value) === index;
-        });
-
-        return prefix + resourceType + '/upload/' + unique.join(',') + '/' + path + parts.query + parts.hash;
-    }
-
-    function srcSet(url, widths, options) {
-        if (!isCloudinaryUrl(url) || !Array.isArray(widths) || widths.length === 0) return '';
-        var baseOptions = Object.assign({}, options);
-        delete baseOptions.dpr;
-        return widths.map(function (width) {
-            var itemOptions = Object.assign({}, baseOptions, { width: width });
-            return optimizeUrl(url, itemOptions) + ' ' + width + 'w';
-        }).join(', ');
-    }
-
-    function videoPoster(url, options) {
-        if (!isCloudinaryUrl(url) || url.indexOf('/video/upload/') === -1) return '';
-        var optimized = optimizeUrl(url, Object.assign({ width: 600, format: 'jpg' }, options));
-        var parts = splitSuffix(optimized);
-        var poster = /\.[^./]+$/.test(parts.base)
-            ? parts.base.replace(/\.[^./]+$/, '.jpg')
-            : parts.base + '.jpg';
-        return poster + parts.query + parts.hash;
-    }
-
-    function loadBitmap(file) {
-        if (typeof createImageBitmap === 'function') {
-            return createImageBitmap(file, { imageOrientation: 'from-image' })
-                .catch(function () { return createImageBitmap(file); });
+          });
+          return prefix + resourceType + "/upload/" + unique.join(",") + "/" + path + parts.query + parts.hash;
         }
-        return new Promise(function (resolve, reject) {
+        function srcSet(url, widths, options) {
+          if (!isCloudinaryUrl(url) || !Array.isArray(widths) || widths.length === 0) return "";
+          var baseOptions = Object.assign({}, options);
+          delete baseOptions.dpr;
+          return widths.map(function(width) {
+            var itemOptions = Object.assign({}, baseOptions, { width });
+            return optimizeUrl(url, itemOptions) + " " + width + "w";
+          }).join(", ");
+        }
+        function videoPoster(url, options) {
+          if (!isCloudinaryUrl(url) || url.indexOf("/video/upload/") === -1) return "";
+          var optimized = optimizeUrl(url, Object.assign({ width: 600, format: "jpg" }, options));
+          var parts = splitSuffix(optimized);
+          var poster = /\.[^./]+$/.test(parts.base) ? parts.base.replace(/\.[^./]+$/, ".jpg") : parts.base + ".jpg";
+          return poster + parts.query + parts.hash;
+        }
+        function loadBitmap(file) {
+          if (typeof createImageBitmap === "function") {
+            return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function() {
+              return createImageBitmap(file);
+            });
+          }
+          return new Promise(function(resolve, reject) {
             var objectUrl = URL.createObjectURL(file);
             var image = new Image();
-            image.onload = function () {
-                URL.revokeObjectURL(objectUrl);
-                resolve(image);
+            image.onload = function() {
+              URL.revokeObjectURL(objectUrl);
+              resolve(image);
             };
-            image.onerror = function (event) {
-                URL.revokeObjectURL(objectUrl);
-                reject(event);
+            image.onerror = function(event) {
+              URL.revokeObjectURL(objectUrl);
+              reject(event);
             };
             image.src = objectUrl;
-        });
-    }
-
-    function canvasToBlob(canvas, type, quality) {
-        return new Promise(function (resolve) {
+          });
+        }
+        function canvasToBlob(canvas, type, quality) {
+          return new Promise(function(resolve) {
             if (canvas.toBlob) {
-                canvas.toBlob(resolve, type, quality);
-                return;
+              canvas.toBlob(resolve, type, quality);
+              return;
             }
             try {
-                var dataUrl = canvas.toDataURL(type, quality);
-                var binary = atob(dataUrl.split(',')[1]);
-                var bytes = new Uint8Array(binary.length);
-                for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                resolve(new Blob([bytes], { type: dataUrl.split(';')[0].split(':')[1] }));
+              var dataUrl = canvas.toDataURL(type, quality);
+              var binary = atob(dataUrl.split(",")[1]);
+              var bytes = new Uint8Array(binary.length);
+              for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+              resolve(new Blob([bytes], { type: dataUrl.split(";")[0].split(":")[1] }));
             } catch (error) {
-                resolve(null);
+              resolve(null);
             }
-        });
-    }
-
-    async function compressImage(file, options) {
-        var config = (global.MT_CONFIG && global.MT_CONFIG.CLOUDINARY) || {};
-        options = Object.assign({}, DEFAULTS, {
+          });
+        }
+        async function compressImage(file, options) {
+          var config = global.MT_CONFIG && global.MT_CONFIG.CLOUDINARY || {};
+          options = Object.assign({}, DEFAULTS, {
             maxDimension: config.MAX_UPLOAD_DIMENSION || DEFAULTS.maxDimension,
             quality: config.UPLOAD_QUALITY || DEFAULTS.quality
-        }, options || {});
-        if (!file || !file.type || file.type.indexOf('image/') !== 0) return file;
-        if (options.compress === false || options.skipTypes.test(file.type)) return file;
-        if (typeof document === 'undefined') return file;
-
-        var bitmap = null;
-        try {
+          }, options || {});
+          if (!file || !file.type || file.type.indexOf("image/") !== 0) return file;
+          if (options.compress === false || options.skipTypes.test(file.type)) return file;
+          if (typeof document === "undefined") return file;
+          var bitmap = null;
+          try {
             bitmap = await loadBitmap(file);
             var width = bitmap.width || bitmap.naturalWidth;
             var height = bitmap.height || bitmap.naturalHeight;
             if (!width || !height) return file;
-
             var scale = Math.min(1, options.maxDimension / Math.max(width, height));
             if (scale === 1 && file.size <= options.minBytes) return file;
-
             var targetWidth = Math.max(1, Math.round(width * scale));
             var targetHeight = Math.max(1, Math.round(height * scale));
-            var canvas = document.createElement('canvas');
+            var canvas = document.createElement("canvas");
             canvas.width = targetWidth;
             canvas.height = targetHeight;
-            var context = canvas.getContext('2d');
+            var context = canvas.getContext("2d");
             if (!context) return file;
             context.imageSmoothingEnabled = true;
-            context.imageSmoothingQuality = 'high';
+            context.imageSmoothingQuality = "high";
             context.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
             if (bitmap.close) bitmap.close();
             bitmap = null;
-
-            var hasAlpha = file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/avif';
-            var blob = await canvasToBlob(canvas, hasAlpha ? 'image/webp' : 'image/jpeg', options.quality);
+            var hasAlpha = file.type === "image/png" || file.type === "image/webp" || file.type === "image/avif";
+            var blob = await canvasToBlob(canvas, hasAlpha ? "image/webp" : "image/jpeg", options.quality);
             if (!blob) return file;
-
-            // Older browsers silently fall back to PNG for WebP. Keeping the
-            // original is safer than flattening a transparent logo.
-            if (hasAlpha && blob.type !== 'image/webp') return file;
-            if (!hasAlpha && blob.type !== 'image/jpeg') {
-                blob = await canvasToBlob(canvas, 'image/jpeg', options.quality);
+            if (hasAlpha && blob.type !== "image/webp") return file;
+            if (!hasAlpha && blob.type !== "image/jpeg") {
+              blob = await canvasToBlob(canvas, "image/jpeg", options.quality);
             }
             if (!blob || blob.size >= file.size) return file;
-
-            var extension = blob.type === 'image/webp' ? '.webp' : '.jpg';
-            var name = (file.name || 'image').replace(/\.[^.]+$/, '') + extension;
+            var extension = blob.type === "image/webp" ? ".webp" : ".jpg";
+            var name = (file.name || "image").replace(/\.[^.]+$/, "") + extension;
             try {
-                return new File([blob], name, { type: blob.type, lastModified: Date.now() });
+              return new File([blob], name, { type: blob.type, lastModified: Date.now() });
             } catch (error) {
-                blob.name = name;
-                return blob;
+              blob.name = name;
+              return blob;
             }
-        } catch (error) {
+          } catch (error) {
             if (global.console && global.console.warn) {
-                global.console.warn('Cloudinary compression skipped:', error);
+              global.console.warn("Cloudinary compression skipped:", error);
             }
             return file;
-        } finally {
+          } finally {
             if (bitmap && bitmap.close) bitmap.close();
+          }
         }
-    }
-
-    async function upload(file, options) {
-        options = options || {};
-        if (!file) throw new Error('No file selected');
-
-        var isVideo = !!(file.type && file.type.indexOf('video/') === 0);
-        var endpoint = options.endpoint || (isVideo ? 'video/upload' : 'image/upload');
-        var cloudName = options.cloudName ||
-            (global.MT_CONFIG && global.MT_CONFIG.CLOUDINARY && global.MT_CONFIG.CLOUDINARY.CLOUD_NAME) ||
-            'dzklt0a5u';
-        var preset = options.uploadPreset ||
-            (global.MT_CONFIG && global.MT_CONFIG.CLOUDINARY && global.MT_CONFIG.CLOUDINARY.UPLOAD_PRESET) ||
-            'Menutech';
-
-        var prepared = file;
-        if (!isVideo && options.compress !== false) {
+        async function upload(file, options) {
+          options = options || {};
+          if (!file) throw new Error("No file selected");
+          var isVideo = !!(file.type && file.type.indexOf("video/") === 0);
+          var endpoint = options.endpoint || (isVideo ? "video/upload" : "image/upload");
+          var cloudName = options.cloudName || global.MT_CONFIG && global.MT_CONFIG.CLOUDINARY && global.MT_CONFIG.CLOUDINARY.CLOUD_NAME || "dzklt0a5u";
+          var preset = options.uploadPreset || global.MT_CONFIG && global.MT_CONFIG.CLOUDINARY && global.MT_CONFIG.CLOUDINARY.UPLOAD_PRESET || "Menutech";
+          var prepared = file;
+          if (!isVideo && options.compress !== false) {
             prepared = await compressImage(file, options);
-        }
-
-        var send = async function (payload) {
+          }
+          var send = async function(payload) {
             var form = new FormData();
-            if (payload.name) form.append('file', payload, payload.name);
-            else form.append('file', payload);
-            form.append('upload_preset', preset);
-            if (options.folder) form.append('folder', options.folder);
-            if (options.tags) form.append('tags', options.tags);
-            if (options.transformation) form.append('transformation', options.transformation);
-
+            if (payload.name) form.append("file", payload, payload.name);
+            else form.append("file", payload);
+            form.append("upload_preset", preset);
+            if (options.folder) form.append("folder", options.folder);
+            if (options.tags) form.append("tags", options.tags);
+            if (options.transformation) form.append("transformation", options.transformation);
             var response = await fetch(
-                'https://api.cloudinary.com/v1_1/' + cloudName + '/' + endpoint,
-                { method: 'POST', body: form }
+              "https://api.cloudinary.com/v1_1/" + cloudName + "/" + endpoint,
+              { method: "POST", body: form }
             );
             if (!response.ok) {
-                var detail = '';
-                try { detail = await response.text(); } catch (error) { /* ignore */ }
-                var uploadError = new Error(
-                    'Cloudinary upload failed (' + response.status + ')' + (detail ? ': ' + detail : '')
-                );
-                uploadError.status = response.status;
-                throw uploadError;
+              var detail = "";
+              try {
+                detail = await response.text();
+              } catch (error) {
+              }
+              var uploadError = new Error(
+                "Cloudinary upload failed (" + response.status + ")" + (detail ? ": " + detail : "")
+              );
+              uploadError.status = response.status;
+              throw uploadError;
             }
             return response.json();
-        };
-
-        try {
+          };
+          try {
             return await send(prepared);
-        } catch (error) {
-            // A preset may reject WebP. Retry once with the untouched file.
+          } catch (error) {
             if (prepared !== file && (error.status === 400 || error.status === 415)) {
-                return send(file);
+              return send(file);
             }
             throw error;
+          }
         }
-    }
-
-    var api = {
-        isCloudinaryUrl: isCloudinaryUrl,
-        optimizeUrl: optimizeUrl,
-        srcSet: srcSet,
-        videoPoster: videoPoster,
-        compressImage: compressImage,
-        upload: upload
-    };
-
-    global.MTCloudinary = api;
-    global.optimizeCloudinaryUrl = optimizeUrl;
-    global.buildCloudinarySrcSet = srcSet;
-    global.cloudinaryVideoPoster = videoPoster;
-})(typeof window !== 'undefined' ? window : globalThis);
+        var api = {
+          isCloudinaryUrl,
+          optimizeUrl,
+          srcSet,
+          videoPoster,
+          compressImage,
+          upload
+        };
+        global.MTCloudinary = api;
+        global.optimizeCloudinaryUrl = optimizeUrl;
+        global.buildCloudinarySrcSet = srcSet;
+        global.cloudinaryVideoPoster = videoPoster;
+      })(typeof window !== "undefined" ? window : globalThis);
 
     </script>
 </head>
@@ -1417,7 +1394,7 @@
 
   </div>
 
-  <!-- VISOR DE MEDIOS (SLIDE LIMPIO) -->
+  <!-- ------------- Visor de medios ------------- -->
   <div class="viewer-overlay" id="viewer-modal">
     <button class="viewer-close" id="btn-close-viewer" type="button" aria-label="Cerrar">&times;</button>
     <div class="viewer-stage-wrap">
@@ -1429,7 +1406,7 @@
 
   <div class="toast-wrap" id="toast-wrap"></div>
 
-  <!-- EDITOR DE FUNCION -->
+  <!-- ------------- Editor ------------- -->
   <div class="editor-overlay" id="editor-modal">
     <div class="editor-modal">
       <div class="editor-header">
@@ -1478,544 +1455,442 @@
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js";
 
+    // ------------- Configuración -------------
     const MT_CONFIG = {
-        SUPABASE_URL: "https://eemqyrysdgasfjlitads.supabase.co",
-        SUPABASE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlbXF5cnlzZGdhc2ZqbGl0YWRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3MjA0NDUsImV4cCI6MjA4OTI5NjQ0NX0.UiyZLqhXSQ1Z_FoL006PDrDYKXbr_pxCOugYTulhdPY",
-        CLOUDINARY: {
-            CLOUD_NAME: "dzklt0a5u",
-            UPLOAD_PRESET: "Menutech",
-            // New uploads are downscaled in the browser before reaching Cloudinary.
-            // Existing assets are never touched.
-            MAX_UPLOAD_DIMENSION: 1920,
-            UPLOAD_QUALITY: 0.82
-        }
+      SUPABASE_URL: "https://eemqyrysdgasfjlitads.supabase.co",
+      SUPABASE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlbXF5cnlzZGdhc2ZqbGl0YWRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3MjA0NDUsImV4cCI6MjA4OTI5NjQ0NX0.UiyZLqhXSQ1Z_FoL006PDrDYKXbr_pxCOugYTulhdPY",
+      CLOUDINARY: {
+        CLOUD_NAME: "dzklt0a5u",
+        UPLOAD_PRESET: "Menutech",
+        MAX_UPLOAD_DIMENSION: 1920,
+        UPLOAD_QUALITY: 0.82
+      }
     };
-
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       window.MT_CONFIG = MT_CONFIG;
     }
 
+    // ------------- Supabase -------------
     const sb = createClient(MT_CONFIG.SUPABASE_URL, MT_CONFIG.SUPABASE_KEY);
 
+    // ------------- Actividad -------------
     const initActivityTracker = (() => {
-/**
- * Menutech staff activity tracker.
- *
- * Loaded once by supabase.js, so every admin page gets it without extra tags.
- * - Records one tiny row per page view and per explicit MTActivity.log() call.
- * - Publishes presence on the "menutech-staff" Realtime channel (no DB writes).
- * - Watches profiles.session_revoked_at and signs out when an admin closes
- *   the session from control.html.
- *
- * Owners and the control page itself are ignored.
- */
-
-const CHANNEL_NAME = 'menutech-staff';
-const CONTEXT_KEY = 'mt_activity_context';
-const SESSION_KEY = 'mt_activity_session';
-const TAB_ID = (window.crypto && window.crypto.randomUUID)
-    ? window.crypto.randomUUID()
-    : `t-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-
-const SKIP_PAGES = new Set(['control.html', 'r.html']);
-const CURRENT_PAGE = currentPage();
-
-const PAGE_LABELS = {
-    'index.html': 'Dashboard',
-    'control.html': 'Staff Control',
-    'adminMenus.html': 'Menu Editor',
-    'adminOrders.html': 'Orders & Reservations',
-    'adminCustomer.html': 'Users',
-    'adminBilling.html': 'Admin Billing',
-    'onlinePayment.html': 'Online Payment',
-    'reportsMenutech.html': 'Reports',
-    'servicesManagement.html': 'Services',
-    'adminWeb.html': 'Deluxe Website',
-    'adminTemplate.html': 'Template Web',
-    'adminQR.html': 'QR Manager',
-    'QRmenutech.html': 'QR Generator',
-    'promotions.html': 'Promotions',
-    'reservations.html': 'Reservations',
-    'delivery.html': 'Delivery',
-    'tickets.html': 'Tickets',
-    'restaurantInfo.html': 'Restaurant Info',
-    'restaurantData.html': 'Restaurant Data',
-    'adminButtons.html': 'Menutech Widget',
-    'adminCustomerWebsite.html': 'Customer Website',
-    'galeria.html': 'Gallery',
-    'lectorQR.html': 'QR Scanner',
-    'menu.html': 'Menu',
-    'templateMenutech.html': 'Template',
-    'test_integration.html': 'Test Integration',
-    'laboratorio.html': 'Laboratorio',
-    'extractor.html': 'Scanner Google Maps',
-    'extractor2.html': 'Scanner Menus',
-    'disenadorIA_Menu.html': 'AI Menu Designer',
-    'funciones.html': 'Functions',
-    'learn.html': 'Learn',
-    'physicalMenu.html': 'Physical Menu',
-    'cargarweb.html': 'Load Website',
-    'shirt.html': 'Shirt',
-    'r.html': 'Redirect'
-};
-
-const tracker = {
-    client: null,
-    session: null,
-    profile: null,
-    userId: null,
-    page: CURRENT_PAGE,
-    sessionId: getSessionId(),
-    sessionStartedAt: 0,
-    onlineAt: null,
-    context: readContext(),
-    ready: false,
-    ignored: false,
-    activityDisabled: false,
-    queue: [],
-    channel: null,
-    revocationTimer: null
-};
-
-let started = false;
-let forcingLogout = false;
-let contextReadyResolve = null;
-const contextReady = new Promise((resolve) => { contextReadyResolve = resolve; });
-
-window.MTActivity = {
-    /**
-     * Tell the tracker which restaurant the staff member is working on.
-     * Call it after a context switch and once on page load when the profile is known.
-     * @param {{id?: string, name?: string, domain?: string, restaurantId?: string, restaurantName?: string}} ctx
-     */
-    setContext(ctx) {
-        setContext(ctx);
-    },
-    /**
-     * Record a meaningful action. Queued until the session/profile is ready.
-     * @param {string} action
-     * @param {string} [detail]
-     * @param {{page?: string, restaurantId?: string, restaurantName?: string}} [opts]
-     */
-    log(action, detail, opts) {
-        log(action, detail, opts);
-    },
-    isTracking() {
-        return tracker.ready;
-    }
-};
-
-function initActivityTracker(client) {
-    tracker.client = client;
-    boot().catch((error) => {
-        console.warn('Activity tracker: init failed:', error?.message || error);
-    });
-}
-
-function currentPage() {
-    const path = (window.location.pathname || '').replace(/\/+$/, '');
-    const file = path.split('/').pop();
-    return file || 'index.html';
-}
-
-function isSkippedPage() {
-    return SKIP_PAGES.has(tracker.page);
-}
-
-function getSessionId() {
-    try {
-        let id = sessionStorage.getItem(SESSION_KEY);
-        if (!id) {
-            id = (window.crypto && window.crypto.randomUUID)
-                ? window.crypto.randomUUID()
-                : `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-            sessionStorage.setItem(SESSION_KEY, id);
+      const CHANNEL_NAME = "menutech-staff";
+      const CONTEXT_KEY = "mt_activity_context";
+      const SESSION_KEY = "mt_activity_session";
+      const TAB_ID = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : `t-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const SKIP_PAGES = new Set(["control.html", "r.html"]);
+      const CURRENT_PAGE = currentPage();
+      const PAGE_LABELS = {
+        "index.html": "Dashboard",
+        "control.html": "Staff Control",
+        "adminMenus.html": "Menu Editor",
+        "adminOrders.html": "Orders & Reservations",
+        "adminCustomer.html": "Users",
+        "adminBilling.html": "Admin Billing",
+        "onlinePayment.html": "Online Payment",
+        "reportsMenutech.html": "Reports",
+        "servicesManagement.html": "Services",
+        "adminWeb.html": "Deluxe Website",
+        "adminTemplate.html": "Template Web",
+        "adminQR.html": "QR Manager",
+        "QRmenutech.html": "QR Generator",
+        "promotions.html": "Promotions",
+        "reservations.html": "Reservations",
+        "delivery.html": "Delivery",
+        "tickets.html": "Tickets",
+        "restaurantInfo.html": "Restaurant Info",
+        "restaurantData.html": "Restaurant Data",
+        "adminButtons.html": "Menutech Widget",
+        "adminCustomerWebsite.html": "Customer Website",
+        "galeria.html": "Gallery",
+        "lectorQR.html": "QR Scanner",
+        "menu.html": "Menu",
+        "templateMenutech.html": "Template",
+        "test_integration.html": "Test Integration",
+        "laboratorio.html": "Laboratorio",
+        "extractor.html": "Scanner Google Maps",
+        "extractor2.html": "Scanner Menus",
+        "disenadorIA_Menu.html": "AI Menu Designer",
+        "funciones.html": "Functions",
+        "learn.html": "Learn",
+        "physicalMenu.html": "Physical Menu",
+        "cargarweb.html": "Load Website",
+        "shirt.html": "Shirt",
+        "r.html": "Redirect"
+      };
+      const tracker = {
+        client: null,
+        session: null,
+        profile: null,
+        userId: null,
+        page: CURRENT_PAGE,
+        sessionId: getSessionId(),
+        sessionStartedAt: 0,
+        onlineAt: null,
+        context: readContext(),
+        ready: false,
+        ignored: false,
+        activityDisabled: false,
+        queue: [],
+        channel: null,
+        revocationTimer: null
+      };
+      let started = false;
+      let forcingLogout = false;
+      let contextReadyResolve = null;
+      const contextReady = new Promise((resolve) => {
+        contextReadyResolve = resolve;
+      });
+      window.MTActivity = {
+        setContext(ctx) {
+          setContext(ctx);
+        },
+        log(action, detail, opts) {
+          log(action, detail, opts);
+        },
+        isTracking() {
+          return tracker.ready;
         }
-        return id;
-    } catch {
-        return `s-${Date.now()}`;
-    }
-}
-
-function isActivityDisabled() {
-    return tracker.activityDisabled === true;
-}
-
-function disableActivityLogging() {
-    tracker.activityDisabled = true;
-}
-
-function readContext() {
-    try {
-        const raw = sessionStorage.getItem(CONTEXT_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        // A context belongs to the page that set it. Do not carry it into an
-        // unrelated module where it could label activity with the wrong restaurant.
-        if (parsed?.page && parsed.page !== currentPage()) return null;
-        return parsed && typeof parsed === 'object' && (parsed.id || parsed.name || parsed.restaurantName || parsed.domain)
-            ? parsed
-            : null;
-    } catch {
-        return null;
-    }
-}
-
-function uuidOrNull(value) {
-    const text = String(value || '');
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)
-        ? text
-        : null;
-}
-
-function delay(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function boot() {
-    if (isSkippedPage() || !tracker.client) return;
-
-    const { data: { session } } = await tracker.client.auth.getSession();
-    if (session) {
-        await start(session);
-        return;
-    }
-
-    // App-mode pages (and invite links) call setSession() after the module loads.
-    let subscription = null;
-    const { data } = tracker.client.auth.onAuthStateChange((event, nextSession) => {
-        if (nextSession && !started) {
+      };
+      function initActivityTracker2(client) {
+        tracker.client = client;
+        boot().catch((error) => {
+          console.warn("Activity tracker: init failed:", error?.message || error);
+        });
+      }
+      function currentPage() {
+        const path = (window.location.pathname || "").replace(/\/+$/, "");
+        const file = path.split("/").pop();
+        return file || "index.html";
+      }
+      function isSkippedPage() {
+        return SKIP_PAGES.has(tracker.page);
+      }
+      function getSessionId() {
+        try {
+          let id = sessionStorage.getItem(SESSION_KEY);
+          if (!id) {
+            id = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+            sessionStorage.setItem(SESSION_KEY, id);
+          }
+          return id;
+        } catch {
+          return `s-${Date.now()}`;
+        }
+      }
+      function isActivityDisabled() {
+        return tracker.activityDisabled === true;
+      }
+      function disableActivityLogging() {
+        tracker.activityDisabled = true;
+      }
+      function readContext() {
+        try {
+          const raw = sessionStorage.getItem(CONTEXT_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed?.page && parsed.page !== currentPage()) return null;
+          return parsed && typeof parsed === "object" && (parsed.id || parsed.name || parsed.restaurantName || parsed.domain) ? parsed : null;
+        } catch {
+          return null;
+        }
+      }
+      function uuidOrNull(value) {
+        const text = String(value || "");
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text) ? text : null;
+      }
+      function delay(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+      async function boot() {
+        if (isSkippedPage() || !tracker.client) return;
+        const { data: { session } } = await tracker.client.auth.getSession();
+        if (session) {
+          await start(session);
+          return;
+        }
+        let subscription = null;
+        const { data } = tracker.client.auth.onAuthStateChange((event, nextSession) => {
+          if (nextSession && !started) {
             if (subscription) subscription.unsubscribe();
             setTimeout(() => {
-                start(nextSession).catch((error) => {
-                    console.warn('Activity tracker: start failed:', error?.message || error);
-                });
+              start(nextSession).catch((error) => {
+                console.warn("Activity tracker: start failed:", error?.message || error);
+              });
             }, 0);
+          }
+        });
+        subscription = data?.subscription || null;
+      }
+      async function start(session) {
+        if (started || isSkippedPage()) return;
+        started = true;
+        tracker.session = session;
+        tracker.userId = session.user?.id || null;
+        tracker.sessionStartedAt = new Date(
+          session.user?.last_sign_in_at || session.user?.created_at || Date.now()
+        ).getTime();
+        tracker.onlineAt = (new Date()).toISOString();
+        if (!tracker.userId) return;
+        const profile = await loadProfile(tracker.userId);
+        if (!profile) return;
+        const role = String(profile.role || "").trim().toUpperCase();
+        if (role === "OWNER") {
+          tracker.ignored = true;
+          return;
         }
-    });
-    subscription = data?.subscription || null;
-}
-
-async function start(session) {
-    if (started || isSkippedPage()) return;
-    started = true;
-    tracker.session = session;
-    tracker.userId = session.user?.id || null;
-    tracker.sessionStartedAt = new Date(
-        session.user?.last_sign_in_at || session.user?.created_at || Date.now()
-    ).getTime();
-    tracker.onlineAt = new Date().toISOString();
-
-    if (!tracker.userId) return;
-
-    const profile = await loadProfile(tracker.userId);
-    if (!profile) return;
-
-    const role = String(profile.role || '').trim().toUpperCase();
-    if (role === 'OWNER') {
-        tracker.ignored = true;
-        return;
-    }
-
-    tracker.profile = profile;
-    tracker.ready = true;
-
-    if (isRevoked(profile.session_revoked_at)) {
-        forceLogout();
-        return;
-    }
-
-    // Give the page a moment to call MTActivity.setContext() so the page view
-    // carries the active restaurant when possible.
-    await Promise.race([contextReady, delay(1500)]);
-
-    logPageView();
-    joinPresence();
-    startRevocationWatch();
-    flushQueue();
-
-    window.addEventListener('pagehide', leavePresence);
-    window.addEventListener('pageshow', (event) => {
-        if (!event.persisted) return;
+        tracker.profile = profile;
+        tracker.ready = true;
+        if (isRevoked(profile.session_revoked_at)) {
+          forceLogout();
+          return;
+        }
+        await Promise.race([contextReady, delay(1500)]);
+        logPageView();
         joinPresence();
-        checkRevocation();
-    });
-    document.addEventListener('visibilitychange', onVisibility);
-
-    tracker.client.auth.onAuthStateChange((event, nextSession) => {
-        if (event === 'TOKEN_REFRESHED' && nextSession) tracker.session = nextSession;
-        if (event === 'SIGNED_OUT') {
+        startRevocationWatch();
+        flushQueue();
+        window.addEventListener("pagehide", leavePresence);
+        window.addEventListener("pageshow", (event) => {
+          if (!event.persisted) return;
+          joinPresence();
+          checkRevocation();
+        });
+        document.addEventListener("visibilitychange", onVisibility);
+        tracker.client.auth.onAuthStateChange((event, nextSession) => {
+          if (event === "TOKEN_REFRESHED" && nextSession) tracker.session = nextSession;
+          if (event === "SIGNED_OUT") {
             clearInterval(tracker.revocationTimer);
             tracker.revocationTimer = null;
             clearContext();
             setTimeout(leavePresence, 0);
+          }
+        });
+      }
+      async function loadProfile(userId) {
+        const full = "id,username,email,domain,role,session_revoked_at";
+        let result = await tracker.client.from("profiles").select(full).eq("id", userId).maybeSingle();
+        if (result.error && /session_revoked_at/i.test(result.error.message || "")) {
+          result = await tracker.client.from("profiles").select("id,username,email,domain,role").eq("id", userId).maybeSingle();
         }
-    });
-}
-
-async function loadProfile(userId) {
-    const full = 'id,username,email,domain,role,session_revoked_at';
-    let result = await tracker.client
-        .from('profiles')
-        .select(full)
-        .eq('id', userId)
-        .maybeSingle();
-
-    // Fallback for projects that have not run the migration yet.
-    if (result.error && /session_revoked_at/i.test(result.error.message || '')) {
-        result = await tracker.client
-            .from('profiles')
-            .select('id,username,email,domain,role')
-            .eq('id', userId)
-            .maybeSingle();
-    }
-
-    if (result.error) {
-        console.warn('Activity tracker: profile read failed:', result.error.message);
-        return null;
-    }
-    return result.data;
-}
-
-function isRevoked(revokedAt) {
-    if (!revokedAt) return false;
-    const revoked = new Date(revokedAt).getTime();
-    return Number.isFinite(revoked) && revoked > tracker.sessionStartedAt;
-}
-
-function logPageView() {
-    const label = PAGE_LABELS[tracker.page] || document.title || tracker.page;
-    log('page_view', label, { page: tracker.page });
-}
-
-function log(action, detail, opts = {}) {
-    if (isSkippedPage() || tracker.ignored) return;
-    if (isActivityDisabled()) return;
-
-    opts = opts || {};
-    const hasRestaurantId = Object.prototype.hasOwnProperty.call(opts, 'restaurantId');
-    const hasRestaurantName = Object.prototype.hasOwnProperty.call(opts, 'restaurantName');
-    const restaurantId = hasRestaurantId ? opts.restaurantId : tracker.context?.id;
-    const restaurantName = hasRestaurantName ? opts.restaurantName : tracker.context?.name;
-
-    const entry = {
-        action: String(action || 'action'),
-        detail: detail == null ? '' : String(detail),
-        page: String(opts.page || tracker.page),
-        restaurant_id: uuidOrNull(restaurantId),
-        restaurant_name: restaurantName ? String(restaurantName) : null
-    };
-
-    if (!tracker.ready) {
-        tracker.queue.push(entry);
-        if (tracker.queue.length > 50) tracker.queue.shift();
-        return;
-    }
-
-    send(entry);
-}
-
-async function send(entry) {
-    if (isActivityDisabled()) return;
-    if (!tracker.client || !tracker.userId || !tracker.session?.access_token) return;
-
-    const body = JSON.stringify({
-        user_id: tracker.userId,
-        page: entry.page,
-        action: entry.action,
-        detail: entry.detail,
-        restaurant_id: entry.restaurant_id,
-        restaurant_name: entry.restaurant_name,
-        session_id: tracker.sessionId
-    });
-
-    try {
-        const baseUrl = String(tracker.client.supabaseUrl || '').replace(/\/+$/, '');
-        const response = await fetch(`${baseUrl}/rest/v1/menutech_user_activity`, {
-            method: 'POST',
+        if (result.error) {
+          console.warn("Activity tracker: profile read failed:", result.error.message);
+          return null;
+        }
+        return result.data;
+      }
+      function isRevoked(revokedAt) {
+        if (!revokedAt) return false;
+        const revoked = new Date(revokedAt).getTime();
+        return Number.isFinite(revoked) && revoked > tracker.sessionStartedAt;
+      }
+      function logPageView() {
+        const label = PAGE_LABELS[tracker.page] || document.title || tracker.page;
+        log("page_view", label, { page: tracker.page });
+      }
+      function log(action, detail, opts = {}) {
+        if (isSkippedPage() || tracker.ignored) return;
+        if (isActivityDisabled()) return;
+        opts = opts || {};
+        const hasRestaurantId = Object.prototype.hasOwnProperty.call(opts, "restaurantId");
+        const hasRestaurantName = Object.prototype.hasOwnProperty.call(opts, "restaurantName");
+        const restaurantId = hasRestaurantId ? opts.restaurantId : tracker.context?.id;
+        const restaurantName = hasRestaurantName ? opts.restaurantName : tracker.context?.name;
+        const entry = {
+          action: String(action || "action"),
+          detail: detail == null ? "" : String(detail),
+          page: String(opts.page || tracker.page),
+          restaurant_id: uuidOrNull(restaurantId),
+          restaurant_name: restaurantName ? String(restaurantName) : null
+        };
+        if (!tracker.ready) {
+          tracker.queue.push(entry);
+          if (tracker.queue.length > 50) tracker.queue.shift();
+          return;
+        }
+        send(entry);
+      }
+      async function send(entry) {
+        if (isActivityDisabled()) return;
+        if (!tracker.client || !tracker.userId || !tracker.session?.access_token) return;
+        const body = JSON.stringify({
+          user_id: tracker.userId,
+          page: entry.page,
+          action: entry.action,
+          detail: entry.detail,
+          restaurant_id: entry.restaurant_id,
+          restaurant_name: entry.restaurant_name,
+          session_id: tracker.sessionId
+        });
+        try {
+          const baseUrl = String(tracker.client.supabaseUrl || "").replace(/\/+$/, "");
+          const response = await fetch(`${baseUrl}/rest/v1/menutech_user_activity`, {
+            method: "POST",
             keepalive: true,
             headers: {
-                'Content-Type': 'application/json',
-                apikey: tracker.client.supabaseKey,
-                Authorization: `Bearer ${tracker.session.access_token}`,
-                Prefer: 'return=minimal'
+              "Content-Type": "application/json",
+              apikey: tracker.client.supabaseKey,
+              Authorization: `Bearer ${tracker.session.access_token}`,
+              Prefer: "return=minimal"
             },
             body
-        });
-
-        if (response.ok) return;
-
-        const text = await response.text().catch(() => '');
-        if (/does not exist|Could not find the table|schema cache/i.test(text)) {
+          });
+          if (response.ok) return;
+          const text = await response.text().catch(() => "");
+          if (/does not exist|Could not find the table|schema cache/i.test(text)) {
             disableActivityLogging();
+          }
+          console.warn("Activity tracker: insert failed:", response.status, text);
+        } catch (error) {
+          console.warn("Activity tracker: insert failed:", error?.message || error);
         }
-        console.warn('Activity tracker: insert failed:', response.status, text);
-    } catch (error) {
-        console.warn('Activity tracker: insert failed:', error?.message || error);
-    }
-}
-
-function flushQueue() {
-    const queued = tracker.queue.splice(0);
-    queued.forEach(send);
-}
-
-function setContext(ctx) {
-    if (!ctx) return;
-
-    const next = {
-        id: ctx.id || ctx.restaurantId || null,
-        name: ctx.name || ctx.restaurantName || ctx.domain || null,
-        domain: ctx.domain || null
-    };
-
-    const previous = tracker.context;
-    tracker.context = next;
-
-    try {
-        sessionStorage.setItem(CONTEXT_KEY, JSON.stringify({ ...next, page: tracker.page }));
-    } catch {
-        // storage can be blocked; in-memory context still works
-    }
-
-    if (contextReadyResolve) {
-        contextReadyResolve();
-        contextReadyResolve = null;
-    }
-
-    if (tracker.ready && previous && (previous.id !== next.id || previous.name !== next.name)) {
-        log('restaurant_switch', `Switched to ${next.name || next.id || 'restaurant'}`, {
+      }
+      function flushQueue() {
+        const queued = tracker.queue.splice(0);
+        queued.forEach(send);
+      }
+      function setContext(ctx) {
+        if (!ctx) return;
+        const next = {
+          id: ctx.id || ctx.restaurantId || null,
+          name: ctx.name || ctx.restaurantName || ctx.domain || null,
+          domain: ctx.domain || null
+        };
+        const previous = tracker.context;
+        tracker.context = next;
+        try {
+          sessionStorage.setItem(CONTEXT_KEY, JSON.stringify({ ...next, page: tracker.page }));
+        } catch {
+        }
+        if (contextReadyResolve) {
+          contextReadyResolve();
+          contextReadyResolve = null;
+        }
+        if (tracker.ready && previous && (previous.id !== next.id || previous.name !== next.name)) {
+          log("restaurant_switch", `Switched to ${next.name || next.id || "restaurant"}`, {
             restaurantId: next.id,
             restaurantName: next.name
+          });
+        }
+      }
+      function joinPresence() {
+        if (tracker.channel) return;
+        tracker.channel = tracker.client.channel(CHANNEL_NAME, {
+          config: { presence: { key: `${tracker.userId}:${TAB_ID}` } }
         });
-    }
-}
-
-function joinPresence() {
-    if (tracker.channel) return;
-
-    tracker.channel = tracker.client.channel(CHANNEL_NAME, {
-        config: { presence: { key: `${tracker.userId}:${TAB_ID}` } }
-    });
-
-    tracker.channel.subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
+        tracker.channel.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
             try {
-                await trackPresence();
+              await trackPresence();
             } catch (error) {
-                console.warn('Activity tracker: presence track failed:', error?.message || error);
+              console.warn("Activity tracker: presence track failed:", error?.message || error);
             }
             return;
-        }
-
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            console.warn('Activity tracker: presence channel', status);
+          }
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.warn("Activity tracker: presence channel", status);
             leavePresence();
-            setTimeout(joinPresence, 5000);
+            setTimeout(joinPresence, 5e3);
+          }
+        });
+      }
+      async function trackPresence() {
+        if (!tracker.channel || !tracker.ready) return;
+        await tracker.channel.track({
+          user_id: tracker.userId,
+          page: tracker.page,
+          online_at: tracker.onlineAt
+        });
+      }
+      function updatePresence() {
+        if (!tracker.channel) return;
+        trackPresence().catch((error) => {
+          console.warn("Activity tracker: presence update failed:", error?.message || error);
+        });
+      }
+      function clearContext() {
+        tracker.context = null;
+        try {
+          sessionStorage.removeItem(CONTEXT_KEY);
+        } catch {
         }
-    });
-}
-
-async function trackPresence() {
-    if (!tracker.channel || !tracker.ready) return;
-
-    // Presence is a public Realtime channel, so only send non-sensitive fields.
-    // Names, roles and restaurant names stay in the admin-only activity table.
-    await tracker.channel.track({
-        user_id: tracker.userId,
-        page: tracker.page,
-        online_at: tracker.onlineAt
-    });
-}
-
-function updatePresence() {
-    if (!tracker.channel) return;
-    trackPresence().catch((error) => {
-        console.warn('Activity tracker: presence update failed:', error?.message || error);
-    });
-}
-
-function clearContext() {
-    tracker.context = null;
-    try { sessionStorage.removeItem(CONTEXT_KEY); } catch { /* ignore */ }
-    try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
-}
-
-function leavePresence() {
-    if (!tracker.channel) return;
-    try { tracker.channel.untrack().catch(() => {}); } catch { /* ignore */ }
-    try { tracker.client.removeChannel(tracker.channel).catch(() => {}); } catch { /* ignore */ }
-    tracker.channel = null;
-}
-
-function startRevocationWatch() {
-    clearInterval(tracker.revocationTimer);
-    tracker.revocationTimer = setInterval(checkRevocation, 60000);
-}
-
-async function checkRevocation() {
-    if (!tracker.ready || !tracker.userId) return;
-    if (document.visibilityState !== 'visible') return;
-
-    try {
-        const { data, error } = await tracker.client
-            .from('profiles')
-            .select('session_revoked_at')
-            .eq('id', tracker.userId)
-            .maybeSingle();
-
-        if (error) return;
-        if (isRevoked(data?.session_revoked_at)) forceLogout();
-    } catch (error) {
-        console.warn('Activity tracker: revocation check failed:', error?.message || error);
-    }
-}
-
-function onVisibility() {
-    if (document.visibilityState !== 'visible') return;
-    if (!tracker.channel) joinPresence();
-    else updatePresence();
-    checkRevocation();
-}
-
-async function forceLogout() {
-    if (forcingLogout) return;
-    forcingLogout = true;
-    clearInterval(tracker.revocationTimer);
-    tracker.revocationTimer = null;
-    leavePresence();
-    clearContext();
-
-    try {
-        try { sessionStorage.setItem('mt_force_logout_notice', '1'); } catch { /* ignore */ }
-        await tracker.client.auth.signOut();
-    } catch (error) {
-        console.warn('Activity tracker: sign out failed:', error?.message || error);
-        // Clear the local session even if the server call failed, so the next
-        // page load cannot loop back into the same forced logout.
-        try { await tracker.client.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
-    }
-
-    window.location.replace('index.html?session_closed=1');
-}
-
-    return initActivityTracker;
+        try {
+          sessionStorage.removeItem(SESSION_KEY);
+        } catch {
+        }
+      }
+      function leavePresence() {
+        if (!tracker.channel) return;
+        try {
+          tracker.channel.untrack().catch(() => {
+          });
+        } catch {
+        }
+        try {
+          tracker.client.removeChannel(tracker.channel).catch(() => {
+          });
+        } catch {
+        }
+        tracker.channel = null;
+      }
+      function startRevocationWatch() {
+        clearInterval(tracker.revocationTimer);
+        tracker.revocationTimer = setInterval(checkRevocation, 6e4);
+      }
+      async function checkRevocation() {
+        if (!tracker.ready || !tracker.userId) return;
+        if (document.visibilityState !== "visible") return;
+        try {
+          const { data, error } = await tracker.client.from("profiles").select("session_revoked_at").eq("id", tracker.userId).maybeSingle();
+          if (error) return;
+          if (isRevoked(data?.session_revoked_at)) forceLogout();
+        } catch (error) {
+          console.warn("Activity tracker: revocation check failed:", error?.message || error);
+        }
+      }
+      function onVisibility() {
+        if (document.visibilityState !== "visible") return;
+        if (!tracker.channel) joinPresence();
+        else updatePresence();
+        checkRevocation();
+      }
+      async function forceLogout() {
+        if (forcingLogout) return;
+        forcingLogout = true;
+        clearInterval(tracker.revocationTimer);
+        tracker.revocationTimer = null;
+        leavePresence();
+        clearContext();
+        try {
+          try {
+            sessionStorage.setItem("mt_force_logout_notice", "1");
+          } catch {
+          }
+          await tracker.client.auth.signOut();
+        } catch (error) {
+          console.warn("Activity tracker: sign out failed:", error?.message || error);
+          try {
+            await tracker.client.auth.signOut({ scope: "local" });
+          } catch {
+          }
+        }
+        window.location.replace("index.html?session_closed=1");
+      }
+      return initActivityTracker2;
     })();
-
     initActivityTracker(sb);
 
-    // Cloudinary (solo para este archivo)
+    // ------------- Cloudinary -------------
     const CLOUDINARY = {
       CLOUD_NAME: "dp776nphp",
       UPLOAD_PRESET: "vit0x7dr"
     };
-
     const TABLE = "avances";
     const OBS_TABLE = "avances_observations";
     const NOTE_REFERENCE_WIDTH = 900;
 
-    // Datos de ejemplo (solo si la tabla está vacía).
-    // Nota: los id deben ser UUID validos porque la tabla usa UUID como PK.
+    // ------------- Datos iniciales -------------
     const DEFAULT_OBJECTIVES = [
       {
         id: "11111111-1111-4111-8111-111111111101",
@@ -2054,45 +1929,39 @@ async function forceLogout() {
       }
     ];
 
-    // ESTADO
+    // ------------- Estado -------------
     let objectives = [];
     let isUserAdmin = false;
     let currentUserRole = null;
     let canManageObservations = false;
     let isEditingActive = false;
     let editingId = null;
-
-    // Observaciones privadas (solo ADMIN / SUPERADMIN / DEVELOPER)
     let observationMode = false;
-    let observationsMap = new Map();   // key: itemId::mediaUrl -> { observations, strokes }
-
-    // Visor
+    let observationsMap = new Map();
     let viewerItems = [];
     let viewerIndex = 0;
     let viewerItemId = null;
-
-    // Editor
     let editorItem = null;
     let activeMediaIndex = -1;
     let drawColor = "#ef4444";
     let drawSize = 6;
-    let drawTool = "pen";        // pen | rect | arrow | text | note | pan
+    let drawTool = "pen";
     let isDrawing = false;
     let currentStroke = null;
     let editorCanvasEl = null;
     let editorSetupCanvasFn = null;
-    let editorZoom = 1;          // 1 | 2 | 3
+    let editorZoom = 1;
     let editorPan = { x: 0, y: 0 };
-    let activeNoteId = null;     // nota seleccionada en el editor
-    let imgElRef = null;         // referencia a la imagen activa del editor
-    let editorOriginalMediaUrls = [];  // medios al abrir el editor (para borrar observaciones al guardar)
+    let activeNoteId = null;
+    let imgElRef = null;
+    let editorOriginalMediaUrls = [];
     let editorZoomLayerEl = null;
     let editorNotesMediaEl = null;
     let editorActiveMedia = null;
     let editorPublicNotesLayer = null;
     let editorObsNotesLayer = null;
 
-    // INICIALIZACION
+    // ------------- Inicialización -------------
     async function init() {
       await loadData();
       renderList();
@@ -2100,39 +1969,35 @@ async function forceLogout() {
       await window.verifyAdminAuth();
     }
 
+    // ------------- Utilidades -------------
     function newId() {
       if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
       return "av-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
     }
-
-    // Migra el formato antiguo (una sola "note") al nuevo (varias "notes")
     function normalizeNotes(m) {
       let notes = [];
       if (Array.isArray(m.notes)) {
-        notes = m.notes.map(n => ({
+        notes = m.notes.map((n) => ({
           id: n.id || newId(),
           text: n.text || "",
           x: typeof n.x === "number" ? n.x : 0.5,
           y: typeof n.y === "number" ? n.y : 0.5
-        })).filter(n => n.text !== undefined);
+        })).filter((n) => n.text !== void 0);
       }
       if (notes.length === 0 && m.note && String(m.note).trim()) {
         notes = [{ id: newId(), text: String(m.note), x: 0.5, y: 0.5 }];
       }
       return notes;
     }
-
     function normalizeMedia(media) {
       if (!Array.isArray(media)) return [];
-      return media.map(m => ({
+      return media.map((m) => ({
         type: m.type === "video" ? "video" : "image",
         url: m.url || m.src || "",
         notes: normalizeNotes(m),
         strokes: Array.isArray(m.strokes) ? m.strokes : []
-      })).filter(m => m.url);
+      })).filter((m) => m.url);
     }
-
-    // Normaliza una funcion (o subfuncion) con sus subfunciones
     function normalizeItem(raw) {
       return {
         id: raw.id || newId(),
@@ -2143,8 +2008,6 @@ async function forceLogout() {
         subfunctions: Array.isArray(raw.subfunctions) ? raw.subfunctions.map(normalizeItem) : []
       };
     }
-
-    // Busca un item (funcion o subfuncion) por id en cualquier nivel
     function findItem(id, list) {
       const arr = list || objectives;
       for (const o of arr) {
@@ -2154,8 +2017,6 @@ async function forceLogout() {
       }
       return null;
     }
-
-    // El progreso de una funcion con subfunciones es el promedio de estas
     function computeProgress(item) {
       if (Array.isArray(item.subfunctions) && item.subfunctions.length > 0) {
         const total = item.subfunctions.reduce((sum, s) => sum + computeProgress(s), 0);
@@ -2164,36 +2025,28 @@ async function forceLogout() {
       return Math.max(0, Math.min(100, Number(item.progress) || 0));
     }
 
-    // ============================================================
-    // OBSERVACIONES PRIVADAS (ADMIN / SUPERADMIN / DEVELOPER)
-    // Se guardan en avances_observations, no en el JSON público de avances.
-    // ============================================================
+    // ------------- Observaciones -------------
     function obsKey(itemId, mediaUrl) {
       return `${itemId}::${mediaUrl}`;
     }
-
     function normalizeObservationList(list) {
       if (!Array.isArray(list)) return [];
-      return list.map(n => ({
+      return list.map((n) => ({
         id: n.id || newId(),
         text: n.text || "",
         x: typeof n.x === "number" ? n.x : 0.5,
         y: typeof n.y === "number" ? n.y : 0.5
       }));
     }
-
     function getObservationEntry(itemId, mediaUrl) {
       return observationsMap.get(obsKey(itemId, mediaUrl)) || { observations: [], strokes: [] };
     }
-
     async function loadObservations() {
-      // Todos los usuarios autenticados pueden VER las observaciones en el
-      // visor; solo ADMIN/SUPERADMIN/DEVELOPER pueden gestionarlas.
       try {
         const { data, error } = await sb.from(OBS_TABLE).select("*");
         if (error) throw error;
         observationsMap = new Map();
-        (data || []).forEach(row => {
+        (data || []).forEach((row) => {
           observationsMap.set(obsKey(row.item_id, row.media_url), {
             observations: normalizeObservationList(row.observations),
             strokes: Array.isArray(row.strokes) ? row.strokes : []
@@ -2204,18 +2057,16 @@ async function forceLogout() {
         observationsMap = new Map();
       }
     }
-
     function countObservations(item) {
       let total = 0;
-      (item.media || []).forEach(m => {
+      (item.media || []).forEach((m) => {
         total += getObservationEntry(item.id, m.url).observations.length;
       });
-      (item.subfunctions || []).forEach(sub => {
+      (item.subfunctions || []).forEach((sub) => {
         total += countObservations(sub);
       });
       return total;
     }
-
     function collectObservedMedia(item, out) {
       (item.media || []).forEach((m, idx) => {
         const entry = getObservationEntry(item.id, m.url);
@@ -2223,61 +2074,46 @@ async function forceLogout() {
           out.push({ item, media: m, mediaIndex: idx, entry });
         }
       });
-      (item.subfunctions || []).forEach(sub => collectObservedMedia(sub, out));
+      (item.subfunctions || []).forEach((sub) => collectObservedMedia(sub, out));
       return out;
     }
-
     function findMediaByUrl(itemId, mediaUrl) {
       const item = findItem(itemId);
       if (!item) return null;
-      return (item.media || []).find(m => m.url === mediaUrl) || null;
+      return (item.media || []).find((m) => m.url === mediaUrl) || null;
     }
-
     async function saveObservationEntry(itemId, media, entry) {
       if (!canManageObservations || !media) return false;
-      const observations = (entry.observations || []).filter(n => (n.text || "").trim() !== "");
+      const observations = (entry.observations || []).filter((n) => (n.text || "").trim() !== "");
       const strokes = Array.isArray(entry.strokes) ? entry.strokes : [];
       const key = obsKey(itemId, media.url);
-
       if (observations.length === 0 && strokes.length === 0) {
         observationsMap.delete(key);
-        const { error } = await sb.from(OBS_TABLE).delete()
-          .eq("item_id", itemId)
-          .eq("media_url", media.url);
-        if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
-          console.warn("Error borrando observaciones:", error);
+        const { error: error2 } = await sb.from(OBS_TABLE).delete().eq("item_id", itemId).eq("media_url", media.url);
+        if (error2 && !/does not exist|schema cache|relation/i.test(error2.message || "")) {
+          console.warn("Error borrando observaciones:", error2);
           return false;
         }
         return true;
       }
-
-      // Se guarda primero en memoria para que el visor lo muestre al instante.
       observationsMap.set(key, { observations, strokes });
       const payload = {
         item_id: itemId,
         media_url: media.url,
         media_type: media.type || "image",
-        observations: observations,
-        strokes: strokes,
-        updated_at: new Date().toISOString()
+        observations,
+        strokes,
+        updated_at: (new Date()).toISOString()
       };
       let { error } = await sb.from(OBS_TABLE).upsert(payload, { onConflict: "item_id,media_url" });
-
-      // Compatibilidad con tablas creadas sin la restriccion UNIQUE: buscar
-      // la fila y actualizarla, o insertarla si todavia no existe.
       if (error && /no unique|on conflict|constraint/i.test(error.message || "")) {
-        const { data: existing } = await sb.from(OBS_TABLE)
-          .select("id")
-          .eq("item_id", itemId)
-          .eq("media_url", media.url)
-          .limit(1);
+        const { data: existing } = await sb.from(OBS_TABLE).select("id").eq("item_id", itemId).eq("media_url", media.url).limit(1);
         if (existing && existing.length) {
           ({ error } = await sb.from(OBS_TABLE).update(payload).eq("id", existing[0].id));
         } else {
           ({ error } = await sb.from(OBS_TABLE).insert(payload));
         }
       }
-
       if (error) {
         console.error("Error guardando observaciones:", error);
         toast("No se pudieron guardar las Observaciones: " + (error.message || "error desconocido"), "err");
@@ -2285,7 +2121,6 @@ async function forceLogout() {
       }
       return true;
     }
-
     async function persistMediaObservations(itemId, media) {
       if (!canManageObservations || !media) return true;
       return saveObservationEntry(itemId, media, {
@@ -2293,18 +2128,14 @@ async function forceLogout() {
         strokes: media.observationStrokes || []
       });
     }
-
     async function deleteObservationsForMedia(itemId, mediaUrl) {
       if (!canManageObservations) return;
       observationsMap.delete(obsKey(itemId, mediaUrl));
-      const { error } = await sb.from(OBS_TABLE).delete()
-        .eq("item_id", itemId)
-        .eq("media_url", mediaUrl);
+      const { error } = await sb.from(OBS_TABLE).delete().eq("item_id", itemId).eq("media_url", mediaUrl);
       if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
         console.warn("Error borrando observaciones del medio:", error);
       }
     }
-
     async function deleteObservationsForItem(item) {
       if (!canManageObservations || !item) return;
       for (const m of item.media || []) {
@@ -2314,7 +2145,6 @@ async function forceLogout() {
         await deleteObservationsForItem(sub);
       }
     }
-
     function updateObservationUI() {
       const btn = document.getElementById("btn-observation");
       if (btn) {
@@ -2322,95 +2152,83 @@ async function forceLogout() {
         btn.classList.toggle("active", canManageObservations && observationMode);
       }
     }
-
     function buildObsThumb(media) {
       if (media.type === "video") {
         const poster = window.cloudinaryVideoPoster(media.url, { width: 200 });
-        return poster
-          ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
-          : `<video src="${escapeHtml(media.url)}" muted preload="metadata"></video>`;
+        return poster ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">` : `<video src="${escapeHtml(media.url)}" muted preload="metadata"></video>`;
       }
-      return `<img src="${escapeHtml(window.optimizeCloudinaryUrl(media.url, { width: 200, height: 140, crop: 'fill' }))}" alt="" loading="lazy" decoding="async">`;
+      return `<img src="${escapeHtml(window.optimizeCloudinaryUrl(media.url, { width: 200, height: 140, crop: "fill" }))}" alt="" loading="lazy" decoding="async">`;
     }
-
     function buildObservationsContent(item) {
       const mediaList = collectObservedMedia(item, []);
       if (mediaList.length === 0) {
         return `<div class="obs-empty">Sin observaciones.</div>`;
       }
-      return mediaList.map(entry => {
+      return mediaList.map((entry) => {
         const m = entry.media;
         const label = entry.item.id === item.id ? item.title : entry.item.title;
-        const rows = entry.entry.observations.map(o => `
-          <div class="obs-text-row">
-            <div class="obs-text" contenteditable="true" data-role="obs-edit"
-                 data-item-id="${escapeHtml(entry.item.id)}"
-                 data-media-url="${escapeHtml(m.url)}"
-                 data-obs-id="${escapeHtml(o.id)}">${escapeHtml(o.text)}</div>
-            <button class="obs-mini-btn danger" type="button" data-role="obs-delete"
-                    data-item-id="${escapeHtml(entry.item.id)}"
-                    data-media-url="${escapeHtml(m.url)}"
-                    data-obs-id="${escapeHtml(o.id)}">Eliminar</button>
-          </div>
-        `).join("");
-        return `
-          <div class="obs-media-card">
-            <div class="obs-media-thumb" data-role="obs-view"
-                 data-item-id="${escapeHtml(entry.item.id)}"
-                 data-media-url="${escapeHtml(m.url)}"
-                 title="Ver la imagen con sus observaciones">${buildObsThumb(m)}</div>
-            <div class="obs-media-body">
-              <div class="obs-media-title">${escapeHtml(label || "Función")} · ${m.type === "video" ? "Video" : "Imagen"}</div>
-              ${rows}
-              <div class="obs-composer visible obs-composer-inline">
-                <textarea data-role="obs-new-text" placeholder="Escribe la observación…"></textarea>
-                <button class="obs-send" type="button" data-role="obs-send"
+        const rows = entry.entry.observations.map((o) => `
+              <div class="obs-text-row">
+                <div class="obs-text" contenteditable="true" data-role="obs-edit"
+                     data-item-id="${escapeHtml(entry.item.id)}"
+                     data-media-url="${escapeHtml(m.url)}"
+                     data-obs-id="${escapeHtml(o.id)}">${escapeHtml(o.text)}</div>
+                <button class="obs-mini-btn danger" type="button" data-role="obs-delete"
                         data-item-id="${escapeHtml(entry.item.id)}"
-                        data-media-url="${escapeHtml(m.url)}">Enviar</button>
+                        data-media-url="${escapeHtml(m.url)}"
+                        data-obs-id="${escapeHtml(o.id)}">Eliminar</button>
               </div>
-            </div>
-          </div>
-        `;
+            `).join("");
+        return `
+              <div class="obs-media-card">
+                <div class="obs-media-thumb" data-role="obs-view"
+                     data-item-id="${escapeHtml(entry.item.id)}"
+                     data-media-url="${escapeHtml(m.url)}"
+                     title="Ver la imagen con sus observaciones">${buildObsThumb(m)}</div>
+                <div class="obs-media-body">
+                  <div class="obs-media-title">${escapeHtml(label || "Función")} · ${m.type === "video" ? "Video" : "Imagen"}</div>
+                  ${rows}
+                  <div class="obs-composer visible obs-composer-inline">
+                    <textarea data-role="obs-new-text" placeholder="Escribe la observación…"></textarea>
+                    <button class="obs-send" type="button" data-role="obs-send"
+                            data-item-id="${escapeHtml(entry.item.id)}"
+                            data-media-url="${escapeHtml(m.url)}">Enviar</button>
+                  </div>
+                </div>
+              </div>
+            `;
       }).join("");
     }
-
     function refreshObservationsForTop(topId) {
       const row = document.querySelector(`.objective-row[data-id="${CSS.escape(topId)}"]`);
       const item = findItem(topId);
       if (!row || !item) return;
-
       const count = countObservations(item);
       const slot = row.querySelector(":scope > .row-main .obs-btn-slot");
       if (slot) {
-        slot.innerHTML = (canManageObservations && count > 0)
-          ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>`
-          : "";
+        slot.innerHTML = canManageObservations && count > 0 ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>` : "";
       }
-
       const panel = row.querySelector(":scope > .observations-panel");
       if (panel) {
         if (count > 0) panel.innerHTML = buildObservationsContent(item);
-        else { panel.innerHTML = ""; panel.classList.remove("open"); }
+        else {
+          panel.innerHTML = "";
+          panel.classList.remove("open");
+        }
       }
     }
-
     function refreshObservationsPanel(itemId) {
       const top = findTopLevel(itemId);
       if (top) refreshObservationsForTop(top.id);
     }
 
+    // ------------- Datos -------------
     async function loadData() {
       try {
-        const { data, error } = await sb
-          .from(TABLE)
-          .select("*")
-          .order("sort_order", { ascending: true })
-          .order("created_at", { ascending: true });
-
+        const { data, error } = await sb.from(TABLE).select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: true });
         if (error) throw error;
-
         if (data && data.length > 0) {
-          objectives = data.map(row => normalizeItem({
+          objectives = data.map((row) => normalizeItem({
             id: row.id,
             title: row.title || "",
             description: row.description || "",
@@ -2420,58 +2238,62 @@ async function forceLogout() {
           }));
           saveLocalBackup();
         } else {
-          // Tabla vacía: usa el respaldo local si existe; si no, los ejemplos
           const backup = loadLocalBackup();
-          objectives = (backup && backup.length)
-            ? backup.map(normalizeItem)
-            : JSON.parse(JSON.stringify(DEFAULT_OBJECTIVES));
+          objectives = backup && backup.length ? backup.map(normalizeItem) : JSON.parse(JSON.stringify(DEFAULT_OBJECTIVES));
         }
       } catch (e) {
         console.error("Error cargando avances:", e);
         lastLoadError = e;
-        // Si no se pudo leer de Supabase, usa el respaldo local; si no, los ejemplos
         const backup = loadLocalBackup();
-        objectives = (backup && backup.length)
-          ? backup.map(normalizeItem)
-          : JSON.parse(JSON.stringify(DEFAULT_OBJECTIVES));
+        objectives = backup && backup.length ? backup.map(normalizeItem) : JSON.parse(JSON.stringify(DEFAULT_OBJECTIVES));
       }
     }
 
-    // Avisos visuales (para que el usuario vea si algo fallo)
+    // ------------- Avisos -------------
     function toast(msg, kind) {
       const wrap = document.getElementById("toast-wrap");
-      if (!wrap) { console.log("[toast]", msg); return; }
+      if (!wrap) {
+        console.log("[toast]", msg);
+        return;
+      }
       const el = document.createElement("div");
       el.className = "toast" + (kind ? " " + kind : "");
       el.textContent = msg;
       wrap.appendChild(el);
-      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.3s"; }, 3600);
-      setTimeout(() => el.remove(), 4000);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.3s";
+      }, 3600);
+      setTimeout(() => el.remove(), 4e3);
     }
 
-    // Respaldo local: guarda en localStorage para no perder cambios si Supabase falla
+    // ------------- Respaldo local -------------
     const LOCAL_KEY = "mt_avances_backup";
     function saveLocalBackup() {
-      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(objectives)); } catch (e) {}
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(objectives));
+      } catch (e) {
+      }
     }
     function loadLocalBackup() {
       try {
         const raw = localStorage.getItem(LOCAL_KEY);
         return raw ? JSON.parse(raw) : null;
-      } catch (e) { return null; }
+      } catch (e) {
+        return null;
+      }
     }
-
-    // Persistencia en Supabase (solo admin)
     let saveTimer = null;
     let lastSaveError = null;
     let lastLoadError = null;
+
+    // ------------- Guardado -------------
     function saveData() {
       if (!isUserAdmin) return;
       saveLocalBackup();
       clearTimeout(saveTimer);
       saveTimer = setTimeout(persistAll, 250);
     }
-
     async function persistAll() {
       if (!isUserAdmin) return;
       let firstError = null;
@@ -2485,7 +2307,7 @@ async function forceLogout() {
           media: o.media || [],
           subfunctions: o.subfunctions || [],
           sort_order: i,
-          updated_at: new Date().toISOString()
+          updated_at: (new Date()).toISOString()
         });
         if (error && !firstError) firstError = error;
       }
@@ -2498,23 +2320,17 @@ async function forceLogout() {
       }
       return !firstError;
     }
-
-    // Mensaje de error claro al guardar (distingue el error de permisos RLS)
     function saveErrorMessage(err) {
-      const msg = (err && err.message) || "error desconocido";
+      const msg = err && err.message || "error desconocido";
       if (/row-level security|violates row-level/i.test(msg)) {
-        return "No tienes permisos para guardar en 'avances' (RLS). " +
-               "Un administrador debe ejecutar el SQL de docs/add_avances_table.sql en Supabase. " +
-               "Los cambios quedan guardados en este navegador.";
+        return "No tienes permisos para guardar en 'avances' (RLS). Un administrador debe ejecutar el SQL de docs/add_avances_table.sql en Supabase. Los cambios quedan guardados en este navegador.";
       }
-      return "No se pudo guardar en el servidor: " + msg +
-             ". Los cambios quedan guardados en este navegador.";
+      return "No se pudo guardar en el servidor: " + msg + ". Los cambios quedan guardados en este navegador.";
     }
-
     async function persistOne(item) {
       if (!isUserAdmin) return;
       saveLocalBackup();
-      const index = objectives.findIndex(o => o.id === item.id);
+      const index = objectives.findIndex((o) => o.id === item.id);
       const { error } = await sb.from(TABLE).upsert({
         id: item.id,
         title: item.title || "",
@@ -2523,7 +2339,7 @@ async function forceLogout() {
         media: item.media || [],
         subfunctions: item.subfunctions || [],
         sort_order: index < 0 ? 0 : index,
-        updated_at: new Date().toISOString()
+        updated_at: (new Date()).toISOString()
       });
       if (error) {
         console.error("Error guardando avance:", error);
@@ -2531,50 +2347,48 @@ async function forceLogout() {
       }
     }
 
+    // ------------- Autenticación -------------
     function redirectToIndex() {
       window.location.replace("index.html");
     }
-
     window.verifyAdminAuth = async function verifyAdminAuthentication() {
       try {
         let userId = null;
-
         if (sb && sb.auth) {
-          const { data } = await sb.auth.getSession();
-          if (data && data.session && data.session.user) userId = data.session.user.id;
+          const { data: data2 } = await sb.auth.getSession();
+          if (data2 && data2.session && data2.session.user) userId = data2.session.user.id;
         }
-
-        if (!userId) { redirectToIndex(); return; }
-
-        const { data, error } = await sb.from('profiles').select('role').eq('id', userId);
-        const profile = (data && data.length > 0) ? data[0] : null;
-
-        if (error || !profile) { redirectToIndex(); return; }
-
-        const role = (profile.role || '').trim().toUpperCase();
-
-        // OWNER no puede ver esta sección; el resto de usuarios autenticados sí.
-        if (role === 'OWNER') { redirectToIndex(); return; }
-
+        if (!userId) {
+          redirectToIndex();
+          return;
+        }
+        const { data, error } = await sb.from("profiles").select("role").eq("id", userId);
+        const profile = data && data.length > 0 ? data[0] : null;
+        if (error || !profile) {
+          redirectToIndex();
+          return;
+        }
+        const role = (profile.role || "").trim().toUpperCase();
+        if (role === "OWNER") {
+          redirectToIndex();
+          return;
+        }
         document.body.classList.remove("auth-pending");
         currentUserRole = role;
-        canManageObservations = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
+        canManageObservations = ["ADMIN", "SUPERADMIN", "DEVELOPER"].includes(role);
         await loadObservations();
-
-        const privilegedRoles = ['ADMIN', 'DEVELOPER', 'CS', 'ADMINCS', 'SUPERADMIN'];
+        const privilegedRoles = ["ADMIN", "DEVELOPER", "CS", "ADMINCS", "SUPERADMIN"];
         if (privilegedRoles.includes(role)) enableAdminUI();
         else disableAdminUI();
       } catch (err) {
         console.error("Error en verificación de administrador:", err);
         redirectToIndex();
       }
-    }
-
+    };
     function enableAdminUI() {
       isUserAdmin = true;
       document.body.classList.add("is-admin-user");
       updateObservationUI();
-      // Avisa al admin si hubo problemas de lectura al cargar
       if (lastLoadError) {
         const msg = lastLoadError.message || "";
         const missing = /PGRST205|schema cache|Could not find the table|does not exist/i.test(msg);
@@ -2586,7 +2400,6 @@ async function forceLogout() {
       }
       renderList();
     }
-
     function disableAdminUI() {
       isUserAdmin = false;
       currentUserRole = null;
@@ -2599,15 +2412,12 @@ async function forceLogout() {
       updateObservationUI();
       renderList();
     }
-
     function toggleEditMode() {
       if (!isUserAdmin) return;
-
       isEditingActive = !isEditingActive;
       const btnToggle = document.getElementById("btn-toggle-admin");
       const icon = document.getElementById("icon-admin-status");
       const text = document.getElementById("text-admin-status");
-
       if (isEditingActive) {
         document.body.classList.add("is-admin-editing");
         btnToggle.classList.add("active");
@@ -2622,35 +2432,30 @@ async function forceLogout() {
       }
       renderList();
     }
-
     function getColorForProgress(pct) {
       const p = Math.max(0, Math.min(100, Number(pct) || 0));
       if (p >= 100) return { bg: "#dcfce7", text: "#15803d", border: "#86efac", is100: true };
-      if (p >= 80)  return { bg: "#ecfccb", text: "#4d7c0f", border: "#bef264", is100: false };
-      if (p >= 60)  return { bg: "#fef9c3", text: "#a16207", border: "#fde047", is100: false };
-      if (p >= 35)  return { bg: "#ffedd5", text: "#c2410c", border: "#fed7aa", is100: false };
+      if (p >= 80) return { bg: "#ecfccb", text: "#4d7c0f", border: "#bef264", is100: false };
+      if (p >= 60) return { bg: "#fef9c3", text: "#a16207", border: "#fde047", is100: false };
+      if (p >= 35) return { bg: "#ffedd5", text: "#c2410c", border: "#fed7aa", is100: false };
       return { bg: "#ffedd5", text: "#c2410c", border: "#fdba74", is100: false };
     }
-
     function escapeHtml(str) {
       if (!str) return "";
       const div = document.createElement("div");
       div.textContent = str;
       return div.innerHTML;
     }
-
     function getPrimaryMedia(item) {
       const list = Array.isArray(item.media) ? item.media : [];
       return list.length > 0 ? list[0] : { type: "none", url: "" };
     }
-
     function getMediaCount(item) {
       return Array.isArray(item.media) ? item.media.length : 0;
     }
-
-    // RENDERIZAR LISTA
     let collapsedIds = new Set();
 
+    // ------------- Lista -------------
     function buildRow(item, depth, parentId) {
       const color = getColorForProgress(computeProgress(item));
       const primary = getPrimaryMedia(item);
@@ -2658,89 +2463,64 @@ async function forceLogout() {
       const subs = Array.isArray(item.subfunctions) ? item.subfunctions : [];
       const hasSubs = subs.length > 0;
       const isOpen = !collapsedIds.has(item.id);
-
       const row = document.createElement("div");
       row.className = "objective-row" + (depth > 0 ? " is-sub" : "");
       row.dataset.id = item.id;
-
       let thumbInner = `<div class="thumb-play-overlay"><div class="thumb-play-btn"></div></div>`;
       if (primary.type === "video") {
-        // Cloudinary videos use a small still frame instead of downloading
-        // metadata for every card in the list.
         const poster = window.cloudinaryVideoPoster(primary.url, { width: 400 });
-        thumbInner = (poster
-          ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
-          : `<video src="${escapeHtml(primary.url)}" preload="metadata" muted></video>`) +
-          `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-play"></i></div></div>`;
+        thumbInner = (poster ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">` : `<video src="${escapeHtml(primary.url)}" preload="metadata" muted></video>`) + `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-play"></i></div></div>`;
       } else if (primary.type === "image") {
-        thumbInner = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(primary.url, { width: 400, height: 300, crop: 'fill' }))}" alt="" loading="lazy" decoding="async">` +
-          `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-expand"></i></div></div>`;
+        thumbInner = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(primary.url, { width: 400, height: 300, crop: "fill" }))}" alt="" loading="lazy" decoding="async"><div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-expand"></i></div></div>`;
       }
-
       const countBadge = mediaCount > 1 ? `<div class="thumb-count-badge">${mediaCount}</div>` : "";
-
       const subWord = subs.length === 1 ? "subfunción" : "subfunciones";
-
-      const sliderHtml = hasSubs
-        ? `<span class="computed-hint">Promedio de ${subs.length} ${subWord}</span>`
-        : `<div class="admin-slider-wrap">
-             <input type="range" class="admin-range-slider" min="0" max="100" value="${computeProgress(item)}"
-               oninput="window.handleSliderChange('${escapeHtml(item.id)}', this.value)">
-           </div>`;
-
-      const toggleHtml = hasSubs
-        ? `<button class="sub-toggle-btn visible ${isOpen ? 'open' : ''}" data-role="toggle-sub" data-id="${escapeHtml(item.id)}">
-             <i class="fa-solid fa-chevron-right chev"></i> ${subs.length} ${subWord}
-           </button>`
-        : ``;
-
-      const addSubHtml = depth === 0
-        ? `<button class="btn-add-sub" data-role="add-sub" data-id="${escapeHtml(item.id)}">
-             <i class="fa-solid fa-plus"></i> Subfunción
-           </button>`
-        : ``;
-
+      const sliderHtml = hasSubs ? `<span class="computed-hint">Promedio de ${subs.length} ${subWord}</span>` : `<div class="admin-slider-wrap">
+                 <input type="range" class="admin-range-slider" min="0" max="100" value="${computeProgress(item)}"
+                   oninput="window.handleSliderChange('${escapeHtml(item.id)}', this.value)">
+               </div>`;
+      const toggleHtml = hasSubs ? `<button class="sub-toggle-btn visible ${isOpen ? "open" : ""}" data-role="toggle-sub" data-id="${escapeHtml(item.id)}">
+                 <i class="fa-solid fa-chevron-right chev"></i> ${subs.length} ${subWord}
+               </button>` : ``;
+      const addSubHtml = depth === 0 ? `<button class="btn-add-sub" data-role="add-sub" data-id="${escapeHtml(item.id)}">
+                 <i class="fa-solid fa-plus"></i> Subfunción
+               </button>` : ``;
       const obsCount = canManageObservations ? countObservations(item) : 0;
-      const obsButtonHtml = (depth === 0 && obsCount > 0)
-        ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>`
-        : ``;
-
+      const obsButtonHtml = depth === 0 && obsCount > 0 ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>` : ``;
       row.innerHTML = `
-        <div class="row-main">
-          <div class="drag-handle" title="Arrastra para reordenar"><i class="fa-solid fa-grip-vertical"></i></div>
+            <div class="row-main">
+              <div class="drag-handle" title="Arrastra para reordenar"><i class="fa-solid fa-grip-vertical"></i></div>
 
-          <div class="media-thumb-box ${color.is100 ? 'is-100' : ''}" onclick="window.openViewer('${escapeHtml(item.id)}')" title="Ver contenido">
-            ${thumbInner}
-            ${countBadge}
-          </div>
+              <div class="media-thumb-box ${color.is100 ? "is-100" : ""}" onclick="window.openViewer('${escapeHtml(item.id)}')" title="Ver contenido">
+                ${thumbInner}
+                ${countBadge}
+              </div>
 
-          <div class="obj-info-col">
-            <span class="obj-title">${escapeHtml(item.title)}</span>
-            ${item.description ? `<p class="obj-desc">${escapeHtml(item.description)}</p>` : ''}
-            ${toggleHtml}
-            <span class="obs-btn-slot">${obsButtonHtml}</span>
-          </div>
+              <div class="obj-info-col">
+                <span class="obj-title">${escapeHtml(item.title)}</span>
+                ${item.description ? `<p class="obj-desc">${escapeHtml(item.description)}</p>` : ""}
+                ${toggleHtml}
+                <span class="obs-btn-slot">${obsButtonHtml}</span>
+              </div>
 
-          <div class="obj-progress-col">
-            ${sliderHtml}
+              <div class="obj-progress-col">
+                ${sliderHtml}
 
-            <span class="progress-pill pill-${escapeHtml(item.id)}" style="background-color: ${color.bg}; color: ${color.text}; border-color: ${color.border};">
-              ${computeProgress(item)}%
-            </span>
+                <span class="progress-pill pill-${escapeHtml(item.id)}" style="background-color: ${color.bg}; color: ${color.text}; border-color: ${color.border};">
+                  ${computeProgress(item)}%
+                </span>
 
-            <div class="admin-actions">
-              <button class="btn-action-icon" title="Editar" onclick="window.openEditor('${escapeHtml(item.id)}')">
-                <i class="fa-solid fa-pen"></i>
-              </button>
-              <button class="btn-action-icon btn-delete" title="Eliminar" onclick="window.deleteObjective('${escapeHtml(item.id)}')">
-                <i class="fa-solid fa-trash"></i>
-              </button>
+                <div class="admin-actions">
+                  <button class="btn-action-icon" title="Editar" onclick="window.openEditor('${escapeHtml(item.id)}')">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <button class="btn-action-icon btn-delete" title="Eliminar" onclick="window.deleteObjective('${escapeHtml(item.id)}')">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      `;
-
-      // Panel de Observaciones (solo admin/superadmin/developer, solo bloque principal)
+          `;
       if (canManageObservations && depth === 0) {
         const obsPanel = document.createElement("div");
         obsPanel.className = "observations-panel";
@@ -2748,14 +2528,10 @@ async function forceLogout() {
         obsPanel.innerHTML = obsCount > 0 ? buildObservationsContent(item) : "";
         row.appendChild(obsPanel);
       }
-
-      // Contenedor de subfunciones (recursivo)
       const subWrap = document.createElement("div");
       subWrap.className = "subfunctions-wrap" + (isOpen ? " open" : "");
       subWrap.dataset.parentId = item.id;
-      subs.forEach(sub => subWrap.appendChild(buildRow(sub, depth + 1, item.id)));
-
-      // Boton para agregar subfuncion (solo en funciones de primer nivel)
+      subs.forEach((sub) => subWrap.appendChild(buildRow(sub, depth + 1, item.id)));
       if (addSubHtml) {
         const bar = document.createElement("div");
         bar.style.marginTop = "12px";
@@ -2765,127 +2541,108 @@ async function forceLogout() {
       } else {
         row.appendChild(subWrap);
       }
-
       return row;
     }
-
     function renderList() {
       const listContainer = document.getElementById("objectives-list");
       listContainer.innerHTML = "";
-
       if (objectives.length === 0) {
         listContainer.innerHTML = `
-          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:36px; text-align:center; color:#64748b;">
-            No hay funciones registradas.
-          </div>
-        `;
+              <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:36px; text-align:center; color:#64748b;">
+                No hay funciones registradas.
+              </div>
+            `;
         return;
       }
-
-      objectives.forEach(item => {
+      objectives.forEach((item) => {
         listContainer.appendChild(buildRow(item, 0, null));
       });
-
       attachDragHandlers();
     }
 
-    // ARRASTRAR Y SOLTAR PARA REORDENAR (por contenedor: nivel superior o subfunciones)
+    // ------------- Reordenar -------------
     function getContainerArray(container) {
       const pid = container.dataset.parentId;
       if (!pid) return objectives;
       const parent = findItem(pid);
       return parent ? parent.subfunctions : null;
     }
-
     function attachDragHandlers() {
-      document.querySelectorAll(".objective-row").forEach(row => {
+      document.querySelectorAll(".objective-row").forEach((row) => {
         const handle = row.querySelector(":scope > .row-main > .drag-handle");
         if (!handle) return;
-
         handle.setAttribute("draggable", "true");
-
         handle.addEventListener("dragstart", (e) => {
-          if (!isUserAdmin || !isEditingActive) { e.preventDefault(); return; }
+          if (!isUserAdmin || !isEditingActive) {
+            e.preventDefault();
+            return;
+          }
           row.classList.add("dragging");
           e.dataTransfer.effectAllowed = "move";
-          try { e.dataTransfer.setData("text/plain", row.dataset.id); } catch (err) {}
+          try {
+            e.dataTransfer.setData("text/plain", row.dataset.id);
+          } catch (err) {
+          }
         });
-
         handle.addEventListener("dragend", () => {
           row.classList.remove("dragging");
-          document.querySelectorAll(".objective-row").forEach(r => r.classList.remove("drop-target"));
+          document.querySelectorAll(".objective-row").forEach((r) => r.classList.remove("drop-target"));
           commitDragOrder(row.parentElement);
         });
-
         row.addEventListener("dragover", (e) => {
           if (!isUserAdmin || !isEditingActive) return;
           if (e.target.closest(".objective-row") !== row) return;
           const dragging = document.querySelector(".objective-row.dragging");
           if (!dragging || dragging === row) return;
-          // Solo se reordena dentro del mismo contenedor
           if (dragging.parentElement !== row.parentElement) return;
           e.preventDefault();
-
           const container = row.parentElement;
           const rect = row.getBoundingClientRect();
-          const after = (e.clientY - rect.top) > rect.height / 2;
-
-          document.querySelectorAll(".objective-row").forEach(r => r.classList.remove("drop-target"));
+          const after = e.clientY - rect.top > rect.height / 2;
+          document.querySelectorAll(".objective-row").forEach((r) => r.classList.remove("drop-target"));
           row.classList.add("drop-target");
-
           if (after) container.insertBefore(dragging, row.nextSibling);
           else container.insertBefore(dragging, row);
         });
-
         row.addEventListener("drop", (e) => {
           if (!isUserAdmin || !isEditingActive) return;
           if (e.target.closest(".objective-row") !== row) return;
           e.preventDefault();
-          document.querySelectorAll(".objective-row").forEach(r => r.classList.remove("drop-target"));
+          document.querySelectorAll(".objective-row").forEach((r) => r.classList.remove("drop-target"));
           commitDragOrder(row.parentElement);
         });
       });
     }
-
     function commitDragOrder(container) {
       if (!isUserAdmin || !isEditingActive || !container) return;
       const arr = getContainerArray(container);
       if (!arr) return;
-
-      const ids = Array.from(container.querySelectorAll(":scope > .objective-row")).map(r => r.dataset.id);
-      const reordered = ids.map(id => arr.find(o => o.id === id)).filter(Boolean);
+      const ids = Array.from(container.querySelectorAll(":scope > .objective-row")).map((r) => r.dataset.id);
+      const reordered = ids.map((id) => arr.find((o) => o.id === id)).filter(Boolean);
       if (reordered.length === arr.length) {
         arr.splice(0, arr.length, ...reordered);
         saveData();
       }
     }
-
-    // Alternar subfunciones
     window.toggleSubfunctions = function(id, btn) {
       const wrap = document.querySelector(`.subfunctions-wrap[data-parent-id="${CSS.escape(id)}"]`);
       if (!wrap) return;
       const open = wrap.classList.toggle("open");
       if (btn) btn.classList.toggle("open", open);
-      if (open) collapsedIds.delete(id); else collapsedIds.add(id);
+      if (open) collapsedIds.delete(id);
+      else collapsedIds.add(id);
     };
-
     window.handleSliderChange = function(id, val) {
       if (!isUserAdmin) return;
       const item = findItem(id);
       if (!item) return;
-      if (Array.isArray(item.subfunctions) && item.subfunctions.length > 0) return; // progreso calculado
-
+      if (Array.isArray(item.subfunctions) && item.subfunctions.length > 0) return;
       const p = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
       item.progress = p;
-
-      // Actualiza los porcentajes (incluye el promedio de la funcion padre)
       refreshProgressPills();
-
-      // Se persiste la fila de primer nivel que contiene este item
       const root = findTopLevel(id);
       if (root) persistOne(root);
     };
-
     function findTopLevel(id) {
       for (const o of objectives) {
         if (o.id === id) return o;
@@ -2893,7 +2650,6 @@ async function forceLogout() {
       }
       return null;
     }
-
     function containsId(list, id) {
       for (const o of list) {
         if (o.id === id) return true;
@@ -2901,10 +2657,9 @@ async function forceLogout() {
       }
       return false;
     }
-
     function refreshProgressPills() {
       const walk = (list) => {
-        list.forEach(o => {
+        list.forEach((o) => {
           const pill = document.querySelector(`.pill-${CSS.escape(o.id)}`);
           if (pill) {
             const p = computeProgress(o);
@@ -2919,7 +2674,6 @@ async function forceLogout() {
       };
       walk(objectives);
     }
-
     function addNewObjective() {
       if (!isUserAdmin) return;
       const item = {
@@ -2935,13 +2689,11 @@ async function forceLogout() {
       saveData();
       window.openEditor(item.id);
     }
-
     window.addSubfunction = function(parentId) {
       if (!isUserAdmin) return;
       const parent = findItem(parentId);
       if (!parent) return;
       if (!Array.isArray(parent.subfunctions)) parent.subfunctions = [];
-
       const sub = {
         id: newId(),
         title: "Nueva Subfunción",
@@ -2956,12 +2708,10 @@ async function forceLogout() {
       saveData();
       window.openEditor(sub.id);
     };
-
     window.deleteObjective = async function(id) {
       if (!isUserAdmin) return;
       const item = findItem(id);
       if (!item) return;
-
       if (confirm(`¿Eliminar "${item.title}"?`)) {
         await deleteObservationsForItem(item);
         removeItemById(id);
@@ -2970,68 +2720,56 @@ async function forceLogout() {
         await persistAll();
       }
     };
-
     function removeItemById(id) {
-      // Nivel superior
-      const topIdx = objectives.findIndex(o => o.id === id);
+      const topIdx = objectives.findIndex((o) => o.id === id);
       if (topIdx >= 0) {
         objectives.splice(topIdx, 1);
         return true;
       }
-      // Buscar en subfunciones (recursivo)
       for (const o of objectives) {
         if (removeFromArray(o.subfunctions || [], id)) return true;
       }
       return false;
     }
-
     function removeFromArray(arr, id) {
-      const idx = arr.findIndex(o => o.id === id);
-      if (idx >= 0) { arr.splice(idx, 1); return true; }
+      const idx = arr.findIndex((o) => o.id === id);
+      if (idx >= 0) {
+        arr.splice(idx, 1);
+        return true;
+      }
       for (const o of arr) {
         if (removeFromArray(o.subfunctions || [], id)) return true;
       }
       return false;
     }
 
-
-    // ============================================================
-    // VISOR DE MEDIOS (SLIDE)
-    // ============================================================
+    // ------------- Visor -------------
     window.openViewer = function(id) {
       const item = findItem(id);
       if (!item) return;
-
       viewerItems = Array.isArray(item.media) ? item.media : [];
       if (viewerItems.length === 0) return;
       viewerItemId = item.id;
-
       viewerIndex = 0;
       const track = document.getElementById("viewer-track");
       track.innerHTML = "";
       const pendingNotes = [];
-
-      viewerItems.forEach(m => {
+      viewerItems.forEach((m) => {
         const slide = document.createElement("div");
         slide.className = "viewer-slide";
-
         const wrap = document.createElement("div");
         wrap.className = "viewer-media";
         wrap.dataset.mediaIndex = viewerItems.indexOf(m);
-
         const obsEntry = getObservationEntry(item.id, m.url);
-
         if (m.type === "video") {
           const v = document.createElement("video");
-          v.src = window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' });
+          v.src = window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: "auto" });
           v.controls = true;
           v.playsInline = true;
           v.preload = "metadata";
           const poster = window.cloudinaryVideoPoster(m.url, { width: 1200 });
           if (poster) v.poster = poster;
           wrap.appendChild(v);
-
-          // Las notas tambien se muestran sobre el video
           const notes = Array.isArray(m.notes) ? m.notes : [];
           if (notes.length > 0) {
             const layer = document.createElement("div");
@@ -3049,21 +2787,17 @@ async function forceLogout() {
           }
         } else {
           const img = document.createElement("img");
-          img.src = window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: 'auto:good' });
+          img.src = window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: "auto:good" });
           img.alt = "";
           img.draggable = false;
           img.decoding = "async";
           wrap.appendChild(img);
-
-          const allStrokes = (Array.isArray(m.strokes) ? m.strokes : [])
-            .concat(obsEntry.strokes || []);
+          const allStrokes = (Array.isArray(m.strokes) ? m.strokes : []).concat(obsEntry.strokes || []);
           if (allStrokes.length > 0) {
             const canvas = document.createElement("canvas");
             wrap.appendChild(canvas);
             attachViewerStrokes(img, canvas, allStrokes);
           }
-
-          // Notas flotantes posicionadas sobre la imagen
           const notes = Array.isArray(m.notes) ? m.notes : [];
           if (notes.length > 0) {
             const layer = document.createElement("div");
@@ -3080,30 +2814,21 @@ async function forceLogout() {
             pendingNotes.push({ mediaEl: img, layer, notes: obsEntry.observations });
           }
         }
-
         slide.appendChild(wrap);
         track.appendChild(slide);
       });
-
-      // Mostrar el visor ANTES de posicionar las notas: con el modal en
-      // display:none la imagen mide 0 y las notas quedarian fuera de sitio.
       document.getElementById("viewer-modal").classList.add("active");
       updateViewerTransform();
-      pendingNotes.forEach(p => positionViewerNotes(p.mediaEl, p.layer, p.notes));
+      pendingNotes.forEach((p) => positionViewerNotes(p.mediaEl, p.layer, p.notes));
     };
-
-    // Abre el visor directamente en un medio concreto (usado por Observaciones).
     window.openViewerAt = function(id, mediaUrl) {
       window.openViewer(id);
-      const idx = viewerItems.findIndex(m => m.url === mediaUrl);
+      const idx = viewerItems.findIndex((m) => m.url === mediaUrl);
       if (idx > 0) {
         viewerIndex = idx;
         updateViewerTransform();
       }
     };
-
-    // Caja real del medio dentro de .viewer-media. Se usan offsets (no rects)
-    // para que el zoom/pan del visor no descuadre las notas.
     function getViewerMediaBox(mediaEl) {
       const wrap = mediaEl.closest(".viewer-media") || mediaEl.parentElement;
       if (!wrap) {
@@ -3116,7 +2841,6 @@ async function forceLogout() {
         height: mediaEl.offsetHeight
       };
     }
-
     function layoutViewerNoteLayer(mediaEl, layer, notes) {
       const box = getViewerMediaBox(mediaEl);
       if (!box.width || !box.height) return false;
@@ -3128,21 +2852,15 @@ async function forceLogout() {
       notes.forEach((n, i) => {
         const el = layer.querySelector(`[data-note="${i}"]`);
         if (!el) return;
-        el.style.left = (n.x * box.width) + "px";
-        el.style.top = (n.y * box.height) + "px";
+        el.style.left = n.x * box.width + "px";
+        el.style.top = n.y * box.height + "px";
       });
       return true;
     }
-
-    // Coloca las notas segun su posicion relativa al medio. Las coordenadas x/y
-    // son relativas al medio (0..1) pero NO se limitan a 0..1: asi una nota
-    // puede quedar fuera de la imagen (en la zona negra del visor).
     function positionViewerNotes(mediaEl, layer, notes) {
       let tries = 0;
       const place = () => {
         if (!layoutViewerNoteLayer(mediaEl, layer, notes)) {
-          // El medio aun no tiene tamano (p.ej. imagen no cargada todavia):
-          // reintenta unos frames para no dejar las notas sin colocar.
           if (++tries <= 120) requestAnimationFrame(place);
           return;
         }
@@ -3152,9 +2870,7 @@ async function forceLogout() {
             box = document.createElement("div");
             box.className = "viewer-note-box";
             box.dataset.note = i;
-            box.innerHTML =
-              `<div class="viewer-note-bar"><span class="viewer-note-grip" title="Nota">⠿</span></div>` +
-              `<div class="viewer-note-text"></div>`;
+            box.innerHTML = `<div class="viewer-note-bar"><span class="viewer-note-grip" title="Nota">⠿</span></div><div class="viewer-note-text"></div>`;
             layer.appendChild(box);
           }
           box.querySelector(".viewer-note-text").textContent = n.text || "";
@@ -3169,7 +2885,6 @@ async function forceLogout() {
       }
       mediaEl.addEventListener("load", place);
     }
-
     function sizeViewerCanvas(canvas, mediaEl, strokes) {
       const box = getViewerMediaBox(mediaEl);
       if (!box.width || !box.height) return false;
@@ -3183,13 +2898,9 @@ async function forceLogout() {
       drawStrokesOn(canvas, strokes);
       return true;
     }
-
     function attachViewerStrokes(img, canvas, strokes) {
       let tries = 0;
       const draw = () => {
-        // La imagen puede estar completa antes de entrar al DOM (cache/data URI):
-        // en ese momento mide 0 y el canvas se quedaria vacio. Reintenta unos
-        // frames hasta que el visor este visible.
         if (!sizeViewerCanvas(canvas, img, strokes) && tries < 120) {
           tries++;
           requestAnimationFrame(draw);
@@ -3198,15 +2909,12 @@ async function forceLogout() {
       if (img.complete) draw();
       else img.addEventListener("load", draw);
     }
-
-    // Dibuja un trazo/formas sobre el canvas (coordenadas normalizadas 0..1)
     function drawStrokesOn(canvas, strokes) {
       const ctx = canvas.getContext("2d");
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!strokes) return;
-      strokes.forEach(s => drawStroke(ctx, canvas, s));
+      strokes.forEach((s) => drawStroke(ctx, canvas, s));
     }
-
     function drawStroke(ctx, canvas, s) {
       const W = canvas.width, H = canvas.height;
       const color = s.color || "#ef4444";
@@ -3214,17 +2922,15 @@ async function forceLogout() {
       const pts = s.pts || [];
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = (s.w || 0.006) * W;
+      ctx.lineWidth = (s.w || 6e-3) * W;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-
       if (tool === "rect" && pts.length >= 2) {
         const x1 = pts[0].x * W, y1 = pts[0].y * H;
         const x2 = pts[pts.length - 1].x * W, y2 = pts[pts.length - 1].y * H;
         ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
         return;
       }
-
       if (tool === "arrow" && pts.length >= 2) {
         const x1 = pts[0].x * W, y1 = pts[0].y * H;
         const x2 = pts[pts.length - 1].x * W, y2 = pts[pts.length - 1].y * H;
@@ -3242,9 +2948,8 @@ async function forceLogout() {
         ctx.fill();
         return;
       }
-
       if (tool === "text" && pts.length >= 1) {
-        const size = (s.size || 12) * (W / 1000);   // 12px a 1000px de ancho
+        const size = (s.size || 12) * (W / 1e3);
         ctx.font = `${size}px Arial, Helvetica, sans-serif`;
         ctx.textBaseline = "top";
         const lines = String(s.text || "").split("\n");
@@ -3253,8 +2958,6 @@ async function forceLogout() {
         });
         return;
       }
-
-      // Trazo libre (pen)
       if (pts.length === 0) return;
       ctx.beginPath();
       pts.forEach((p, i) => {
@@ -3263,47 +2966,41 @@ async function forceLogout() {
         else ctx.lineTo(x, y);
       });
       if (pts.length === 1) {
-        ctx.arc(pts[0].x * W, pts[0].y * H, ((s.w || 0.006) * W) / 2, 0, Math.PI * 2);
+        ctx.arc(pts[0].x * W, pts[0].y * H, (s.w || 6e-3) * W / 2, 0, Math.PI * 2);
         ctx.fill();
       } else {
         ctx.stroke();
       }
     }
-
     function updateViewerTransform() {
       const track = document.getElementById("viewer-track");
       track.style.transform = `translateX(${-viewerIndex * 100}%)`;
     }
-
     function closeViewer() {
       const modal = document.getElementById("viewer-modal");
       modal.classList.remove("active");
-      document.querySelectorAll("#viewer-track video").forEach(v => v.pause());
+      document.querySelectorAll("#viewer-track video").forEach((v) => v.pause());
       document.getElementById("viewer-track").innerHTML = "";
       viewerItems = [];
       viewerIndex = 0;
       viewerItemId = null;
     }
-
     function viewerGo(delta) {
       const next = viewerIndex + delta;
       if (next < 0 || next >= viewerItems.length) return;
-      document.querySelectorAll("#viewer-track video").forEach(v => v.pause());
+      document.querySelectorAll("#viewer-track video").forEach((v) => v.pause());
       viewerIndex = next;
       updateViewerTransform();
     }
-
     function setupViewerGestures() {
       const stage = document.getElementById("viewer-stage");
       let startX = 0, startY = 0, dragging = false;
-
       stage.addEventListener("touchstart", (e) => {
         if (e.touches.length !== 1) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         dragging = true;
       }, { passive: true });
-
       stage.addEventListener("touchend", (e) => {
         if (!dragging) return;
         dragging = false;
@@ -3311,19 +3008,17 @@ async function forceLogout() {
         const dy = e.changedTouches[0].clientY - startY;
         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) viewerGo(dx < 0 ? 1 : -1);
       }, { passive: true });
-
       stage.addEventListener("wheel", (e) => {
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 30) {
           viewerGo(e.deltaX > 0 ? 1 : -1);
         }
       }, { passive: true });
-
-      // Arrastrar con el raton (escritorio) para pasar de imagen: mismo gesto
-      // que el swipe en movil.
       let mDown = false, mx0 = 0, my0 = 0;
       stage.addEventListener("mousedown", (e) => {
         if (e.button !== 0) return;
-        mDown = true; mx0 = e.clientX; my0 = e.clientY;
+        mDown = true;
+        mx0 = e.clientX;
+        my0 = e.clientY;
       });
       stage.addEventListener("mouseup", (e) => {
         if (!mDown) return;
@@ -3331,21 +3026,20 @@ async function forceLogout() {
         const dx = e.clientX - mx0, dy = e.clientY - my0;
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) viewerGo(dx < 0 ? 1 : -1);
       });
-      stage.addEventListener("mouseleave", () => { mDown = false; });
+      stage.addEventListener("mouseleave", () => {
+        mDown = false;
+      });
     }
 
-    // ============================================================
-    // EDITOR
-    // ============================================================
+    // ------------- Editor -------------
     window.openEditor = function(id) {
       if (!isUserAdmin) return;
       const item = findItem(id);
       if (!item) return;
-
       editingId = id;
       editorItem = JSON.parse(JSON.stringify(item));
       if (!Array.isArray(editorItem.media)) editorItem.media = [];
-      editorItem.media.forEach(m => {
+      editorItem.media.forEach((m) => {
         if (!Array.isArray(m.strokes)) m.strokes = [];
         if (!Array.isArray(m.notes)) m.notes = [];
         const obs = getObservationEntry(id, m.url);
@@ -3353,37 +3047,29 @@ async function forceLogout() {
         m.observationStrokes = JSON.parse(JSON.stringify(obs.strokes || []));
       });
       if (!Array.isArray(editorItem.subfunctions)) editorItem.subfunctions = [];
-      editorOriginalMediaUrls = editorItem.media.map(m => m.url);
-
+      editorOriginalMediaUrls = editorItem.media.map((m) => m.url);
       document.getElementById("ed-title").value = editorItem.title || "";
       document.getElementById("ed-desc").value = editorItem.description || "";
-
-      // Selecciona la primera imagen para dibujar
-      activeMediaIndex = editorItem.media.findIndex(m => m.type === "image");
+      activeMediaIndex = editorItem.media.findIndex((m) => m.type === "image");
       if (activeMediaIndex < 0 && editorItem.media.length > 0) activeMediaIndex = 0;
-
       editorZoom = 1;
       editorPan = { x: 0, y: 0 };
       drawTool = "pen";
       activeNoteId = null;
-      observationMode = canManageObservations && editorItem.media.some(m =>
-        (Array.isArray(m.observations) && m.observations.length > 0) ||
-        (Array.isArray(m.observationStrokes) && m.observationStrokes.length > 0)
+      observationMode = canManageObservations && editorItem.media.some(
+        (m) => Array.isArray(m.observations) && m.observations.length > 0 || Array.isArray(m.observationStrokes) && m.observationStrokes.length > 0
       );
       updateObservationUI();
-
       renderMediaList();
       renderEditorStage();
       document.getElementById("editor-modal").classList.add("active");
     };
-
     function isSubfunctionId(id) {
       for (const o of objectives) {
-        if ((o.subfunctions || []).some(s => s.id === id)) return true;
+        if ((o.subfunctions || []).some((s) => s.id === id)) return true;
       }
       return false;
     }
-
     function closeEditor() {
       document.getElementById("editor-modal").classList.remove("active");
       editorItem = null;
@@ -3402,19 +3088,17 @@ async function forceLogout() {
       editorObsNotesLayer = null;
       updateObservationUI();
     }
-
     function mediaInfoText(m) {
       const nCount = Array.isArray(m.notes) ? m.notes.length : 0;
       const sCount = Array.isArray(m.strokes) ? m.strokes.length : 0;
       const oCount = Array.isArray(m.observations) ? m.observations.length : 0;
       const parts = [];
-      if (nCount > 0) parts.push(`${nCount} nota${nCount === 1 ? '' : 's'}`);
-      if (sCount > 0) parts.push(`${sCount} trazo${sCount === 1 ? '' : 's'}`);
-      if (oCount > 0) parts.push(`${oCount} observación${oCount === 1 ? '' : 'es'}`);
+      if (nCount > 0) parts.push(`${nCount} nota${nCount === 1 ? "" : "s"}`);
+      if (sCount > 0) parts.push(`${sCount} trazo${sCount === 1 ? "" : "s"}`);
+      if (oCount > 0) parts.push(`${oCount} observación${oCount === 1 ? "" : "es"}`);
       if (m.type === "video") parts.unshift("Video");
-      return parts.length ? parts.join(' · ') : 'Sin anotaciones';
+      return parts.length ? parts.join(" · ") : "Sin anotaciones";
     }
-
     function updateMediaListInfo() {
       if (!editorItem) return;
       document.querySelectorAll("#media-list .media-item").forEach((el, idx) => {
@@ -3423,34 +3107,23 @@ async function forceLogout() {
         if (m && span) span.textContent = mediaInfoText(m);
       });
     }
-
     function renderMediaList() {
       const wrap = document.getElementById("media-list");
       wrap.innerHTML = "";
-
       if (!editorItem || editorItem.media.length === 0) return;
-
       editorItem.media.forEach((m, idx) => {
         const el = document.createElement("div");
         el.className = "media-item" + (idx === activeMediaIndex ? " active" : "");
-
-        const videoPoster = m.type === "video" ? window.cloudinaryVideoPoster(m.url, { width: 300 }) : '';
-        const thumbHtml = m.type === "video"
-          ? (videoPoster
-              ? `<img src="${escapeHtml(videoPoster)}" alt="" loading="lazy" decoding="async">`
-              : `<video src="${escapeHtml(m.url)}" muted preload="metadata"></video>`)
-          : `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 200, height: 200, crop: 'fill' }))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
-
+        const videoPoster = m.type === "video" ? window.cloudinaryVideoPoster(m.url, { width: 300 }) : "";
+        const thumbHtml = m.type === "video" ? videoPoster ? `<img src="${escapeHtml(videoPoster)}" alt="" loading="lazy" decoding="async">` : `<video src="${escapeHtml(m.url)}" muted preload="metadata"></video>` : `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 200, height: 200, crop: "fill" }))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
         const infoHtml = `<span style="font-size:12px;color:#94a3b8;">${mediaInfoText(m)}</span>`;
-
         el.innerHTML = `
-          <div class="media-item-thumb">${thumbHtml}</div>
-          <div class="media-item-body">
-            ${infoHtml}
-          </div>
-          <button class="media-remove" data-role="remove" title="Quitar">&times;</button>
-        `;
-
+              <div class="media-item-thumb">${thumbHtml}</div>
+              <div class="media-item-body">
+                ${infoHtml}
+              </div>
+              <button class="media-remove" data-role="remove" title="Quitar">&times;</button>
+            `;
         el.querySelector(".media-item-thumb").addEventListener("click", () => {
           activeMediaIndex = idx;
           activeNoteId = null;
@@ -3459,21 +3132,15 @@ async function forceLogout() {
           renderMediaList();
           renderEditorStage();
         });
-
         el.querySelector('[data-role="remove"]').addEventListener("click", () => {
           editorItem.media.splice(idx, 1);
           if (activeMediaIndex >= editorItem.media.length) activeMediaIndex = editorItem.media.length - 1;
           renderMediaList();
           renderEditorStage();
         });
-
         wrap.appendChild(el);
       });
     }
-
-    // Alinea la capa de notas y el canvas con la caja real del medio. El
-    // zoom-layer puede ser mas ancho que la imagen, asi que sin este offset
-    // las notas se guardaban desplazadas respecto a la imagen.
     function layoutEditorMediaLayer(layer, mediaEl) {
       const width = mediaEl.offsetWidth;
       const height = mediaEl.offsetHeight;
@@ -3485,7 +3152,6 @@ async function forceLogout() {
       layer.style.setProperty("--note-scale", width / NOTE_REFERENCE_WIDTH);
       return true;
     }
-
     function layoutEditorCanvas(canvas, mediaEl) {
       const width = mediaEl.offsetWidth;
       const height = mediaEl.offsetHeight;
@@ -3499,27 +3165,16 @@ async function forceLogout() {
       canvas.height = Math.max(1, Math.round(height * dpr));
       return true;
     }
-
-    // Las observaciones ya guardadas deben verse al reabrir el editor, aunque
-    // el modo Observaciones no esté activo. El modo solo decide dónde se
-    // agregan las notas/trazos nuevos.
     function shouldShowObservations(m) {
       if (!canManageObservations) return false;
       if (observationMode) return true;
-      return (Array.isArray(m && m.observations) && m.observations.length > 0) ||
-        (Array.isArray(m && m.observationStrokes) && m.observationStrokes.length > 0);
+      return Array.isArray(m && m.observations) && m.observations.length > 0 || Array.isArray(m && m.observationStrokes) && m.observationStrokes.length > 0;
     }
-
-    // Los dibujos públicos siempre se ven; las observaciones se suman encima
-    // sin ocultar lo que ya había.
     function editorVisibleStrokes(m) {
       const pub = Array.isArray(m && m.strokes) ? m.strokes : [];
       const obs = Array.isArray(m && m.observationStrokes) ? m.observationStrokes : [];
       return shouldShowObservations(m) ? pub.concat(obs) : pub;
     }
-
-    // Vuelve a pintar solo las capas de notas. Evita reconstruir la imagen
-    // entera (y su parpadeo) cada vez que se agrega una nota u observación.
     function refreshEditorNotes() {
       if (!editorActiveMedia || !editorNotesMediaEl || !editorPublicNotesLayer || !editorZoomLayerEl) {
         renderEditorStage();
@@ -3542,7 +3197,6 @@ async function forceLogout() {
       }
       if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
     }
-
     function renderEditorStage() {
       const stage = document.getElementById("editor-stage");
       const toolbar = document.getElementById("draw-toolbar");
@@ -3554,9 +3208,7 @@ async function forceLogout() {
       editorActiveMedia = null;
       editorPublicNotesLayer = null;
       editorObsNotesLayer = null;
-
-      const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
-
+      const m = editorItem && activeMediaIndex >= 0 ? editorItem.media[activeMediaIndex] : null;
       if (!m) {
         stage.innerHTML = `<div class="editor-empty">Agrega una imagen o video</div>`;
         editorCanvasEl = null;
@@ -3564,24 +3216,19 @@ async function forceLogout() {
         imgElRef = null;
         return;
       }
-
       if (!Array.isArray(m.notes)) m.notes = [];
       if (!Array.isArray(m.strokes)) m.strokes = [];
       if (!Array.isArray(m.observations)) m.observations = [];
       if (!Array.isArray(m.observationStrokes)) m.observationStrokes = [];
-
       const activeStrokes = observationMode ? m.observationStrokes : m.strokes;
-
       if (m.type === "video") {
-        // Contenedor para poder poner notas tambien sobre el video
         const vidLayer = document.createElement("div");
         vidLayer.className = "editor-zoom-layer";
         const videoPoster = window.cloudinaryVideoPoster(m.url, { width: 1200 });
-        vidLayer.innerHTML = `<video src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' }))}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} preload="metadata" controls playsinline></video>`;
+        vidLayer.innerHTML = `<video src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: "auto" }))}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ""} preload="metadata" controls playsinline></video>`;
         stage.appendChild(vidLayer);
-
         const videoEl = vidLayer.querySelector("video");
-        imgElRef = videoEl;           // se usa como referencia para posicionar notas
+        imgElRef = videoEl;
         editorZoomLayerEl = vidLayer;
         editorNotesMediaEl = videoEl;
         editorActiveMedia = m;
@@ -3594,12 +3241,8 @@ async function forceLogout() {
           editorObsNotesLayer.className = "editor-notes-layer";
           vidLayer.appendChild(editorObsNotesLayer);
         }
-
         editorCanvasEl = null;
         editorSetupCanvasFn = null;
-
-        // Las capas se ajustan a la caja real del video en cuanto se conocen
-        // sus dimensiones.
         const rerender = () => {
           if (!layoutEditorMediaLayer(editorPublicNotesLayer, videoEl)) return false;
           renderEditorNotes(editorPublicNotesLayer, videoEl, m, m.notes, false, false);
@@ -3613,16 +3256,12 @@ async function forceLogout() {
         videoEl.addEventListener("loadedmetadata", rerender);
         videoEl.addEventListener("load", rerender);
         videoEl.addEventListener("loadeddata", rerender);
-
         return;
       }
-
-      // Capa con zoom/pan que contiene imagen + canvas + notas
       const zoomLayer = document.createElement("div");
       zoomLayer.className = "editor-zoom-layer";
-      zoomLayer.innerHTML = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: 'auto:good' }))}" alt="" draggable="false" loading="lazy" decoding="async"><canvas></canvas>`;
+      zoomLayer.innerHTML = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: "auto:good" }))}" alt="" draggable="false" loading="lazy" decoding="async"><canvas></canvas>`;
       stage.appendChild(zoomLayer);
-
       const imgEl = zoomLayer.querySelector("img");
       imgElRef = imgEl;
       const canvas = zoomLayer.querySelector("canvas");
@@ -3638,12 +3277,10 @@ async function forceLogout() {
         editorObsNotesLayer.className = "editor-notes-layer";
         zoomLayer.appendChild(editorObsNotesLayer);
       }
-
       const applyZoom = () => {
         zoomLayer.style.transform = `translate(${editorPan.x}px, ${editorPan.y}px) scale(${editorZoom})`;
       };
       applyZoom();
-
       const setupCanvas = () => {
         if (!layoutEditorCanvas(canvas, imgEl)) return;
         if (!layoutEditorMediaLayer(editorPublicNotesLayer, imgEl)) return;
@@ -3652,30 +3289,22 @@ async function forceLogout() {
         renderEditorNotes(editorPublicNotesLayer, imgEl, m, m.notes, false, false);
         if (editorObsNotesLayer) renderEditorNotes(editorObsNotesLayer, imgEl, m, m.observations, true, false);
       };
-
       editorCanvasEl = canvas;
       editorSetupCanvasFn = setupCanvas;
-
       if (imgEl.complete) setupCanvas();
       imgEl.addEventListener("load", setupCanvas);
-
       toolbar.appendChild(buildToolbar());
-
-      // Clases de modo
       if (drawTool === "pen" || drawTool === "rect" || drawTool === "arrow" || drawTool === "text") {
         stage.classList.add("drawing");
       }
       stage.classList.add("tool-" + drawTool);
-
       const getPos = (ev) => {
         const r = canvas.getBoundingClientRect();
         const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
         const cy = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top;
         return { x: cx / r.width, y: cy / r.height };
       };
-
       const isShapeTool = () => drawTool === "pen" || drawTool === "rect" || drawTool === "arrow";
-
       const start = (ev) => {
         if (!isShapeTool()) return;
         ev.preventDefault();
@@ -3693,25 +3322,18 @@ async function forceLogout() {
         else currentStroke.pts[1] = p;
         drawStrokesOn(canvas, editorVisibleStrokes(m).concat([currentStroke]));
       };
-
       canvas.addEventListener("mousedown", start);
       canvas.addEventListener("mousemove", move);
       canvas.addEventListener("touchstart", start, { passive: false });
       canvas.addEventListener("touchmove", move, { passive: false });
-
-      // Colocar texto (Arial 12) con un clic: entrada flotante directa
       canvas.addEventListener("click", (ev) => {
         if (drawTool !== "text") return;
         openTextInput(zoomLayer, canvas, imgEl, m, getPos(ev), activeStrokes);
       });
-
-      // Herramienta Nota: un clic sobre la imagen crea una nota en esa posicion
       canvas.addEventListener("click", (ev) => {
         if (drawTool !== "note") return;
         addNoteAt(getPos(ev));
       });
-
-      // Herramienta de mano (pan)
       let panning = false, panStart = null;
       stage.addEventListener("mousedown", (ev) => {
         if (drawTool !== "pan") return;
@@ -3734,25 +3356,23 @@ async function forceLogout() {
         editorPan = { x: ev.touches[0].clientX - panStart.x, y: ev.touches[0].clientY - panStart.y };
         applyZoom();
       }, { passive: true });
-      const stopPan = () => { panning = false; };
+      const stopPan = () => {
+        panning = false;
+      };
       window.addEventListener("mouseup", stopPan);
       window.addEventListener("touchend", stopPan);
     }
-
-    // Entrada flotante para la herramienta Texto (Arial 12), sin prompt
     function openTextInput(container, canvas, imgEl, m, p, strokes) {
       const existing = container.querySelector(".editor-text-input");
       if (existing) existing.remove();
-
       const inp = document.createElement("input");
       inp.type = "text";
       inp.className = "editor-text-input";
       inp.placeholder = "Escribe y pulsa Enter";
-      inp.style.left = (p.x * 100) + "%";
-      inp.style.top = (p.y * 100) + "%";
+      inp.style.left = p.x * 100 + "%";
+      inp.style.top = p.y * 100 + "%";
       container.appendChild(inp);
       inp.focus();
-
       let done = false;
       const commit = () => {
         if (done) return;
@@ -3761,70 +3381,59 @@ async function forceLogout() {
         inp.remove();
         if (text && text.trim() !== "") {
           const target = strokes || m.strokes;
-          target.push({ tool: "text", color: drawColor, size: 12, text: text, pts: [{ x: p.x, y: p.y }] });
+          target.push({ tool: "text", color: drawColor, size: 12, text, pts: [{ x: p.x, y: p.y }] });
           drawStrokesOn(canvas, editorVisibleStrokes(m));
           updateMediaListInfo();
         }
       };
       inp.addEventListener("keydown", (e) => {
         e.stopPropagation();
-        if (e.key === "Enter") { e.preventDefault(); commit(); }
-        else if (e.key === "Escape") { done = true; inp.remove(); }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        } else if (e.key === "Escape") {
+          done = true;
+          inp.remove();
+        }
       });
       inp.addEventListener("blur", commit);
       inp.addEventListener("mousedown", (e) => e.stopPropagation());
       inp.addEventListener("click", (e) => e.stopPropagation());
     }
-
-    // Renderiza las notas como cuadros movibles sobre la imagen del editor.
-    // El texto se edita directamente en el cuadro; se arrastra desde su barra.
     function createEditorNoteBox(n, layer, imgEl, m, notes, isObs, animate = true) {
       const box = document.createElement("div");
-      box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") +
-        (isObs ? " is-observation" : "");
+      box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") + (isObs ? " is-observation" : "");
       box.dataset.id = n.id;
-      box.style.left = (n.x * 100) + "%";
-      box.style.top = (n.y * 100) + "%";
+      box.style.left = n.x * 100 + "%";
+      box.style.top = n.y * 100 + "%";
       if (!animate) box.style.animation = "none";
-      box.innerHTML =
-        `<div class="note-bar">` +
-          `<span class="note-grip" title="Arrastrar">⠿</span>` +
-          `<button class="note-del" title="Eliminar nota">&times;</button>` +
-        `</div>` +
-        `<div class="note-input" contenteditable="true" data-ph="Escribe la nota…"></div>`;
-
-      // Texto editable directamente en el cuadro (sin ventanas emergentes)
+      box.innerHTML = `<div class="note-bar"><span class="note-grip" title="Arrastrar">⠿</span><button class="note-del" title="Eliminar nota">&times;</button></div><div class="note-input" contenteditable="true" data-ph="Escribe la nota…"></div>`;
       const input = box.querySelector(".note-input");
       input.textContent = n.text || "";
-      input.addEventListener("input", () => { n.text = input.textContent; });
-      // Evita que escribir arrastre la nota o dispare el dibujo
+      input.addEventListener("input", () => {
+        n.text = input.textContent;
+      });
       input.addEventListener("mousedown", (e) => e.stopPropagation());
       input.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
-
       box.querySelector(".note-del").addEventListener("click", (e) => {
         e.stopPropagation();
-        const idx = (notes || []).findIndex(x => x.id === n.id);
+        const idx = (notes || []).findIndex((x) => x.id === n.id);
         if (idx >= 0) notes.splice(idx, 1);
         if (activeNoteId === n.id) activeNoteId = null;
         renderEditorNotes(layer, imgEl, m, notes, isObs, false);
         updateMediaListInfo();
       });
-
-      // Arrastrar la nota desde su barra superior
       const bar = box.querySelector(".note-bar");
       bar.addEventListener("mousedown", (e) => startNoteDrag(e, box, n, imgEl, layer, m));
       bar.addEventListener("touchstart", (e) => startNoteDrag(e, box, n, imgEl, layer, m), { passive: false });
       return box;
     }
-
     function renderEditorNotes(layer, imgEl, m, notes, isObs, animate = true) {
       layer.innerHTML = "";
       (notes || []).forEach((n) => {
         layer.appendChild(createEditorNoteBox(n, layer, imgEl, m, notes, isObs, animate));
       });
     }
-
-    // Agrega solo la nota nueva: no vuelve a crear las que ya estaban.
     function addEditorNoteToStage(note, m, notes, isObs) {
       if (!editorItem || !editorNotesMediaEl || !editorPublicNotesLayer || !editorZoomLayerEl || editorActiveMedia !== m) {
         renderEditorStage();
@@ -3839,12 +3448,10 @@ async function forceLogout() {
         else editorPublicNotesLayer = layer;
         layoutEditorMediaLayer(layer, editorNotesMediaEl);
       }
-      editorZoomLayerEl.querySelectorAll(".editor-note.active").forEach(el => el.classList.remove("active"));
+      editorZoomLayerEl.querySelectorAll(".editor-note.active").forEach((el) => el.classList.remove("active"));
       layer.appendChild(createEditorNoteBox(note, layer, editorNotesMediaEl, m, notes, isObs));
       if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
     }
-
-    // Deja el cursor listo para escribir en la nota recien creada
     function focusNoteInput() {
       const input = document.querySelector(".editor-note.active .note-input");
       if (!input) return;
@@ -3856,10 +3463,8 @@ async function forceLogout() {
       sel.removeAllRanges();
       sel.addRange(range);
     }
-
-    // Crea una nota en la posicion indicada (clic con la herramienta Nota)
     function addNoteAt(p) {
-      const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
+      const m = editorItem && activeMediaIndex >= 0 ? editorItem.media[activeMediaIndex] : null;
       if (!m || m.type !== "image") return;
       if (observationMode) {
         if (!Array.isArray(m.observations)) m.observations = [];
@@ -3874,15 +3479,15 @@ async function forceLogout() {
       updateMediaListInfo();
       requestAnimationFrame(focusNoteInput);
     }
-
-    // Crea una nota pública o una observación privada sobre la imagen.
-    // El cuadro aparece de inmediato sobre el medio y queda listo para escribir.
     function addNoteFromButton(mode) {
       if (mode === "observation" && !canManageObservations) return;
-      if (!editorItem || editorItem.media.length === 0) { alert("Primero agrega una imagen o un video."); return; }
+      if (!editorItem || editorItem.media.length === 0) {
+        alert("Primero agrega una imagen o un video.");
+        return;
+      }
       if (mode) observationMode = mode === "observation";
       if (activeMediaIndex < 0) {
-        activeMediaIndex = editorItem.media.findIndex(x => x.type === "image");
+        activeMediaIndex = editorItem.media.findIndex((x) => x.type === "image");
         if (activeMediaIndex < 0) activeMediaIndex = 0;
       }
       const m = editorItem.media[activeMediaIndex];
@@ -3907,23 +3512,20 @@ async function forceLogout() {
       updateMediaListInfo();
       requestAnimationFrame(focusNoteInput);
     }
-
     function startNoteDrag(ev, box, note, imgEl, layer, m) {
       if (ev.target.classList.contains("note-del")) return;
       ev.stopPropagation();
       ev.preventDefault();
       activeNoteId = note.id;
-      layer.querySelectorAll(".editor-note").forEach(b => b.classList.toggle("active", b.dataset.id === note.id));
-
+      layer.querySelectorAll(".editor-note").forEach((b) => b.classList.toggle("active", b.dataset.id === note.id));
       const rect = imgEl.getBoundingClientRect();
       const move = (e) => {
-        const cx = (e.touches ? e.touches[0].clientX : e.clientX);
-        const cy = (e.touches ? e.touches[0].clientY : e.clientY);
-        // Se permite colocar la nota dentro o fuera de la imagen (sin recortar)
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
         note.x = (cx - rect.left) / rect.width;
         note.y = (cy - rect.top) / rect.height;
-        box.style.left = (note.x * 100) + "%";
-        box.style.top = (note.y * 100) + "%";
+        box.style.left = note.x * 100 + "%";
+        box.style.top = note.y * 100 + "%";
       };
       const up = () => {
         window.removeEventListener("mousemove", move);
@@ -3936,10 +3538,9 @@ async function forceLogout() {
       window.addEventListener("mouseup", up);
       window.addEventListener("touchend", up);
     }
-
     function endStroke() {
       if (!isDrawing || !currentStroke) return;
-      const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
+      const m = editorItem && activeMediaIndex >= 0 ? editorItem.media[activeMediaIndex] : null;
       isDrawing = false;
       if (m && m.type === "image") {
         if (observationMode) {
@@ -3954,14 +3555,12 @@ async function forceLogout() {
       }
       currentStroke = null;
     }
-
     function buildToolbar() {
       const wrap = document.createElement("div");
       wrap.style.display = "flex";
       wrap.style.alignItems = "center";
       wrap.style.gap = "8px";
       wrap.style.flexWrap = "wrap";
-
       const tools = [
         { id: "pen", icon: "fa-pencil", title: "Lápiz" },
         { id: "rect", icon: "fa-vector-square", title: "Rectángulo" },
@@ -3970,66 +3569,71 @@ async function forceLogout() {
         { id: "note", icon: "fa-note-sticky", title: "Nota" },
         { id: "pan", icon: "fa-hand", title: "Mover" }
       ];
-      tools.forEach(t => {
+      tools.forEach((t) => {
         const b = document.createElement("button");
         b.className = "tool-btn" + (drawTool === t.id ? " active" : "");
         b.title = t.title;
         b.innerHTML = `<i class="fa-solid ${t.icon}"></i>`;
-        b.addEventListener("click", () => { drawTool = t.id; renderEditorStage(); });
+        b.addEventListener("click", () => {
+          drawTool = t.id;
+          renderEditorStage();
+        });
         wrap.appendChild(b);
       });
-
       const sep = document.createElement("span");
       sep.style.cssText = "width:1px;height:22px;background:#cbd5e1;margin:0 2px;";
       wrap.appendChild(sep);
-
       const colors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#0f172a", "#ffffff"];
-      colors.forEach(c => {
+      colors.forEach((c) => {
         const sw = document.createElement("div");
         sw.className = "swatch" + (c === drawColor ? " active" : "");
         sw.style.background = c;
         sw.title = "Color";
-        sw.addEventListener("click", () => { drawColor = c; renderEditorStage(); });
+        sw.addEventListener("click", () => {
+          drawColor = c;
+          renderEditorStage();
+        });
         wrap.appendChild(sw);
       });
-
-      [3, 6, 12].forEach(sz => {
+      [3, 6, 12].forEach((sz) => {
         const b = document.createElement("div");
         b.className = "size-dot" + (sz === drawSize ? " active" : "");
         b.innerHTML = `<span style="width:${sz + 2}px;height:${sz + 2}px;"></span>`;
         b.title = "Grosor";
-        b.addEventListener("click", () => { drawSize = sz; renderEditorStage(); });
+        b.addEventListener("click", () => {
+          drawSize = sz;
+          renderEditorStage();
+        });
         wrap.appendChild(b);
       });
-
       const sep2 = document.createElement("span");
       sep2.style.cssText = "width:1px;height:22px;background:#cbd5e1;margin:0 2px;";
       wrap.appendChild(sep2);
-
-      // Zoom
       const btnOut = document.createElement("button");
       btnOut.className = "tool-btn";
       btnOut.title = "Alejar";
       btnOut.innerHTML = `<i class="fa-solid fa-magnifying-glass-minus"></i>`;
-      btnOut.addEventListener("click", () => { editorZoom = Math.max(1, editorZoom - 0.5); renderEditorStage(); });
+      btnOut.addEventListener("click", () => {
+        editorZoom = Math.max(1, editorZoom - 0.5);
+        renderEditorStage();
+      });
       wrap.appendChild(btnOut);
-
       const zoomLabel = document.createElement("span");
       zoomLabel.style.cssText = "font-size:12px;font-weight:700;color:#475569;min-width:34px;text-align:center;";
       zoomLabel.textContent = Math.round(editorZoom * 100) + "%";
       wrap.appendChild(zoomLabel);
-
       const btnIn = document.createElement("button");
       btnIn.className = "tool-btn";
       btnIn.title = "Acercar";
       btnIn.innerHTML = `<i class="fa-solid fa-magnifying-glass-plus"></i>`;
-      btnIn.addEventListener("click", () => { editorZoom = Math.min(4, editorZoom + 0.5); renderEditorStage(); });
+      btnIn.addEventListener("click", () => {
+        editorZoom = Math.min(4, editorZoom + 0.5);
+        renderEditorStage();
+      });
       wrap.appendChild(btnIn);
-
       const sep3 = document.createElement("span");
       sep3.style.cssText = "width:1px;height:22px;background:#cbd5e1;margin:0 2px;";
       wrap.appendChild(sep3);
-
       const undo = document.createElement("button");
       undo.className = "tool-btn";
       undo.title = "Deshacer";
@@ -4037,10 +3641,13 @@ async function forceLogout() {
       undo.addEventListener("click", () => {
         const m = editorItem.media[activeMediaIndex];
         const strokes = m && (observationMode ? m.observationStrokes : m.strokes);
-        if (strokes && strokes.length > 0) { strokes.pop(); refreshEditorNotes(); updateMediaListInfo(); }
+        if (strokes && strokes.length > 0) {
+          strokes.pop();
+          refreshEditorNotes();
+          updateMediaListInfo();
+        }
       });
       wrap.appendChild(undo);
-
       const clear = document.createElement("button");
       clear.className = "tool-btn";
       clear.title = "Limpiar dibujos";
@@ -4055,13 +3662,10 @@ async function forceLogout() {
         }
       });
       wrap.appendChild(clear);
-
       return wrap;
     }
 
-    // ============================================================
-    // SUBIDA A CLOUDINARY (drag & drop)
-    // ============================================================
+    // ------------- Carga de medios -------------
     async function uploadToCloudinary(file) {
       const isVideo = file.type.startsWith("video/");
       const data = await window.MTCloudinary.upload(file, {
@@ -4073,23 +3677,19 @@ async function forceLogout() {
       });
       return { type: isVideo ? "video" : "image", url: data.secure_url, notes: [], strokes: [] };
     }
-
     async function handleFiles(fileList) {
       if (!editorItem) return;
-      const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/") || f.type.startsWith("video/"));
+      const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
       if (files.length === 0) return;
-
       const dz = document.getElementById("dropzone");
       dz.classList.add("uploading");
       dz.textContent = "Subiendo...";
-
       try {
         for (const file of files) {
           const media = await uploadToCloudinary(file);
           editorItem.media.push(media);
         }
-        // Selecciona la última imagen agregada para dibujar
-        const lastImg = editorItem.media.map(m => m.type).lastIndexOf("image");
+        const lastImg = editorItem.media.map((m) => m.type).lastIndexOf("image");
         if (lastImg >= 0) activeMediaIndex = lastImg;
         else activeMediaIndex = editorItem.media.length - 1;
       } catch (e) {
@@ -4102,57 +3702,47 @@ async function forceLogout() {
         renderEditorStage();
       }
     }
-
     async function saveEditor() {
       if (!isUserAdmin || !editorItem) return;
       const item = findItem(editorItem.id);
       if (!item) return;
-
       item.title = document.getElementById("ed-title").value.trim() || item.title;
       item.description = document.getElementById("ed-desc").value.trim();
-      item.media = editorItem.media.map(m => ({
+      item.media = editorItem.media.map((m) => ({
         type: m.type,
         url: m.url,
-        notes: (m.notes || [])
-          .filter(n => (n.text || "").trim() !== "")
-          .map(n => ({ id: n.id, text: (n.text || "").trim(), x: n.x, y: n.y })),
+        notes: (m.notes || []).filter((n) => (n.text || "").trim() !== "").map((n) => ({ id: n.id, text: (n.text || "").trim(), x: n.x, y: n.y })),
         strokes: m.strokes || []
       }));
-
-      // Las subfunciones se administran desde la lista, aqui se conservan
       if (!Array.isArray(item.subfunctions)) item.subfunctions = [];
-
       if (canManageObservations) {
         let observationsSaved = true;
         let hadObservations = false;
         for (const m of editorItem.media) {
-          m.observations = (m.observations || []).filter(n => (n.text || "").trim() !== "");
+          m.observations = (m.observations || []).filter((n) => (n.text || "").trim() !== "");
           if (m.observations.length > 0) hadObservations = true;
-          if (!(await persistMediaObservations(editorItem.id, m))) observationsSaved = false;
+          if (!await persistMediaObservations(editorItem.id, m)) observationsSaved = false;
         }
         if (!observationsSaved) {
-          // No cerrar: las observaciones siguen en el editor para reintentar.
           await persistAll();
           toast("Las Observaciones no se guardaron. Revisa la tabla/permisos y vuelve a intentar.", "err");
           return;
         }
-        const currentUrls = new Set(editorItem.media.map(m => m.url));
+        const currentUrls = new Set(editorItem.media.map((m) => m.url));
         for (const url of editorOriginalMediaUrls) {
           if (!currentUrls.has(url)) await deleteObservationsForMedia(editorItem.id, url);
         }
         if (hadObservations) toast("Observaciones guardadas.", "ok");
       }
-
       closeEditor();
       renderList();
       await persistAll();
     }
 
+    // ------------- Eventos -------------
     function setupEvents() {
       document.getElementById("btn-toggle-admin").addEventListener("click", toggleEditMode);
       document.getElementById("btn-add-inline").addEventListener("click", addNewObjective);
-
-      // Botones de subfunciones en la lista (delegacion de eventos)
       document.getElementById("objectives-list").addEventListener("click", async (e) => {
         const toggle = e.target.closest('[data-role="toggle-sub"]');
         if (toggle) {
@@ -4166,8 +3756,6 @@ async function forceLogout() {
           window.addSubfunction(addSub.dataset.id);
           return;
         }
-
-        // Observaciones (solo admin/superadmin/developer)
         const obsToggle = e.target.closest('[data-role="toggle-obs"]');
         if (obsToggle) {
           e.stopPropagation();
@@ -4176,14 +3764,12 @@ async function forceLogout() {
           if (panel) panel.classList.toggle("open");
           return;
         }
-
         const obsView = e.target.closest('[data-role="obs-view"]');
         if (obsView) {
           e.stopPropagation();
           window.openViewerAt(obsView.dataset.itemId, obsView.dataset.mediaUrl);
           return;
         }
-
         const obsDelete = e.target.closest('[data-role="obs-delete"]');
         if (obsDelete) {
           e.stopPropagation();
@@ -4192,12 +3778,11 @@ async function forceLogout() {
           const media = findMediaByUrl(itemId, mediaUrl);
           if (!media) return;
           const entry = getObservationEntry(itemId, mediaUrl);
-          entry.observations = entry.observations.filter(o => o.id !== obsDelete.dataset.obsId);
+          entry.observations = entry.observations.filter((o) => o.id !== obsDelete.dataset.obsId);
           await saveObservationEntry(itemId, media, entry);
           refreshObservationsPanel(itemId);
           return;
         }
-
         const obsSend = e.target.closest('[data-role="obs-send"]');
         if (obsSend) {
           e.stopPropagation();
@@ -4213,14 +3798,13 @@ async function forceLogout() {
           const obsId = newId();
           entry.observations.push({
             id: obsId,
-            text: text,
+            text,
             x: 0.5 + (k - 2.5) * 0.05,
             y: 0.5 + (k - 2.5) * 0.06
           });
-          if (!(await saveObservationEntry(itemId, media, entry))) {
-            // No borrar el texto del formulario si no se pudo guardar.
+          if (!await saveObservationEntry(itemId, media, entry)) {
             const current = getObservationEntry(itemId, mediaUrl);
-            current.observations = current.observations.filter(o => o.id !== obsId);
+            current.observations = current.observations.filter((o) => o.id !== obsId);
             observationsMap.set(obsKey(itemId, mediaUrl), current);
             return;
           }
@@ -4228,8 +3812,6 @@ async function forceLogout() {
           return;
         }
       });
-
-      // Editar el texto de una observación directamente en el panel
       document.getElementById("objectives-list").addEventListener("focusout", async (e) => {
         const el = e.target.closest('[data-role="obs-edit"]');
         if (!el) return;
@@ -4239,7 +3821,7 @@ async function forceLogout() {
         const media = findMediaByUrl(itemId, mediaUrl);
         if (!media) return;
         const entry = getObservationEntry(itemId, mediaUrl);
-        const obs = entry.observations.find(o => o.id === obsId);
+        const obs = entry.observations.find((o) => o.id === obsId);
         if (!obs) return;
         const text = (el.textContent || "").trim();
         if (obs.text === text) return;
@@ -4247,19 +3829,13 @@ async function forceLogout() {
         const card = el.closest(".obs-media-card");
         const stayInCard = e.relatedTarget && card && card.contains(e.relatedTarget);
         await saveObservationEntry(itemId, media, entry);
-        // No re-render when focus moved inside the same card: rebuilding would
-        // swallow the click on Eliminar/Enviar.
         if (!stayInCard) refreshObservationsPanel(itemId);
       });
-
-      // Visor
       document.getElementById("viewer-modal").addEventListener("click", (e) => {
         if (e.target.id === "viewer-modal") closeViewer();
       });
       document.getElementById("btn-close-viewer").addEventListener("click", closeViewer);
       setupViewerGestures();
-
-      // Editor
       document.getElementById("btn-close-editor").addEventListener("click", closeEditor);
       document.getElementById("btn-cancel-editor").addEventListener("click", closeEditor);
       document.getElementById("btn-save-editor").addEventListener("click", saveEditor);
@@ -4270,8 +3846,6 @@ async function forceLogout() {
       document.getElementById("editor-modal").addEventListener("click", (e) => {
         if (e.target.id === "editor-modal") closeEditor();
       });
-
-      // Zona de carga
       const dz = document.getElementById("dropzone");
       const fileInput = document.createElement("input");
       fileInput.type = "file";
@@ -4279,26 +3853,24 @@ async function forceLogout() {
       fileInput.multiple = true;
       fileInput.style.display = "none";
       document.body.appendChild(fileInput);
-
       dz.addEventListener("click", () => fileInput.click());
       fileInput.addEventListener("change", () => {
         handleFiles(fileInput.files);
         fileInput.value = "";
       });
-
-      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dz.classList.add("dragover");
+      });
       dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
       dz.addEventListener("drop", (e) => {
         e.preventDefault();
         dz.classList.remove("dragover");
         handleFiles(e.dataTransfer.files);
       });
-
       window.addEventListener("keydown", (e) => {
-        // No interferir mientras se escribe en un campo (nota, titulo, texto)
         const t = e.target;
-        const typing = t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
-          (t.classList && t.classList.contains("editor-text-input")));
+        const typing = t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.classList && t.classList.contains("editor-text-input"));
         if (typing) {
           if (e.key === "Escape" && t.blur) t.blur();
           return;
@@ -4312,17 +3884,18 @@ async function forceLogout() {
           if (e.key === "ArrowLeft") viewerGo(-1);
         }
       });
-
-      document.getElementById("ed-title").addEventListener("input", (e) => { if (editorItem) editorItem.title = e.target.value; });
-      document.getElementById("ed-desc").addEventListener("input", (e) => { if (editorItem) editorItem.description = e.target.value; });
-
+      document.getElementById("ed-title").addEventListener("input", (e) => {
+        if (editorItem) editorItem.title = e.target.value;
+      });
+      document.getElementById("ed-desc").addEventListener("input", (e) => {
+        if (editorItem) editorItem.description = e.target.value;
+      });
       window.addEventListener("mouseup", endStroke);
       window.addEventListener("touchend", endStroke);
       window.addEventListener("resize", () => {
         if (document.getElementById("editor-modal").classList.contains("active") && editorSetupCanvasFn) {
           editorSetupCanvasFn();
         }
-        // Reposiciona las notas del visor si esta abierto
         if (document.getElementById("viewer-modal").classList.contains("active")) {
           document.querySelectorAll("#viewer-track .viewer-media").forEach((wrap) => {
             const media = wrap.querySelector("img, video");
@@ -4330,9 +3903,7 @@ async function forceLogout() {
             const idx = Number(wrap.dataset.mediaIndex) || 0;
             const m = viewerItems[idx];
             wrap.querySelectorAll(".viewer-notes-layer").forEach((layer) => {
-              const notes = layer.dataset.noteKind === "obs"
-                ? (m ? getObservationEntry(viewerItemId, m.url).observations : [])
-                : ((m && m.notes) || []);
+              const notes = layer.dataset.noteKind === "obs" ? m ? getObservationEntry(viewerItemId, m.url).observations : [] : m && m.notes || [];
               layoutViewerNoteLayer(media, layer, notes);
             });
             const canvas = wrap.querySelector("canvas");
@@ -4343,21 +3914,18 @@ async function forceLogout() {
           });
         }
       });
-
       if (sb && sb.auth && sb.auth.onAuthStateChange) {
-        // No recargar datos/observaciones en cada refresco de token: eso
-        // reemplazaba el mapa local y hacia parpadear la pagina.
         sb.auth.onAuthStateChange((event) => {
           if (event === "SIGNED_OUT") redirectToIndex();
         });
       }
     }
-
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", init);
     } else {
       init();
     }
+
   </script>
 </body>
 </html>
