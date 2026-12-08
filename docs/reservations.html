@@ -482,6 +482,7 @@
                     activeOwnerId = user.id;
                     activeDomain = profile.domain;
                     activeOwnerUsername = profile.username;
+                    window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                     document.getElementById('view-domain-title').textContent = activeDomain || "Admin Workspace";
                 }
                 showApp(profile);
@@ -489,6 +490,7 @@
                 activeOwnerId = user.id;
                 activeDomain = profile.domain;
                 activeOwnerUsername = profile.username;
+                window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                 showApp(profile);
             }
         }
@@ -517,6 +519,7 @@
             activeOwnerId = ownerId;
             activeDomain = owner.domain;
             activeOwnerUsername = owner.username;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
             document.getElementById('view-domain-title').textContent = activeDomain || "No Domain Set";
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
@@ -900,6 +903,10 @@
                     console.warn("Could not sync services_enabled on profile:", e);
                 }
                 showToast("Reservation settings saved successfully!");
+                window.MTActivity?.log('reservation_settings_saved', `Reservations ${payload.enabled ? 'enabled' : 'disabled'}`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: activeOwnerUsername || null
+                });
             }
 
             btn.textContent = "Save Settings";

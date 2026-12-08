@@ -799,6 +799,7 @@
             if (!owner) return;
             activeOwnerId = ownerId;
             activeOwnerProfile = owner;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
 
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
@@ -1042,6 +1043,10 @@
                 currentSubscription = data;
                 await loadAllSubscriptions();
                 showToast(dict.msgSavedSub, "success");
+                window.MTActivity?.log('subscription_saved', `Saved subscription (${status})`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: activeOwnerProfile?.username || null
+                });
                 updateSuspensionButtonState();
             }
         };
@@ -1095,6 +1100,10 @@
             await loadPaymentsHistory(subData.id);
             updateSuspensionButtonState();
             showToast(dict.msgRenewed, "success");
+            window.MTActivity?.log('payment_recorded', `Marked subscription as paid (${amount})`, {
+                restaurantId: activeOwnerId,
+                restaurantName: activeOwnerProfile?.username || null
+            });
         };
 
         window.toggleAccountSuspension = async () => {
@@ -1114,6 +1123,11 @@
                 updateSuspensionButtonState();
                 renderOverviewTable();
                 showToast(!isCurrentlySuspended ? dict.msgSuspendedOk : dict.msgReactivatedOk, "success");
+                window.MTActivity?.log(
+                    !isCurrentlySuspended ? 'account_suspended' : 'account_reactivated',
+                    `${!isCurrentlySuspended ? 'Suspended' : 'Reactivated'} ${activeOwnerProfile.username || activeOwnerId}`,
+                    { restaurantId: activeOwnerId, restaurantName: activeOwnerProfile.username || null }
+                );
             }
         };
 
@@ -1195,6 +1209,7 @@
                 showToast("Error: " + res.error.message, "error");
             } else {
                 showToast(dict.msgSavedPkg, "success");
+                window.MTActivity?.log('package_saved', `${id ? 'Updated' : 'Created'} package ${name}`, { restaurantId: null, restaurantName: null });
                 resetPackageForm();
                 await loadPackages();
             }

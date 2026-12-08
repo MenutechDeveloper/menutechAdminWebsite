@@ -705,6 +705,7 @@
                 await setupContextSwitcher();
             }
             activeOwnerId = user.id; activeDomain = profile.domain;
+            window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
             showApp(profile);
         }
 
@@ -727,6 +728,7 @@
             const owner = allOwners.find(o => o.id === ownerId);
             if (owner) {
                 activeOwnerId = ownerId; activeDomain = owner.domain;
+                window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
                 const domainLabel = document.getElementById('header-domain-label');
                 if (domainLabel) domainLabel.textContent = activeDomain || "Workspace";
                 document.getElementById('view-domain-title').textContent = "";
@@ -1332,6 +1334,10 @@
                 }
 
                 showToast("Menu saved successfully!");
+                window.MTActivity?.log('menu_saved', `Saved menu for ${menuData.config?.restaurant_name || activeDomain || 'restaurant'}`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: menuData.config?.restaurant_name || activeDomain
+                });
                 setChanges(false);
             } catch (e) { showToast(e.message, "error"); }
             btn.textContent = "SAVE CHANGES";

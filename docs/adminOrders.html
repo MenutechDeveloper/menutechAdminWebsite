@@ -517,6 +517,7 @@
             if (!profile) {
                 userRole = 'owner';
                 activeOwnerId = user.id;
+                window.MTActivity?.setContext({ id: user.id, name: user.email?.split('@')[0] });
                 showApp(null);
                 loadAllData();
                 subscribeRealtime();
@@ -525,6 +526,7 @@
 
             userRole = profile.role;
             activeOwnerId = user.id;
+            window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
 
             if (userRole === 'admin' || userRole === 'developer' || userRole === 'CS' || userRole === 'adminCS') {
                 document.getElementById('sidebar-container').classList.remove('hidden');
@@ -579,6 +581,7 @@
             const owner = allOwners.find(o => o.id === ownerId);
             if (!owner) return;
             activeOwnerId = ownerId;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
             renderOwners(allOwners);
@@ -1363,6 +1366,10 @@
                 loadAllData();
             } else {
                 showToast(`Order marked as ${status}`);
+                window.MTActivity?.log('order_status_changed', `Order ${String(id).slice(0, 8)} → ${status}`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: allOwners.find(o => o.id === activeOwnerId)?.username || null
+                });
                 // If accepted and online payment, prepare Stripe checkout session in background
                 if (status === 'accepted' && targetOrder && targetOrder.payment_method === 'online') {
                     sb.functions.invoke('stripe-payment', {
@@ -1412,6 +1419,10 @@
                 loadAllData();
             } else {
                 showToast(`Reservation marked as ${status}`);
+                window.MTActivity?.log('reservation_status_changed', `Reservation ${String(id).slice(0, 8)} → ${status}`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: allOwners.find(o => o.id === activeOwnerId)?.username || null
+                });
             }
         };
 

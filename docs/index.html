@@ -286,6 +286,11 @@
                 <h3>Services</h3>
                 <p>Enable or disable Online Payment, Promotions, and Reservations per client.</p>
             </a>
+            <a href="control.html" class="bento-card hidden" id="card-control">
+                <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:32px; height:32px;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+                <h3>Staff Control</h3>
+                <p>See who is online, review their daily activity, and close sessions.</p>
+            </a>
 
             <!-- Divider 1 -->
             <div class="bento-divider" id="divider-1"></div>
@@ -363,10 +368,25 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             initTheme(); initEvents();
-            checkSession();
+            checkSession().catch((error) => {
+                console.error('Session check failed:', error);
+                showToast('Could not start the dashboard: ' + (error?.message || error), 'error');
+                document.getElementById('auth-overlay').style.display = 'flex';
+            });
         });
 
         async function checkSession() {
+            const params = new URLSearchParams(window.location.search);
+            let forcedNotice = false;
+            try {
+                forcedNotice = sessionStorage.getItem('mt_force_logout_notice') === '1';
+                sessionStorage.removeItem('mt_force_logout_notice');
+            } catch { /* ignore */ }
+            if (params.get('session_closed') === '1' || forcedNotice) {
+                showToast('Your session was closed by an administrator.', 'warning');
+                window.history.replaceState(null, '', window.location.pathname);
+            }
+
             const { data: { session } } = await sb.auth.getSession();
             if (session) {
                 user = session.user;
@@ -400,6 +420,7 @@
                     // Users slot is reserved for ADMIN and SUPERADMIN only.
                     const isAdminOrSuper = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
                     const canManageUsers = ['ADMIN', 'SUPERADMIN'].includes(role);
+                    const canControlStaff = ['ADMIN', 'SUPERADMIN'].includes(role);
 
                     // Admin-level roles get Admin Billing, Online Payment, Reports, Services
                     if (!isAdminOrSuper) {
@@ -412,6 +433,8 @@
                     if (!canManageUsers) {
                         document.getElementById('card-users').classList.add('hidden');
                     }
+
+                    document.getElementById('card-control').classList.toggle('hidden', !canControlStaff);
 
                     if (isAdminOrSuper) {
                         document.getElementById('card-buttons').classList.remove('hidden');
@@ -563,7 +586,16 @@
             }
         }
 
-        window.logout = async () => { await sb.auth.signOut(); location.reload(); };
+        window.logout = async () => {
+            try {
+                sessionStorage.removeItem('mt_activity_context');
+                sessionStorage.removeItem('mt_activity_session');
+            } catch { /* ignore */ }
+            try { await sb.auth.signOut(); } catch {
+                try { await sb.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+            }
+            location.reload();
+        };
 
         async function signIn() {
             const e = document.getElementById('login-email').value.trim(), p = document.getElementById('login-pass').value, m = document.getElementById('login-msg');

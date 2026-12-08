@@ -672,9 +672,11 @@
     <script type="module">
         import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
         import { MT_CONFIG } from './config.js';
+        import { initActivityTracker } from './activityTracker.js';
 
 
         window.sb = createClient(MT_CONFIG.SUPABASE_URL, MT_CONFIG.SUPABASE_KEY);
+        initActivityTracker(window.sb);
         const sb = window.sb;
 
         let user = null;
@@ -1067,6 +1069,10 @@
                 }
 
                 showSaveStatus(t.saved);
+                window.MTActivity?.log('template_saved', `Saved template for ${pageData.title || activeOwnerId}`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: pageData.title || null
+                });
                 setTimeout(() => hideSaveStatus(), 2000);
             } catch (error) {
                 console.error("Save error", error);
@@ -1251,6 +1257,7 @@
             }
 
             activeOwnerId = user.id;
+            window.MTActivity?.setContext({ id: user.id, name: user.email?.split('@')[0] });
 
             // Optimization: Fetch profile and template in parallel
             const [profileRes, templateRes] = await Promise.all([
@@ -1339,6 +1346,7 @@
 
         window.switchContext = async function(ownerId, name) {
             activeOwnerId = ownerId;
+            window.MTActivity?.setContext({ id: ownerId, name: name });
             document.getElementById('current-account-name').value = name;
             window.toggleContextSidebar();
             renderOwners(allOwners);

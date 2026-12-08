@@ -650,6 +650,10 @@
                 }
 
                 showToast(`Servicio ${serviceKey} ${isEnabled ? 'activado' : 'desactivado'}`);
+                window.MTActivity?.log(isEnabled ? 'service_enabled' : 'service_disabled', `${isEnabled ? 'Enabled' : 'Disabled'} ${serviceKey}`, {
+                    restaurantId: profileId,
+                    restaurantName: profile.username || profile.domain || null
+                });
             } catch (error) {
                 showToast("Error updating service: " + error.message, "error");
             }

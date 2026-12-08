@@ -1098,6 +1098,7 @@
 
             activeOwnerId = user.id;
             activeDomain = profile.domain || profile.username || "";
+            window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
 
             const domainEl = document.getElementById("view-domain-title");
             if (domainEl) {
@@ -1151,6 +1152,7 @@
                     item.onclick = async () => {
                         activeOwnerId = p.id;
                         activeDomain = p.domain || p.username || "";
+                        window.MTActivity?.setContext({ id: p.id, name: p.username || p.domain, domain: p.domain });
                         const domainEl = document.getElementById("view-domain-title");
                         if (domainEl) domainEl.textContent = activeDomain || p.username || "";
 
@@ -2130,6 +2132,10 @@
             }
 
             showToast(I18N[currentLang].toastSaved, "success");
+            window.MTActivity?.log('delivery_zone_saved', `${zone.is_new ? 'Created' : 'Updated'} delivery zone ${name}`, {
+                restaurantId: activeOwnerId,
+                restaurantName: activeDomain || null
+            });
             activeEditingZoneId = null;
             removeCircleHandle();
             await loadDeliveryZones();

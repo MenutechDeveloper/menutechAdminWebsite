@@ -978,6 +978,7 @@
                 } else if (!activeOwnerId) {
                     activeOwnerId = user.id;
                     activeDomain = profile.domain || '';
+                    window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                     document.getElementById('view-domain-title').textContent = activeDomain;
                 }
                 showApp(profile);
@@ -985,6 +986,7 @@
                 // Restaurant owner: only their own account, no context switcher.
                 activeOwnerId = user.id;
                 activeDomain = profile.domain || '';
+                window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                 document.getElementById('view-domain-title').textContent = activeDomain;
                 showApp(profile);
             }
@@ -1023,6 +1025,7 @@
             activeOwnerId = ownerId;
             activeOwnerProfile = owner;
             activeDomain = owner.domain || '';
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
             document.getElementById('view-domain-title').textContent = activeDomain;
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
@@ -1487,6 +1490,10 @@
                     // The function resets payment_mode to none; reload so the UI matches.
                     await loadAccountData();
                     showToast(dict.toastDisconnectedSucc, "success");
+                    window.MTActivity?.log('stripe_disconnected', `Disconnected Stripe for ${activeOwnerProfile?.username || activeOwnerId}`, {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                     if (response.data.stripe_account_id) {
                         showToast(`Stripe account ${response.data.stripe_account_id} still exists in your Stripe dashboard.`, "warning");
                     }
@@ -1537,6 +1544,10 @@
                     currentRestaurantConfig = response.data.config;
                     renderAdminUI();
                     showToast("Own Stripe Mode activated (0% commission).", "success");
+                    window.MTActivity?.log('payment_mode_changed', 'Activated Own Stripe (0% commission)', {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error activating own Stripe mode");
                     showToast("Error: " + errorDetail, "error");
@@ -1574,6 +1585,10 @@
                     currentRestaurantConfig = response.data.config;
                     renderAdminUI();
                     showToast(`Authorized payment mode: ${mode === 'own_stripe' ? 'Own Stripe Account' : 'Menutech Commission'}`, "success");
+                    window.MTActivity?.log('payment_mode_changed', `Set mode to ${mode === 'own_stripe' ? 'Own Stripe' : 'Menutech Commission'}`, {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     showToast("Error: " + (response.error?.message || response.data?.error), "error");
                 }
@@ -1610,6 +1625,10 @@
                     currentRestaurantConfig = response.data.config;
                     renderAdminUI();
                     if (!silent) showToast(`Commission ${pct}% saved.`, "success");
+                    window.MTActivity?.log('commission_saved', `Commission ${pct}%`, {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error saving commission");
                     showToast("Error: " + errorDetail, "error");
@@ -1687,6 +1706,10 @@
                     currentRestaurantConfig = response.data.config;
                     renderAdminUI();
                     showToast(`Menutech Commission activated at ${pct}%.`, "success");
+                    window.MTActivity?.log('payment_mode_changed', `Activated Menutech Commission at ${pct}%`, {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error activating commission");
                     showToast("Error: " + errorDetail, "error");
@@ -1788,6 +1811,10 @@
                     }
                     renderAdminUI();
                     showToast(activate ? I18N[currentLang].toastServiceActivated : I18N[currentLang].toastServiceSuspended, activate ? "success" : "warning");
+                    window.MTActivity?.log(activate ? 'online_payment_enabled' : 'online_payment_disabled', `${activate ? 'Activated' : 'Suspended'} online payment`, {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     showToast("Error: " + (response.error?.message || response.data?.error), "error");
                 }
@@ -1818,6 +1845,10 @@
                     currentRestaurantConfig = response.data.config;
                     renderAdminUI();
                     showToast(I18N[currentLang].toastRenewed, "success");
+                    window.MTActivity?.log('service_renewed', 'Renewed service for 30 days', {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     showToast("Error: " + (response.error?.message || response.data?.error), "error");
                 }
@@ -1844,6 +1875,10 @@
                     currentRestaurantConfig = response.data.config;
                     renderAdminUI();
                     showToast(I18N[currentLang].toastFreeGranted, "success");
+                    window.MTActivity?.log('free_access_granted', 'Granted free access', {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     showToast("Error: " + (response.error?.message || response.data?.error), "error");
                 }
@@ -1885,6 +1920,10 @@
                     }
                     renderAdminUI();
                     showToast(I18N[currentLang].toastConfigSaved, "success");
+                    window.MTActivity?.log('service_access_saved', `Status ${status}, price ${price}`, {
+                        restaurantId: activeOwnerId,
+                        restaurantName: activeOwnerProfile?.username || null
+                    });
                 } else {
                     showToast("Error: " + (response.error?.message || response.data?.error), "error");
                 }
