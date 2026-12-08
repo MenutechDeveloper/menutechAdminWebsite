@@ -208,6 +208,29 @@ page payloads in `detail`; that is what the caps and retention are for.
   `cloudinary.js` into the export (escaping `</script>`), so do not rely on the sibling script
   request surviving a download.
 
+## funciones.html in a separate repo (`funciones-standalone/docs/`)
+The external repo is a two-file GitHub Pages site: `docs/index.html` (login) and
+`docs/funciones.html` (the page). `funciones.html` is self-contained — the Supabase client/config,
+Cloudinary helpers and the activity tracker are inlined — and keeps the original auth flow: it
+redirects to `index.html` when there is no session. The same file is committed to this project as
+`docs/funciones.html`, so both copies are byte-identical and a manual replacement is 1:1.
+
+On menutech.io, `docs/funciones.html` shares the origin with `index.html`, so the inlined Supabase
+client reads the existing session. On GitHub Pages the login lives in `docs/index.html` and the
+session is created on that origin. Cross-origin session detection is not possible without a token
+handoff; do not add one.
+
+`.github/workflows/sync-funciones.yml` downloads `docs/funciones.html` from
+`vars.FUNCIONES_SOURCE_REPO` (daily, manual, or `repository_dispatch: funciones-updated`), validates
+that it is HTML, creates the Supabase client, has no service-role/secret key and has no relative
+script/style dependencies, then opens a PR against `docs/funciones.html`. The standalone repo is the
+source of truth for `funciones.html`; editing `docs/funciones.html` directly would be reverted by the
+next sync. `docs/index.html` is only for the external Pages site and is never synced.
+
+Manual replacement: download `docs/funciones.html` from the external repo and upload it over
+`docs/funciones.html`. Data (images, videos, notes, observations) lives in Supabase/Cloudinary, so it
+is shared automatically; only the HTML needs replacing.
+
 ## Customer notification emails (`mailgun-email`)
 `mailgun-email` sends the "your order is ready" / "your table is ready" email. It is invoked from
 `adminOrders.html` and from the Flutter app (`order_detail_screen.dart`) when an order moves to
