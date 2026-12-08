@@ -425,6 +425,7 @@
                 }
 
                 window.showToast("Usuario creado exitosamente", "success");
+                window.MTActivity?.log('user_created', `Created ${role} ${username || email}`, { restaurantId: null, restaurantName: null });
                 closeCreateUserModal();
                 loadAllUsers();
             } catch (err) {
@@ -445,6 +446,7 @@
                 window.showToast(error.message, "error");
             } else {
                 window.showToast("User updated successfully", "success");
+                window.MTActivity?.log('user_updated', `Updated ${u || id} (${r})`, { restaurantId: null, restaurantName: null });
             }
         };
 
@@ -498,6 +500,7 @@
                     window.showToast(data.error, "error");
                 } else if (data && data.success) {
                     window.showToast("Contraseña restablecida exitosamente", "success");
+                    window.MTActivity?.log('password_reset', `Reset password for user ${currentResetUserId}`, { restaurantId: null, restaurantName: null });
                     window.closeResetModal();
                 } else {
                     window.showToast("Respuesta inesperada del servidor", "error");

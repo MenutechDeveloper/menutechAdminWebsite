@@ -597,12 +597,14 @@
                 if (!activeOwnerId) {
                     activeOwnerId = user.id;
                     activeDomain = profile.domain;
+                    window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                     document.getElementById('view-domain-title').textContent = activeDomain || "Admin Workspace";
                 }
                 showApp(profile);
             } else {
                 activeOwnerId = user.id;
                 activeDomain = profile.domain;
+                window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                 showApp(profile);
             }
         }
@@ -629,6 +631,7 @@
             const owner = allOwners.find(o => o.id === ownerId);
             if (!owner) return;
             activeOwnerId = ownerId; activeDomain = owner.domain;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
             document.getElementById('view-domain-title').textContent = activeDomain || "No Domain Set";
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
@@ -969,6 +972,10 @@
                     console.error("Sync error:", syncErr);
                     showToast("Saved with sync warnings.");
                 }
+                window.MTActivity?.log('restaurant_info_saved', `Saved restaurant info for ${payload.name || activeDomain || 'restaurant'}`, {
+                    restaurantId: activeOwnerId,
+                    restaurantName: payload.name || activeDomain || null
+                });
             }
 
             btn.textContent = "Save";

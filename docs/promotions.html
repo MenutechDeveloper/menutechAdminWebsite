@@ -787,6 +787,7 @@
             } else {
                 activeOwnerId = user.id;
                 activeOwnerProfile = profile;
+                window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
             }
 
             showApp(profile);
@@ -844,6 +845,7 @@
             if (!owner) return;
             activeOwnerId = ownerId;
             activeOwnerProfile = owner;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
 
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
@@ -1455,6 +1457,10 @@
                 showToast("Error saving promotion: " + res.error.message, "error");
             } else {
                 showToast("Promotion saved successfully (set to Inactive by default).", "success");
+                window.MTActivity?.log('promotion_saved', `${id ? 'Updated' : 'Created'} promotion ${name || ''}`.trim(), {
+                    restaurantId: activeOwnerId,
+                    restaurantName: activeOwnerProfile?.username || null
+                });
                 closeEditorModal();
                 await loadPromotionsForActiveOwner();
             }

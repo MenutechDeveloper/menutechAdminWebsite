@@ -356,12 +356,14 @@
                 if (!activeOwnerId) {
                     activeOwnerId = user.id;
                     activeDomain = profile.domain;
+                    window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                     document.getElementById('view-domain-title').textContent = activeDomain || "Admin Workspace";
                 }
                 showApp(profile);
             } else {
                 activeOwnerId = user.id;
                 activeDomain = profile.domain;
+                window.MTActivity?.setContext({ id: user.id, name: profile.username || profile.domain, domain: profile.domain });
                 showApp(profile);
             }
         }
@@ -398,6 +400,7 @@
             const owner = allOwners.find(o => o.id === ownerId);
             if (!owner) return;
             activeOwnerId = ownerId; activeDomain = owner.domain;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
             document.getElementById('view-domain-title').textContent = activeDomain || "No Domain Set";
             document.getElementById('active-project-name').textContent = owner.username || owner.email;
             document.getElementById('project-info').classList.remove('hidden');
@@ -494,7 +497,13 @@
             });
 
             if (error) showToast("Error saving config: " + error.message, "error");
-            else showToast("Configuration saved successfully!");
+            else {
+                showToast("Configuration saved successfully!");
+                window.MTActivity?.log('ticket_config_saved', 'Saved ticket configuration', {
+                    restaurantId: activeOwnerId,
+                    restaurantName: activeDomain || null
+                });
+            }
 
             btn.textContent = "Save Configuration";
             btn.disabled = false;

@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Control | Menutech</title>
+    <link rel="icon" type="image/png" href="https://menutech.services/assets/img/logomt.png">
+    <script src="authGuard.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
+
+        :root {
+            --orange: #ff9533;
+            --purple: #8b5cf6;
+            --bg: #fffcf0;
+            --card: #ffffff;
+            --input: #fffef5;
+            --text: #1a1c1e;
+            --text-dim: #4a5568;
+            --border: #f8e8d8;
+            --success: #10b981;
+            --error: #dc2626;
+            --info: #f59e0b;
+        }
+
+        body.dark-mode {
+            --bg: #121418;
+            --card: #1c1f26;
+            --input: #242933;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --border: #2d333f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+
+        .bg-mesh { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 0% 0%, rgba(255, 149, 51, 0.12) 0%, transparent 40%), radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); }
+
+        .container { width: 100%; max-width: 1400px; margin: 0 auto; padding: 100px 24px 60px; animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #top-nav { position: fixed; top: 24px; left: 24px; right: 24px; display: flex; align-items: center; justify-content: space-between; z-index: 5000; pointer-events: none; }
+        #top-nav > * { pointer-events: auto; }
+        .nav-right { display: flex; align-items: center; gap: 15px; }
+
+        .btn-panel-top { background: var(--card); border: 1.5px solid var(--border); color: var(--text); padding: 12px 22px; border-radius: 40px; font-weight: 800; font-size: 0.72rem; letter-spacing: 1.5px; cursor: pointer; transition: 0.3s; }
+        .btn-panel-top:hover { border-color: var(--orange); color: var(--orange); }
+
+        .theme-switch { width: 60px; height: 32px; border-radius: 20px; background: var(--card); border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 6px; cursor: pointer; position: relative; }
+        .theme-switch svg { width: 16px; height: 16px; color: var(--text-dim); z-index: 2; }
+        .theme-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--orange); transition: transform 0.3s; }
+        body.dark-mode .theme-switch::after { transform: translateX(28px); }
+
+        #user-display-pill { background: var(--card); backdrop-filter: blur(20px); padding: 8px 24px; border-radius: 40px; border: 1.5px solid var(--border); display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); cursor: pointer; position: relative; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); min-width: 220px; justify-content: flex-start; }
+        #user-display-pill:hover { transform: translateY(-2px); border-color: var(--orange); box-shadow: 0 15px 45px rgba(255,149,51,0.15); }
+        #user-display-pill.admin-glow { background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 20%, #b38728 40%, #fbf5b7 60%, #aa771c 80%, #bf953f 100%); background-size: 400% 400%; animation: foil-shine 25s ease infinite; border: none !important; }
+        #user-display-pill.admin-glow #user-name, #user-display-pill.admin-glow #user-role-label { color: #3e2b14 !important; }
+        #user-display-pill.superadmin-glow { background: linear-gradient(135deg, #ff416c, #ff4b2b) !important; color: #fff !important; box-shadow: 0 4px 15px rgba(255, 65, 108, 0.4) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; }
+        #user-display-pill.superadmin-glow #user-name, #user-display-pill.superadmin-glow #user-role-label { color: #fff !important; }
+        @keyframes foil-shine { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .pill-info { display: flex; flex-direction: column; line-height: 1.2; }
+        #user-name { font-weight: 800; font-size: 0.85rem; }
+        #user-role-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.8; }
+        .pill-menu { position: absolute; top: calc(100% + 10px); right: 0; background: var(--card); border: 1.5px solid var(--border); border-radius: 18px; padding: 8px; min-width: 170px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); display: none; flex-direction: column; gap: 4px; }
+        #user-display-pill.active .pill-menu { display: flex; }
+        .pill-menu-item { padding: 10px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; color: var(--text); text-decoration: none; cursor: pointer; }
+        .pill-menu-item:hover { background: var(--input); }
+        .pill-menu-item.danger { color: var(--error); }
+        body.dark-mode .pill-menu-item.danger { color: #fca5a5; }
+
+        .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+        .page-head h1 { font-family: 'Outfit', sans-serif; font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; }
+        .page-head p { color: var(--text-dim); font-size: 0.95rem; margin-top: 6px; }
+        .head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { border: 1.5px solid var(--border); background: var(--card); color: var(--text); padding: 12px 18px; border-radius: 14px; font-weight: 800; font-size: 0.75rem; cursor: pointer; transition: 0.25s; }
+        .btn:hover { border-color: var(--orange); color: var(--orange); }
+        .btn.primary { background: var(--orange); border-color: var(--orange); color: #000; }
+        .btn.primary:hover { filter: brightness(1.05); color: #000; }
+        .btn.danger { color: var(--error); border-color: rgba(220, 38, 38, 0.25); }
+        .btn.danger:hover { background: rgba(220, 38, 38, 0.08); border-color: var(--error); color: var(--error); }
+        body.dark-mode .btn.danger { color: #fca5a5; border-color: rgba(220, 38, 38, 0.45); }
+        body.dark-mode .btn.danger:hover { background: rgba(220, 38, 38, 0.18); color: #fca5a5; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .setup-banner { background: rgba(245, 158, 11, 0.1); border: 1.5px solid rgba(245, 158, 11, 0.35); color: var(--text); padding: 16px 20px; border-radius: 18px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 22px; overflow-wrap: anywhere; }
+        .setup-banner code { background: var(--input); padding: 2px 6px; border-radius: 6px; font-size: 0.8rem; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 22px; padding: 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.05); }
+        .stat-label { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+        .stat-value { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 800; margin-top: 8px; }
+        .stat-hint { font-size: 0.72rem; color: var(--text-dim); margin-top: 4px; }
+        .stat-card.online .stat-value { color: var(--success); }
+        .stat-card.actions .stat-value { color: var(--orange); }
+
+        .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 26px; padding: 24px; box-shadow: 0 18px 40px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+        .panel-head h2 { font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; }
+        .panel-head .muted { color: var(--text-dim); font-size: 0.78rem; font-weight: 600; }
+
+        .filters { display: flex; gap: 10px; flex-wrap: wrap; max-width: 100%; }
+        .filters input, .filters select { background: var(--input); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 600; max-width: 100%; }
+        .filters input { min-width: 240px; }
+        .filters input:focus, .filters select:focus { outline: none; border-color: var(--orange); }
+        .filters .check-filter { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); cursor: pointer; user-select: none; }
+        .filters .check-filter input { min-width: auto; width: 16px; height: 16px; padding: 0; background: transparent; border: none; border-radius: 0; accent-color: var(--orange); cursor: pointer; }
+
+        .staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+        .staff-card { border: 1.5px solid var(--border); background: var(--input); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+        .staff-card.online { border-color: rgba(16, 185, 129, 0.45); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.08); }
+        .staff-top { display: flex; align-items: center; gap: 12px; }
+        .staff-top > div:last-child { min-width: 0; }
+        .avatar { width: 44px; height: 44px; border-radius: 14px; background: rgba(255,149,51,0.12); color: var(--orange); display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.1rem; position: relative; flex: 0 0 auto; }
+        .presence-dot { width: 11px; height: 11px; border-radius: 50%; background: #cbd5e1; border: 2px solid var(--card); position: absolute; right: -2px; bottom: -2px; }
+        .staff-card.online .presence-dot { background: var(--success); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15); }
+        .staff-name { font-weight: 800; font-size: 0.9rem; word-break: break-word; }
+        .staff-role { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-dim); margin-top: 2px; word-break: break-word; }
+        .staff-meta { font-size: 0.75rem; color: var(--text-dim); line-height: 1.55; word-break: break-word; }
+        .staff-meta strong { color: var(--text); font-weight: 700; }
+        .staff-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+        .status-pill { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; padding: 6px 10px; border-radius: 999px; background: var(--input); border: 1px solid var(--border); color: var(--text-dim); }
+        .staff-card.online .status-pill { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: #047857; }
+        body.dark-mode .staff-card.online .status-pill { color: #6ee7b7; }
+
+        .activity-list { display: flex; flex-direction: column; }
+        .activity-row { display: grid; grid-template-columns: 72px 180px 150px 150px 160px minmax(0, 1fr); gap: 12px; align-items: start; padding: 13px 6px; border-bottom: 1px solid var(--border); font-size: 0.78rem; }
+        .activity-row:last-child { border-bottom: none; }
+        .activity-time { color: var(--text-dim); font-weight: 700; font-variant-numeric: tabular-nums; }
+        .activity-user { font-weight: 800; word-break: break-word; }
+        .activity-user small { display: block; color: var(--text-dim); font-weight: 700; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+        .action-badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 5px 9px; border-radius: 8px; font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; background: rgba(255,149,51,0.1); color: #b45309; white-space: nowrap; }
+        body.dark-mode .action-badge { color: #fdba74; }
+        .action-badge.neutral { background: rgba(148, 163, 184, 0.14); color: var(--text-dim); }
+        .action-badge.danger { background: rgba(220, 38, 38, 0.1); color: var(--error); }
+        body.dark-mode .action-badge.danger { color: #fca5a5; background: rgba(220, 38, 38, 0.18); }
+        .activity-page, .activity-restaurant { color: var(--text-dim); font-weight: 600; word-break: break-word; }
+        .activity-detail { color: var(--text); font-weight: 600; line-height: 1.45; word-break: break-word; }
+        .empty-state { text-align: center; color: var(--text-dim); padding: 34px 10px; font-size: 0.85rem; }
+        .staff-grid .empty-state { grid-column: 1 / -1; }
+
+        .hidden { display: none !important; }
+
+        #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 6000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--card); border: 1.5px solid var(--border); border-left: 4px solid var(--success); padding: 14px 18px; border-radius: 14px; font-size: 0.8rem; font-weight: 700; box-shadow: 0 16px 40px rgba(0,0,0,0.18); max-width: 360px; animation: slideIn 0.35s ease; }
+        .toast.error { border-left-color: var(--error); }
+        .toast.warning { border-left-color: var(--info); }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastFadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        @media (max-width: 1100px) {
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .activity-row { grid-template-columns: 60px 150px 180px minmax(0, 1fr); }
+            .activity-page, .activity-restaurant { display: none; }
+        }
+        @media (max-width: 640px) {
+            .container { padding: 90px 14px 40px; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .page-head h1 { font-size: 1.8rem; }
+            .activity-row { grid-template-columns: 64px minmax(0, 1fr); }
+            .activity-page, .activity-restaurant { display: none; }
+            .activity-row > div:nth-child(3) { grid-column: 1 / -1; }
+            .activity-detail { grid-column: 1 / -1; }
+            .filters input { min-width: 100%; }
+            #top-nav { left: 12px; right: 12px; }
+            #user-display-pill { min-width: 0; padding: 8px 14px; }
+            #user-display-pill .pill-info { display: none; }
+            #toast-container { left: 14px; right: 14px; bottom: 14px; }
+            .toast { max-width: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div id="toast-container"></div>
+
+    <div id="top-nav" class="hidden">
+        <div><button class="btn-panel-top" onclick="location.href='index.html'">PANEL</button></div>
+        <div class="nav-right">
+            <div class="theme-switch" id="theme-toggle">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </div>
+            <div id="user-display-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px; height:20px; color: inherit;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <div class="pill-info">
+                    <div id="user-name">&nbsp;</div>
+                    <div id="user-role-label">&nbsp;</div>
+                </div>
+                <div class="pill-menu">
+                    <a href="index.html" class="pill-menu-item">Home</a>
+                    <div class="pill-menu-item danger" onclick="logout()">Logout</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container hidden" id="main-app">
+        <div class="page-head">
+            <div>
+                <h1>Staff Control</h1>
+                <p>Live presence and daily activity for non-owner accounts. <span id="today-label"></span></p>
+            </div>
+            <div class="head-actions">
+                <button class="btn" id="btn-refresh">Refresh</button>
+                <button class="btn" id="btn-cleanup">Clean up old logs</button>
+            </div>
+        </div>
+
+        <div class="setup-banner hidden" id="setup-banner">
+            <strong>Could not load the activity log.</strong>
+            If this is the first time, run <code>docs/add_user_activity_and_presence.sql</code> in the Supabase SQL Editor.
+            Online presence still works without it.
+            <div id="setup-error" class="muted" style="margin-top: 6px; font-size: 0.75rem;"></div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card online">
+                <div class="stat-label">Online now</div>
+                <div class="stat-value" id="stat-online">0</div>
+                <div class="stat-hint">Non-owner staff with an open tab</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Staff accounts</div>
+                <div class="stat-value" id="stat-staff">0</div>
+                <div class="stat-hint">Everyone except owners</div>
+            </div>
+            <div class="stat-card actions">
+                <div class="stat-label">Actions today</div>
+                <div class="stat-value" id="stat-actions">0</div>
+                <div class="stat-hint">Everything except page views</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Events today</div>
+                <div class="stat-value" id="stat-events">0</div>
+                <div class="stat-hint">Including page views</div>
+            </div>
+        </div>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Staff</h2>
+                <span class="muted" id="staff-caption">Loading...</span>
+            </div>
+            <div class="staff-grid" id="staff-grid"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Activity today</h2>
+                <div class="filters">
+                    <input type="text" id="activity-search" placeholder="Search name, page, detail...">
+                    <select id="activity-user">
+                        <option value="">All users</option>
+                    </select>
+                    <select id="activity-action">
+                        <option value="">All actions</option>
+                    </select>
+                    <label class="check-filter"><input type="checkbox" id="activity-after-hours"> Outside 8–18</label>
+                </div>
+            </div>
+            <div class="activity-list" id="activity-list"></div>
+        </section>
+    </div>
+
+    <script type="module">
+        import { supabase as sb } from './supabase.js';
+        import { PAGE_LABELS } from './activityTracker.js';
+
+        const ACTION_LABELS = {
+            page_view: 'Page view',
+            restaurant_switch: 'Account switch',
+            menu_saved: 'Saved menu',
+            order_status_changed: 'Order status',
+            reservation_status_changed: 'Reservation',
+            user_created: 'Created user',
+            user_updated: 'Updated user',
+            password_reset: 'Password reset',
+            subscription_saved: 'Subscription',
+            payment_recorded: 'Payment',
+            account_suspended: 'Suspended',
+            account_reactivated: 'Reactivated',
+            package_saved: 'Package',
+            promotion_saved: 'Promotion',
+            reservation_settings_saved: 'Reservations',
+            ticket_config_saved: 'Tickets',
+            restaurant_info_saved: 'Restaurant info',
+            delivery_zone_saved: 'Delivery zone',
+            template_saved: 'Template',
+            stripe_disconnected: 'Stripe off',
+            payment_mode_changed: 'Payment mode',
+            commission_saved: 'Commission',
+            online_payment_enabled: 'Online pay on',
+            online_payment_disabled: 'Online pay off',
+            service_access_saved: 'Service access',
+            service_renewed: 'Renewed',
+            free_access_granted: 'Free access',
+            service_enabled: 'Service on',
+            service_disabled: 'Service off',
+            session_revoked: 'Session closed'
+        };
+
+        const DANGER_ACTIONS = new Set([
+            'session_revoked',
+            'account_suspended',
+            'online_payment_disabled',
+            'stripe_disconnected',
+            'free_access_granted',
+            'service_disabled'
+        ]);
+        const NEUTRAL_ACTIONS = new Set(['page_view', 'restaurant_switch']);
+
+        let me = null;
+        let myRole = null;
+        let staff = [];
+        let activity = [];
+        let afterHoursOnly = false;
+        let presenceUsers = new Map();
+        let presenceChannel = null;
+        let activityChannel = null;
+        let feedRenderTimer = null;
+        let dayStart = null;
+
+        window.showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'toastFadeOut 0.5s forwards';
+                setTimeout(() => toast.remove(), 500);
+            }, 5000);
+        };
+
+        window.logout = async () => {
+            try {
+                sessionStorage.removeItem('mt_activity_context');
+                sessionStorage.removeItem('mt_activity_session');
+            } catch { /* ignore */ }
+            try { await sb.auth.signOut(); } catch {
+                try { await sb.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+            }
+            location.href = 'index.html';
+        };
+
+        function esc(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function roleLabel(role) {
+            return String(role || 'user').trim().toUpperCase();
+        }
+
+        function pageLabel(page) {
+            return PAGE_LABELS[page] || page || '—';
+        }
+
+        function actionLabel(action) {
+            return ACTION_LABELS[action] || action || 'Action';
+        }
+
+        function timeLabel(iso) {
+            if (!iso) return '—';
+            const date = new Date(iso);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function revealApp() {
+            document.getElementById('main-app')?.classList.remove('hidden');
+            document.getElementById('top-nav')?.classList.remove('hidden');
+        }
+
+        function initTheme() {
+            let savedTheme = null;
+            try { savedTheme = localStorage.getItem('theme'); } catch { /* ignore */ }
+            if (savedTheme === 'dark') document.body.classList.add('dark-mode');
+
+            const toggle = document.getElementById('theme-toggle');
+            if (toggle) {
+                toggle.onclick = () => {
+                    document.body.classList.toggle('dark-mode');
+                    try {
+                        localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+                    } catch { /* ignore */ }
+                };
+            }
+
+            const pill = document.getElementById('user-display-pill');
+            if (pill) {
+                pill.onclick = (e) => { e.stopPropagation(); pill.classList.toggle('active'); };
+                document.addEventListener('click', () => pill.classList.remove('active'));
+            }
+        }
+
+        function showApp(profile) {
+            if (window.revealPage) window.revealPage();
+            revealApp();
+
+            const pill = document.getElementById('user-display-pill');
+            document.getElementById('user-name').textContent = profile.username || me.email?.split('@')[0] || 'Admin';
+            document.getElementById('user-role-label').textContent = roleLabel(profile.role);
+
+            if (myRole === 'SUPERADMIN') pill.classList.add('superadmin-glow');
+            else pill.classList.add('admin-glow');
+        }
+
+        async function init() {
+            initTheme();
+
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session) { location.href = 'index.html'; return; }
+            me = session.user;
+
+            const { data: profile, error: profileError } = await sb
+                .from('profiles')
+                .select('*')
+                .eq('id', me.id)
+                .single();
+
+            if (profileError || !profile) { location.href = 'index.html'; return; }
+
+            const signedInAt = new Date(session.user?.last_sign_in_at || session.user?.created_at || Date.now()).getTime();
+            const revokedAt = profile.session_revoked_at ? new Date(profile.session_revoked_at).getTime() : 0;
+            if (Number.isFinite(revokedAt) && revokedAt > signedInAt) {
+                try {
+                    sessionStorage.setItem('mt_force_logout_notice', '1');
+                    sessionStorage.removeItem('mt_activity_context');
+                    sessionStorage.removeItem('mt_activity_session');
+                } catch { /* ignore */ }
+                try { await sb.auth.signOut(); } catch {
+                    try { await sb.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+                }
+                location.replace('index.html?session_closed=1');
+                return;
+            }
+
+            myRole = roleLabel(profile.role);
+            if (!['ADMIN', 'SUPERADMIN'].includes(myRole)) { location.href = 'index.html'; return; }
+
+            showApp(profile);
+
+            dayStart = new Date();
+            dayStart.setHours(0, 0, 0, 0);
+            updateTodayLabel();
+
+            initControls();
+            await Promise.all([loadStaff(), loadActivity()]);
+            subscribePresence();
+            subscribeActivity();
+            maybePrune();
+        }
+
+        function initControls() {
+            document.getElementById('btn-refresh').onclick = () => refreshAll();
+            document.getElementById('btn-cleanup').onclick = () => pruneNow();
+
+            document.getElementById('activity-search').oninput = renderActivity;
+            document.getElementById('activity-user').onchange = renderActivity;
+            document.getElementById('activity-action').onchange = renderActivity;
+            document.getElementById('activity-after-hours').onchange = (event) => {
+                afterHoursOnly = event.target.checked;
+                renderActivity();
+            };
+        }
+
+        async function refreshAll() {
+            const btn = document.getElementById('btn-refresh');
+            btn.disabled = true;
+            btn.textContent = 'Refreshing...';
+
+            try {
+                const [staffOk, activityOk] = await Promise.all([loadStaff(), loadActivity()]);
+                if (staffOk && activityOk) showToast('Updated.', 'success');
+                else showToast('Updated with errors; check the banner.', 'warning');
+            } catch (error) {
+                showToast('Refresh failed: ' + (error?.message || error), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Refresh';
+            }
+        }
+
+        async function loadStaff() {
+            const { data, error } = await sb
+                .from('profiles')
+                .select('id,username,email,domain,role')
+                .or('role.is.null,role.not.ilike.owner')
+                .order('username', { ascending: true });
+
+            if (error) {
+                console.warn('Staff load failed:', error.message);
+                showToast('Could not load staff list: ' + error.message, 'error');
+                return false;
+            }
+
+            staff = (data || []).filter((u) => roleLabel(u.role) !== 'OWNER');
+            rebuildPresence();
+            return true;
+        }
+
+        function refreshDayStart() {
+            const next = new Date();
+            next.setHours(0, 0, 0, 0);
+            if (dayStart && next.getTime() === dayStart.getTime()) return;
+            dayStart = next;
+            activity = activity.filter((row) => new Date(row.created_at) >= dayStart);
+            updateTodayLabel();
+        }
+
+        function updateTodayLabel() {
+            const el = document.getElementById('today-label');
+            if (!el || !dayStart) return;
+            el.textContent = dayStart.toLocaleDateString(undefined, {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        async function loadActivity() {
+            refreshDayStart();
+            const { data, error } = await sb
+                .from('menutech_user_activity')
+                .select('id,user_id,user_name,role,page,action,detail,restaurant_name,created_at')
+                .gte('created_at', dayStart.toISOString())
+                .order('created_at', { ascending: false })
+                .limit(500);
+
+            if (error) {
+                activity = [];
+                showSetupBanner(error.message);
+                renderActivity();
+                renderStaff();
+                updateStats();
+                return false;
+            }
+
+            document.getElementById('setup-banner').classList.add('hidden');
+            activity = data || [];
+            renderActivity();
+            renderStaff();
+            updateStats();
+            return true;
+        }
+
+        function showSetupBanner(message) {
+            const banner = document.getElementById('setup-banner');
+            banner.classList.remove('hidden');
+            document.getElementById('setup-error').textContent = message || '';
+        }
+
+        function subscribePresence() {
+            const tabId = Math.random().toString(36).slice(2, 10);
+            presenceChannel = sb.channel('menutech-staff', {
+                config: { presence: { key: `control-${me.id}:${tabId}` } }
+            });
+
+            presenceChannel
+                .on('presence', { event: 'sync' }, rebuildPresence)
+                .on('presence', { event: 'join' }, rebuildPresence)
+                .on('presence', { event: 'leave' }, rebuildPresence)
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        presenceChannel.track({
+                            user_id: me.id,
+                            page: 'control.html',
+                            online_at: new Date().toISOString()
+                        }).catch((error) => {
+                            console.warn('Presence track failed:', error?.message || error);
+                        });
+                        rebuildPresence();
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                        console.warn('Presence channel:', status);
+                    }
+                });
+        }
+
+        function rebuildPresence() {
+            const next = new Map();
+            const state = presenceChannel?.presenceState?.() || {};
+            const knownStaff = new Set(staff.map((user) => user.id));
+
+            Object.values(state).forEach((entries) => {
+                (entries || []).forEach((entry) => {
+                    const userId = entry.user_id;
+                    if (!userId || !knownStaff.has(userId)) return;
+
+                    const onlineAt = entry.online_at ? new Date(entry.online_at).getTime() : Date.now();
+                    const label = pageLabel(entry.page);
+
+                    const current = next.get(userId);
+                    if (!current) {
+                        next.set(userId, {
+                            user_id: userId,
+                            page: label,
+                            pages: new Set([label]),
+                            online_at: entry.online_at || null,
+                            tabs: 1
+                        });
+                        return;
+                    }
+
+                    current.tabs += 1;
+                    current.pages.add(label);
+                    if (!current.online_at || onlineAt < new Date(current.online_at).getTime()) {
+                        current.online_at = entry.online_at || current.online_at;
+                    }
+                });
+            });
+
+            presenceUsers = next;
+            renderStaff();
+            updateStats();
+        }
+
+        function subscribeActivity() {
+            activityChannel = sb.channel('menutech-activity-feed')
+                .on('postgres_changes', {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'menutech_user_activity'
+                }, (payload) => {
+                    const row = payload.new;
+                    if (!row) return;
+                    refreshDayStart();
+                    if (new Date(row.created_at) < dayStart) return;
+                    if (row.id != null && activity.some((item) => String(item.id) === String(row.id))) return;
+
+                    activity.unshift(row);
+                    if (activity.length > 500) activity.pop();
+                    activity.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+                    document.getElementById('setup-banner').classList.add('hidden');
+                    scheduleFeedRender();
+                })
+                .subscribe((status) => {
+                    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                        console.warn('Activity channel:', status);
+                    }
+                });
+        }
+
+        function scheduleFeedRender() {
+            if (feedRenderTimer) clearTimeout(feedRenderTimer);
+            feedRenderTimer = setTimeout(() => {
+                feedRenderTimer = null;
+                renderActivity();
+                renderStaff();
+                updateStats();
+            }, 250);
+        }
+
+        function latestActivityFor(userId) {
+            return activity.find((row) => row.user_id === userId) || null;
+        }
+
+        function mergedStaff() {
+            return staff
+                .map((user) => ({
+                    id: user.id,
+                    name: user.username || user.email || user.domain || 'Unnamed',
+                    role: user.role || 'user',
+                    domain: user.domain || null
+                }))
+                .sort((a, b) => {
+                    const aOnline = presenceUsers.has(a.id) ? 0 : 1;
+                    const bOnline = presenceUsers.has(b.id) ? 0 : 1;
+                    if (aOnline !== bOnline) return aOnline - bOnline;
+                    return String(a.name).localeCompare(String(b.name));
+                });
+        }
+
+        function renderStaff() {
+            const grid = document.getElementById('staff-grid');
+            const rows = mergedStaff();
+
+            document.getElementById('staff-caption').textContent =
+                `${presenceUsers.size} online · ${rows.length} staff`;
+
+            if (!rows.length) {
+                grid.innerHTML = '<div class="empty-state">No non-owner accounts found.</div>';
+                return;
+            }
+
+            grid.innerHTML = rows.map((user) => {
+                const presence = presenceUsers.get(user.id);
+                const online = !!presence;
+                const last = latestActivityFor(user.id);
+                const pages = presence ? Array.from(presence.pages).filter(Boolean) : [];
+                const currentPage = pages.length ? pages.join(' · ') : (last ? pageLabel(last.page) : '—');
+                const pagePrefix = online ? 'Now on' : 'Last page';
+                const restaurant = last?.restaurant_name || '—';
+                const since = presence?.online_at ? `On page since ${timeLabel(presence.online_at)}` : (last ? `Last seen ${timeLabel(last.created_at)}` : 'No activity today');
+                const canClose = user.id !== me.id;
+
+                return `
+                    <article class="staff-card ${online ? 'online' : ''}">
+                        <div class="staff-top">
+                            <div class="avatar">
+                                ${esc((user.name || '?').charAt(0).toUpperCase())}
+                                <span class="presence-dot"></span>
+                            </div>
+                            <div>
+                                <div class="staff-name">${esc(user.name)}</div>
+                                <div class="staff-role">${esc(roleLabel(user.role))}${user.domain ? ' · ' + esc(user.domain) : ''}</div>
+                            </div>
+                        </div>
+                        <div class="staff-meta">
+                            <div><strong>${pagePrefix}:</strong> ${esc(currentPage)}</div>
+                            <div><strong>Last restaurant:</strong> ${esc(restaurant)}</div>
+                            <div>${esc(since)}${presence && presence.tabs > 1 ? ` · ${presence.tabs} tabs` : ''}</div>
+                        </div>
+                        <div class="staff-foot">
+                            <span class="status-pill">${online ? 'Online' : 'Offline'}</span>
+                            <button class="btn danger" data-user-id="${esc(user.id)}" data-user-name="${esc(user.name)}" ${canClose ? '' : 'disabled'} onclick="forceLogout(this)">
+                                Close session
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function filteredActivity() {
+            const term = document.getElementById('activity-search').value.trim().toLowerCase();
+            const userFilter = document.getElementById('activity-user').value;
+            const actionFilter = document.getElementById('activity-action').value;
+
+            return activity.filter((row) => {
+                if (userFilter && row.user_id !== userFilter) return false;
+                if (actionFilter && row.action !== actionFilter) return false;
+                if (afterHoursOnly) {
+                    const hour = new Date(row.created_at).getHours();
+                    if (hour >= 8 && hour < 18) return false;
+                }
+                if (!term) return true;
+
+                const haystack = [
+                    row.user_name,
+                    row.role,
+                    row.page,
+                    pageLabel(row.page),
+                    row.action,
+                    actionLabel(row.action),
+                    row.detail,
+                    row.restaurant_name
+                ].join(' ').toLowerCase();
+
+                return haystack.includes(term);
+            });
+        }
+
+        function rebuildFilterOptions() {
+            const userSelect = document.getElementById('activity-user');
+            const actionSelect = document.getElementById('activity-action');
+            const selectedUser = userSelect.value;
+            const selectedAction = actionSelect.value;
+
+            const names = new Map();
+            activity.forEach((row) => names.set(row.user_id, row.user_name || 'Unknown'));
+
+            userSelect.innerHTML = '<option value="">All users</option>' + Array.from(names.entries())
+                .sort((a, b) => String(a[1]).localeCompare(String(b[1])))
+                .map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`)
+                .join('');
+
+            const actions = Array.from(new Set(activity.map((row) => row.action))).sort();
+            actionSelect.innerHTML = '<option value="">All actions</option>' + actions
+                .map((action) => `<option value="${esc(action)}">${esc(actionLabel(action))}</option>`)
+                .join('');
+
+            userSelect.value = selectedUser;
+            actionSelect.value = selectedAction;
+        }
+
+        function renderActivity() {
+            const list = document.getElementById('activity-list');
+            rebuildFilterOptions();
+            const rows = filteredActivity();
+
+            if (!rows.length) {
+                list.innerHTML = '<div class="empty-state">No activity recorded today for this filter.</div>';
+                return;
+            }
+
+            list.innerHTML = rows.map((row) => {
+                const badgeClass = DANGER_ACTIONS.has(row.action)
+                    ? 'danger'
+                    : NEUTRAL_ACTIONS.has(row.action) ? 'neutral' : '';
+
+                const detail = row.action === 'page_view'
+                    ? `Opened ${row.detail || pageLabel(row.page)}`
+                    : (row.detail || '—');
+
+                return `
+                    <div class="activity-row">
+                        <div class="activity-time">${esc(timeLabel(row.created_at))}</div>
+                        <div class="activity-user">
+                            ${esc(row.user_name || 'Unknown')}
+                            <small>${esc(roleLabel(row.role))}</small>
+                        </div>
+                        <div><span class="action-badge ${badgeClass}">${esc(actionLabel(row.action))}</span></div>
+                        <div class="activity-page">${esc(pageLabel(row.page))}</div>
+                        <div class="activity-restaurant">${esc(row.restaurant_name || '—')}</div>
+                        <div class="activity-detail">${esc(detail)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const actions = activity.filter((row) => row.action !== 'page_view').length;
+            document.getElementById('stat-online').textContent = presenceUsers.size;
+            document.getElementById('stat-staff').textContent = mergedStaff().length;
+            document.getElementById('stat-actions').textContent = actions;
+            document.getElementById('stat-events').textContent = activity.length;
+        }
+
+        window.forceLogout = async (button) => {
+            const userId = button?.dataset?.userId;
+            const userName = button?.dataset?.userName || 'this user';
+            if (!userId || userId === me.id) return;
+
+            if (!confirm(`Close the current session for ${userName}?\n\nThe staff member will be signed out on their next check (within a minute if the tab is open).`)) {
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                const { error } = await sb.rpc('mt_force_logout', { target_user_id: userId });
+                if (error) {
+                    showToast('Could not close session: ' + error.message, 'error');
+                    return;
+                }
+
+                showToast(`Session closed for ${userName}.`, 'success');
+                await loadActivity();
+            } catch (error) {
+                showToast('Could not close session: ' + (error?.message || error), 'error');
+            } finally {
+                button.disabled = false;
+            }
+        };
+
+        async function pruneNow() {
+            if (!confirm('Delete activity rows older than 45 days? This cannot be undone.')) return;
+
+            const btn = document.getElementById('btn-cleanup');
+            btn.disabled = true;
+            btn.textContent = 'Cleaning...';
+
+            try {
+                const { data, error } = await sb.rpc('mt_prune_user_activity', { retention_days: 45 });
+                if (error) {
+                    showToast('Cleanup failed: ' + error.message, 'error');
+                } else {
+                    showToast(`Deleted ${data ?? 0} old activity rows.`, 'success');
+                    try { localStorage.setItem('mt_last_activity_prune', new Date().toISOString().slice(0, 10)); } catch { /* ignore */ }
+                    await loadActivity();
+                }
+            } catch (error) {
+                showToast('Cleanup failed: ' + (error?.message || error), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Clean up old logs';
+            }
+        }
+
+        async function maybePrune() {
+            const today = new Date().toISOString().slice(0, 10);
+            try {
+                if (localStorage.getItem('mt_last_activity_prune') === today) return;
+            } catch {
+                return;
+            }
+
+            try {
+                const { error } = await sb.rpc('mt_prune_user_activity', { retention_days: 45 });
+                if (!error || /Could not find the function|does not exist|schema cache/i.test(error.message || '')) {
+                    try { localStorage.setItem('mt_last_activity_prune', today); } catch { /* ignore */ }
+                }
+            } catch {
+                // Cleanup is best-effort; never block the dashboard.
+            }
+        }
+
+        init().catch((error) => {
+            console.error('Control panel failed to start:', error);
+            showToast('Could not start the control panel: ' + (error?.message || error), 'error');
+            if (window.revealPage) window.revealPage();
+            revealApp();
+        });
+    </script>
+</body>
+</html>

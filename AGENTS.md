@@ -142,6 +142,50 @@ to their bank is automatic afterwards. `stripe-webhook` stores `payment_mode`, `
   As a safety net, `docs/fix_order_accepted_at_timezone.sql` clamps `accepted_at >= created_at`
   with a DB trigger, and the web/admin/app timeout checks ignore `accepted_at < created_at`.
 
+## Staff control: presence + daily activity (`docs/control.html`)
+`control.html` is a read-only monitoring panel for **ADMIN / SUPERADMIN** (not DEVELOPER).
+The index card is hidden by default and shown only for those two roles; the page also
+re-checks the role and redirects everyone else.
+
+Setup is one SQL file: `docs/add_user_activity_and_presence.sql`. It creates
+`menutech_user_activity`, RLS, the `mt_is_control_admin()` / `mt_force_logout()` /
+`mt_prune_user_activity()` functions, `profiles.session_revoked_at`, and adds the table to
+the `supabase_realtime` publication. Re-run it after pulling; it is idempotent.
+
+How tracking works:
+- `docs/supabase.js` imports `activityTracker.js`, so every page that already imports the
+  shared client is covered without adding script tags. Only `control.html` and owners are
+  skipped; the dashboard (`index.html`) is tracked once the user is authenticated.
+- One tiny row per page view and per `window.MTActivity.log(action, detail, opts)` call.
+  A BEFORE INSERT trigger overwrites `user_id` with `auth.uid()` and copies `username`/`role`
+  from `profiles`, so a client cannot spoof another user. Field lengths are capped.
+- Pages that work on a selected restaurant call
+  `window.MTActivity.setContext({ id, name, domain })` on load and on every context switch,
+  so rows carry the restaurant name. The context is scoped to the page that set it, so it
+  never leaks into an unrelated module.
+- Online status uses the public Realtime presence channel `menutech-staff` (in-memory, **no
+  DB writes**). Each tab uses a unique key, so multiple tabs are grouped under one user. The
+  payload is only `user_id`, `page` and `online_at`; names, roles and restaurant names stay in
+  the admin-only activity table.
+- The control page loads today's rows once (limit 500) and appends new inserts via Realtime;
+  there is no polling. The "Refresh" button is manual. `mt_prune_user_activity(45)` runs at
+  most once per day from the control page (localStorage guard) and is also scheduled daily by
+  pg_cron when the extension is installed, keeping the table small.
+
+Forced logout:
+- "Close session" calls `mt_force_logout(target_user_id)`, which only ADMIN/SUPERADMIN can
+  execute. It writes `profiles.session_revoked_at = now()` and logs the action.
+- Every tracked tab checks that column on page load and every 60s while visible. When it is
+  newer than `last_sign_in_at`, the tab calls `supabase.auth.signOut()` (global scope) and
+  redirects to `index.html?session_closed=1`, which shows a toast.
+- This closes the current session, it is not a ban: a fresh login gets a newer
+  `last_sign_in_at` and works normally.
+
+Resource notes: activity rows are ~200–400 bytes, the tracker does one indexed profile read
+per page load plus one tiny `session_revoked_at` read per visible minute (the forced-logout
+check), and presence adds no database traffic. Do not add per-second polling or store full
+page payloads in `detail`; that is what the caps and retention are for.
+
 ## Cloudinary images (`docs/cloudinary.js`)
 - Shared helpers: `optimizeCloudinaryUrl(url, {width,height,crop,quality})`,
   `buildCloudinarySrcSet(url, widths, options)`, `cloudinaryVideoPoster(url, {width})`, and
