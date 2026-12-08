@@ -62,18 +62,20 @@ jobs:
 
           if '<html' not in html.lower():
               sys.exit('Downloaded file is not an HTML document (wrong repo, path or branch?)')
-          if "from './supabase.js'" not in html:
-              sys.exit('funciones.html no longer imports ./supabase.js, auth would break')
+          if 'createClient(' not in html or 'supabase.co' not in html:
+              sys.exit('funciones.html no longer creates the Supabase client, auth would break')
           if re.search(r'service_role|sb_secret_|SUPABASE_SERVICE', html, re.I):
               sys.exit('funciones.html mentions a service-role/secret key, refusing to sync')
 
-          refs = set(re.findall(r'(?:src|href)="\./([^"]+)"', html))
-          refs |= set(re.findall(r'from\s+[\'"]\./([^\'"]+)[\'"]', html))
-          allowed = {'cloudinary.js', 'supabase.js', 'config.js', 'activityTracker.js', 'index.html'}
-          extra = sorted(r for r in refs if r not in allowed)
-          if extra:
-              sys.exit('funciones.html references files that do not exist in docs/: ' + ', '.join(extra))
-          print('Local references OK:', ', '.join(sorted(refs)) or '(none)')
+          relative = re.findall(
+              r'<(?:script|link)[^>]+(?:src|href)=["\'](?!https?:|//|data:|#)([^"\']+)',
+              html,
+              re.I,
+          )
+          if relative:
+              sys.exit('funciones.html must stay self-contained; relative assets found: '
+                       + ', '.join(sorted(set(relative))))
+          print('Self-contained OK:', len(html), 'chars')
           PY
 
       - name: Copy into docs

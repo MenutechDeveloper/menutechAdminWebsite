@@ -209,17 +209,20 @@ page payloads in `detail`; that is what the caps and retention are for.
   request surviving a download.
 
 ## funciones.html in a separate repo (`funciones-standalone/`)
-`funciones-standalone/` is a self-contained copy of `funciones.html` plus the support files it needs
-(`index.html` login, `config.js`, `supabase.js`, `activityTracker.js`, `cloudinary.js`, `sql/`). It is
-published on a different GitHub account/Pages origin; it uses the same Supabase project and the same
-Cloudinary preset, so auth, RLS and data are unchanged. A separate origin means a separate Supabase
-session, which is why the folder ships a minimal login page.
+`funciones-standalone/funciones.html` is a single self-contained file: the Supabase client, config,
+Cloudinary helpers and the activity tracker are inlined, plus a login overlay that is shown only when
+there is no session. The external repository contains that one file and nothing else.
 
-`funciones.html` is the only file synced back. `.github/workflows/sync-funciones.yml` downloads it from
-`vars.FUNCIONES_SOURCE_REPO` (daily, manual, or `repository_dispatch: funciones-updated`), validates
-that it is HTML, still imports `./supabase.js`, has no service-role/secret key and only references
-files that exist in `docs/`, then opens a PR against `docs/funciones.html`. Never sync the standalone
-`index.html` — it is a login page, not the dashboard. The standalone repo is the source of truth for
+Session sharing: the production page is `docs/funciones.html` on menutech.io, the same origin as
+`index.html`, so `createClient` reads the existing Supabase session and the login overlay stays
+hidden. A GitHub Pages copy lives on another origin, where the browser does not share localStorage,
+so it asks for the same account once. Automatic cross-origin session detection is not possible
+without a token handoff; do not add one.
+
+`.github/workflows/sync-funciones.yml` downloads `funciones.html` from `vars.FUNCIONES_SOURCE_REPO`
+(daily, manual, or `repository_dispatch: funciones-updated`), validates that it is HTML, creates the
+Supabase client, has no service-role/secret key and has no relative script/style dependencies, then
+opens a PR against `docs/funciones.html`. The standalone repo is the source of truth for
 `funciones.html`; editing `docs/funciones.html` directly would be reverted by the next sync.
 
 ## Customer notification emails (`mailgun-email`)
