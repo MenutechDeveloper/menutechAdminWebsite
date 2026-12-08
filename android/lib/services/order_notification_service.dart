@@ -6,12 +6,6 @@ import '../models/unified_item.dart';
 import '../screens/main_screen.dart';
 import '../screens/orders_screen.dart';
 import 'supabase_service.dart';
-import '../widgets/chatbot_widget.dart';
-
-// ====================================================================
-// STRICT RULE: NEVER include or display AI thinking process (<think>, <thought>, reasoning, drafting, etc.).
-// All notifications must be clean, direct, instant, and strictly in English.
-// ====================================================================
 
 class OrderNotificationService {
   static final OrderNotificationService instance = OrderNotificationService._internal();
@@ -182,22 +176,18 @@ class OrderNotificationService {
       _pendingItemsMap.remove(removedKey);
     }
 
-    if (removedKeys.isNotEmpty) {
-      ChatbotWidget.hideBubble();
-    }
-
     for (var key in currentPendingKeysForType) {
       if (!_knownPendingKeys.contains(key)) {
         _knownPendingKeys.add(key);
         final item = _pendingItemsMap[key];
         if (item != null && _isInitialSyncCompleted) {
-          _handleNewPendingItem(key, item);
+          _handleNewPendingItem(key);
         }
       }
     }
   }
 
-  void _handleNewPendingItem(String key, UnifiedItem item) {
+  void _handleNewPendingItem(String key) {
     try {
       navigatorKey.currentState?.popUntil((route) => route.isFirst);
       MainScreen.selectOrdersTab();
@@ -206,73 +196,20 @@ class OrderNotificationService {
       debugPrint("Auto-navigation to Pending tab failed: $e");
     }
 
-    _notifyItem(item, isReminder: false);
+    _playAlertChime();
 
     _periodicReminders[key]?.cancel();
     _periodicReminders[key] = Timer.periodic(
       const Duration(seconds: 3),
       (_) {
         if (_knownPendingKeys.contains(key)) {
-          final currentItem = _pendingItemsMap[key] ?? item;
-          _notifyItem(currentItem, isReminder: true);
+          _playAlertChime();
         } else {
           _periodicReminders[key]?.cancel();
           _periodicReminders.remove(key);
         }
       },
     );
-  }
-
-  // STRICT RULE: NEVER include or display AI thinking process (<think>, <thought>, reasoning, drafting, etc.).
-  // All notifications must be clean, direct, instant, and strictly in English.
-  Future<void> _notifyItem(UnifiedItem item, {required bool isReminder}) async {
-    final customerName = item.customerName.isEmpty || item.customerName == 'N/A'
-        ? 'a customer'
-        : item.customerName;
-
-    String cleanPhrase;
-
-    if (item.entryType == EntryType.order) {
-      final totalAmount = item.totalAmount.toStringAsFixed(2);
-      if (isReminder) {
-        cleanPhrase = "Reminder: Pending order from $customerName for \$$totalAmount is waiting!";
-      } else {
-        cleanPhrase = "You have a new order from $customerName for \$$totalAmount!";
-      }
-    } else {
-      final partySize = item.partySize;
-      if (isReminder) {
-        cleanPhrase = "Reminder: Pending reservation from $customerName for $partySize guests is waiting!";
-      } else {
-        cleanPhrase = "You have a new reservation from $customerName for $partySize guests!";
-      }
-    }
-
-    cleanPhrase = _sanitizeText(cleanPhrase);
-
-    // 1. Play alert chime sound
-    await _playAlertChime();
-
-    // 2. Display thought bubble and trigger US English TTS voice in WebView
-    ChatbotWidget.showItemBubble(cleanPhrase, item);
-  }
-
-  // STRICT RULE: Remove any reasoning artifacts, thought tags, or internal markdown
-  String _sanitizeText(String input) {
-    var text = input;
-    text = text.replaceAll(RegExp(r'<(thought|think)[\s\S]*?<\/\1>', caseSensitive: false), '');
-    text = text.replaceAll(RegExp(r'(thought|reasoning|proceso de pensamiento):[\s\S]*', caseSensitive: false), '');
-    text = text.replaceAll(RegExp(r'[*_~`]'), '');
-    text = text.replaceAll(RegExp(r'<[^>]*>'), '');
-    text = text.replaceAll(
-      RegExp(
-        r'[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F700}-\u{1F77F}\u{1F780}-\u{1F7FF}\u{1F800}-\u{1F8FF}\u{1FA00}-\u{1FA6F}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]',
-        unicode: true,
-      ),
-      '',
-    );
-    text = text.replaceAll('"', '').replaceAll("'", '').trim();
-    return text;
   }
 
   Future<void> _playAlertChime() async {

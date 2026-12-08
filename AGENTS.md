@@ -333,6 +333,10 @@ drawer; status actions keep the drawer open instead of jumping tabs.
   `tools:node="remove"` (location, Bluetooth, storage) because the printer plugin declares them and
   the app only uses TCP/9100 plus `ACCESS_WIFI_STATE`. Check the merged result with
   `aapt2 dump badging build/app/outputs/flutter-apk/app-debug.apk`.
+- The in-app assistant (`ChatbotWidget`) is intentionally removed for now. New order/reservation
+  alerts keep only the looping chime (every 3 s until the order leaves `pending`) plus the automatic
+  jump to the Pending tab; there is no voice or assistant bubble. The menu editor still hides the
+  website's bot inside its WebView.
 
 ## Ticket printing
 - `lib/services/ticket_payload_builder.dart` builds the DantSu-tagged payload (`[C]`, `[L]`, `[R]`,
@@ -348,6 +352,8 @@ drawer; status actions keep the drawer open instead of jumping tabs.
 - Published from `docs/`: `privacy.html`, `terms.html`, `account-deletion.html`
   (`https://menutech.io/privacy.html`, `/terms.html`, `/account-deletion.html`), shared styles in
   `docs/assets/legal.css`. They must stay reachable without login: Play checks them at review time.
-- `lib/screens/legal_screen.dart` shows them in a WebView (JavaScript off, non-menutech.io links open
-  in the browser) with an offline summary fallback; URLs live in `lib/core/config.dart` and must
-  match the Play Console entries.
+- `lib/screens/legal_screen.dart` loads bundled copies from `android/assets/legal/` in a WebView
+  (JavaScript off, non-menutech.io links open in the browser) with a summary fallback. The bundled
+  `assets/legal/*.html` are copies of the `docs/` pages: after editing `docs/`, copy them again and
+  change the stylesheet `href` to `legal.css`. The public URLs stay in `lib/core/config.dart` for
+  the "open in browser" action and must match the Play Console entries.
