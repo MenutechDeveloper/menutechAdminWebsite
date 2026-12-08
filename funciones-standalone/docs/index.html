@@ -218,6 +218,9 @@
         show('No se pudo verificar tu sesión: ' + (err.message || err));
       }
       form.hidden = false;
+      if (new URLSearchParams(location.search).get('session_closed') === '1') {
+        show('Tu sesión se cerró. Vuelve a entrar.', 'warn');
+      }
     })();
   </script>
 </body>
