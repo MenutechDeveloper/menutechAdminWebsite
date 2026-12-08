@@ -176,6 +176,10 @@ class OrderNotificationService {
       _pendingItemsMap.remove(removedKey);
     }
 
+    if (removedKeys.isNotEmpty && _periodicReminders.isEmpty) {
+      _chimePlayer.stop();
+    }
+
     for (var key in currentPendingKeysForType) {
       if (!_knownPendingKeys.contains(key)) {
         _knownPendingKeys.add(key);
