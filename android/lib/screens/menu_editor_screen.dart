@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../core/config.dart';
 import '../services/supabase_service.dart';
-import '../widgets/chatbot_widget.dart';
 
 class MenuEditorScreen extends StatefulWidget {
   const MenuEditorScreen({super.key});
@@ -113,11 +112,6 @@ class _MenuEditorScreenState extends State<MenuEditorScreen> {
             const Center(
               child: CircularProgressIndicator(color: Color(0xFFFF9533)),
             ),
-          const Positioned(
-            right: 0,
-            bottom: 0,
-            child: ChatbotWidget(),
-          ),
         ],
       ),
     );
