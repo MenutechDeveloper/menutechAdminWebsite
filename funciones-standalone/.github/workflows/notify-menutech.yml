@@ -1,0 +1,27 @@
+name: Notify Menutech to sync funciones.html
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - funciones.html
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send repository_dispatch to the main project
+        env:
+          TOKEN: ${{ secrets.MENUTECH_SYNC_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::MENUTECH_SYNC_TOKEN is not set. The main project still picks up the change with its daily scheduled sync."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/MenutechDeveloper/menutechAdminWebsite/dispatches \
+            -d '{"event_type":"funciones-updated"}'
+          echo "Main project notified."

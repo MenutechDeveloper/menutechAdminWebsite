@@ -1,0 +1,3530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --card-hover: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+
+      --color-orange: #ea580c;
+      --color-green: #16a34a;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      padding: 36px 24px 80px;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1000px; margin: 0 auto; }
+    body.auth-pending .container { visibility: hidden; }
+
+    /* BARRA SUPERIOR DISCRETA (SOLO VISIBLE SI ES ADMIN AUTENTICADO) */
+    .top-bar {
+      display: none;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      min-height: 42px;
+    }
+    body.is-admin-user .top-bar { display: flex; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-full);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      font-family: inherit;
+    }
+
+    .btn-toggle-admin {
+      background: #ffffff;
+      color: #334155;
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-toggle-admin:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-toggle-admin.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+
+    .btn-primary {
+      background: #ea580c;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(234, 88, 12, 0.2);
+    }
+    .btn-primary:hover { background: #c2410c; transform: translateY(-1px); }
+
+    .btn-ghost { background: #ffffff; color: #334155; border-color: #cbd5e1; }
+    .btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
+
+    .admin-only-btn { display: none; }
+    body.is-admin-editing .admin-only-btn { display: inline-flex; }
+
+    /* LISTA VERTICAL DE FUNCIONES */
+    .objectives-list { display: flex; flex-direction: column; gap: 16px; }
+
+    .objective-row {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+      position: relative;
+    }
+    .objective-row:hover { border-color: #cbd5e1; box-shadow: var(--shadow-md); }
+
+    .row-main { display: flex; width: 100%; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+    /* ARRASTRAR PARA REORDENAR */
+    .drag-handle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      color: #94a3b8;
+      cursor: grab;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    body.is-admin-editing .drag-handle { display: flex; }
+    .drag-handle:hover { background: #f1f5f9; color: #0f172a; }
+    .drag-handle:active { cursor: grabbing; }
+
+    .objective-row.dragging {
+      opacity: 0.45;
+      border-style: dashed;
+      border-color: var(--color-orange);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+    .objective-row.drop-target {
+      border-color: var(--color-orange);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+    }
+
+    /* SUBFUNCIONES */
+    .subfunctions-wrap {
+      display: none;
+      margin-top: 14px;
+      padding-left: 18px;
+      border-left: 2px solid #e2e8f0;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .subfunctions-wrap.open { display: flex; }
+
+    .objective-row.is-sub {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+    }
+    .objective-row.is-sub .media-thumb-box { width: 74px; height: 52px; }
+    .objective-row.is-sub .obj-title { font-size: 15px; }
+    .objective-row.is-sub .progress-pill { font-size: 13px; padding: 4px 12px; min-width: 52px; }
+
+    .sub-toggle-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 3px 6px;
+      margin-top: 4px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      align-self: flex-start;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sub-toggle-btn.visible { display: inline-flex; }
+    .sub-toggle-btn:hover { background: #f1f5f9; color: #0f172a; }
+    .sub-toggle-btn .chev { transition: transform 0.2s ease; font-size: 10px; }
+    .sub-toggle-btn.open .chev { transform: rotate(90deg); }
+
+    .btn-add-sub {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: var(--radius-full);
+      border: 1px dashed #cbd5e1;
+      background: #ffffff;
+      color: #64748b;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    body.is-admin-editing .btn-add-sub { display: inline-flex; }
+    .btn-add-sub:hover { border-color: #ea580c; color: #ea580c; background: #fff7ed; }
+
+    .computed-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* MINIATURA */
+    .media-thumb-box {
+      width: 90px;
+      height: 62px;
+      flex-shrink: 0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #0f172a;
+      position: relative;
+      cursor: pointer;
+      border: 1px solid #e2e8f0;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .media-thumb-box:hover {
+      transform: scale(1.04);
+      border-color: #ea580c;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+    .media-thumb-box video,
+    .media-thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      opacity: 0.9;
+      transition: opacity 0.2s;
+    }
+    .media-thumb-box:hover video,
+    .media-thumb-box:hover img { opacity: 1; }
+
+    .thumb-play-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.28);
+      transition: background 0.2s;
+    }
+    .media-thumb-box:hover .thumb-play-overlay { background: rgba(15, 23, 42, 0.08); }
+
+    .thumb-play-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.95);
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s, background 0.2s, color 0.2s;
+    }
+    .media-thumb-box:hover .thumb-play-btn { transform: scale(1.12); background: #ea580c; color: #ffffff; }
+    .media-thumb-box.is-100:hover .thumb-play-btn { background: #16a34a; }
+
+    .thumb-count-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: var(--radius-full);
+      backdrop-filter: blur(2px);
+    }
+
+    /* INFORMACION */
+    .obj-info-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .obj-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .obj-desc { font-size: 13px; color: #64748b; line-height: 1.45; font-weight: 450; }
+
+    /* PROGRESO Y CONTROLES */
+    .obj-progress-col { display: flex; align-items: center; gap: 16px; margin-left: auto; flex-shrink: 0; }
+
+    .progress-pill {
+      font-size: 14px;
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      padding: 5px 14px;
+      border-radius: var(--radius-full);
+      min-width: 58px;
+      text-align: center;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.3s ease;
+    }
+
+    .admin-slider-wrap { display: none; align-items: center; gap: 12px; width: 200px; }
+    body.is-admin-editing .admin-slider-wrap { display: flex; }
+
+    .admin-range-slider {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e2e8f0;
+      border-radius: var(--radius-full);
+      outline: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .admin-range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: var(--radius-full);
+      background: #0f172a;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .admin-range-slider::-webkit-slider-thumb:hover { transform: scale(1.2); background: #ea580c; }
+
+    .admin-actions { display: none; align-items: center; gap: 6px; }
+    body.is-admin-editing .admin-actions { display: flex; }
+
+    .btn-action-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-full);
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+    .btn-action-icon:hover { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
+    .btn-action-icon.btn-delete:hover { background: #fef2f2; color: #ef4444; border-color: #fca5a5; }
+
+    /* ============================================================
+       VISOR DE MEDIOS (SLIDE LIMPIO, SIN TITULOS NI BOTONES)
+       ============================================================ */
+    .viewer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 12, 20, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .viewer-overlay.active { display: flex; }
+    .viewer-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 20;
+      width: 46px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 28px;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .viewer-close:hover {
+      background: #7f1d3a;
+      border-color: #7f1d3a;
+      transform: scale(1.04);
+    }
+    .viewer-close:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+
+    .viewer-stage-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      max-width: 1400px;
+      width: 100%;
+      animation: modalFadeIn 0.22s ease-out;
+    }
+
+    .viewer-stage {
+      position: relative;
+      background: #000;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-modal);
+      width: min(96vw, 1440px);
+      max-height: 94vh;
+      transition: width 0.25s ease;
+    }
+
+    .viewer-track {
+      display: flex;
+      transition: transform 0.38s cubic-bezier(0.22, 0.61, 0.36, 1);
+      will-change: transform;
+    }
+
+    .viewer-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 94vh;
+      max-height: 94vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      padding: 40px 48px;
+    }
+
+    .viewer-media { position: relative; display: inline-flex; max-width: 100%; max-height: 100%; transform-origin: center center; }
+    .viewer-media img,
+    .viewer-media video {
+      display: block;
+      max-width: 100%;
+      max-height: 62vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      border-radius: var(--radius-md);
+    }
+    .viewer-media canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    /* Notas flotantes (visor) */
+    .viewer-notes-layer {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+      pointer-events: none;
+    }
+    .viewer-note-box {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: calc(15px * var(--note-scale, 1));
+      line-height: 1.5;
+      border-radius: 0.8em;
+      width: max-content;
+      min-width: 16em;
+      max-width: 22em;
+      box-shadow: 0 0.667em 1.867em rgba(0, 0, 0, 0.4);
+      border: 0.133em solid #eab308;
+      touch-action: none;
+      animation: noteIn 0.16s ease-out;
+    }
+    .viewer-note-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4em;
+      background: #fef9c3;
+      padding: 0.333em 0.667em;
+      border-radius: 0.667em 0.667em 0 0;
+      user-select: none;
+    }
+    .viewer-note-grip { color: #a16207; font-size: 0.867em; letter-spacing: 0.067em; }
+    .viewer-note-text {
+      padding: 0.933em 1.067em;
+      min-height: 7.733em;
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #0f172a;
+    }
+    /* ============================================================
+       EDITOR DE FUNCION (MODAL)
+       ============================================================ */
+    .editor-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 3200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .editor-overlay.active { display: flex; }
+
+    .editor-modal {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: min(96vw, 1400px);
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-modal);
+      animation: modalFadeIn 0.22s ease-out;
+    }
+
+    .editor-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .editor-header h3 { font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 700; }
+    .editor-close {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      line-height: 1;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .editor-close:hover { color: #0f172a; }
+
+    .editor-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+      gap: 0;
+      overflow: hidden;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .editor-left {
+      padding: 18px 22px;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow: visible;
+      background: #f8fafc;
+    }
+
+    .editor-right {
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .editor-stage-wrap { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+    .editor-stage {
+      position: relative;
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: visible;
+      width: 100%;
+      height: 64vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .editor-zoom-layer {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+      transform-origin: center center;
+      transition: transform 0.18s ease;
+    }
+    .editor-zoom-layer img,
+    .editor-zoom-layer video {
+      display: block;
+      max-width: 100%;
+      max-height: 62vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .editor-zoom-layer canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .editor-stage.drawing canvas { pointer-events: auto; cursor: crosshair; }
+    .editor-stage.tool-text canvas { pointer-events: auto; cursor: text; }
+    .editor-stage.tool-note canvas { pointer-events: auto; cursor: copy; }
+    .editor-stage.tool-pan { cursor: grab; }
+    .editor-stage.tool-pan:active { cursor: grabbing; }
+    .editor-stage.tool-pan canvas { pointer-events: none; }
+
+    /* Capa de notas del editor */
+    .editor-notes-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+    .editor-note {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: calc(15px * var(--note-scale, 1));
+      line-height: 1.5;
+      border-radius: 0.8em;
+      width: max-content;
+      min-width: 16em;
+      max-width: 22em;
+      box-shadow: 0 0.667em 1.867em rgba(0, 0, 0, 0.4);
+      border: 0.133em solid #eab308;
+      touch-action: none;
+      pointer-events: auto;
+    }
+    @keyframes noteIn {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .editor-note.active { border-color: #ea580c; box-shadow: 0 0 0 0.2em rgba(234, 88, 12, 0.28); }
+    .editor-note .note-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4em;
+      background: #fef9c3;
+      padding: 0.333em 0.667em;
+      border-radius: 0.667em 0.667em 0 0;
+      cursor: grab;
+      user-select: none;
+    }
+    .editor-note .note-bar:active { cursor: grabbing; }
+    .editor-note .note-grip { color: #a16207; font-size: 0.867em; letter-spacing: 0.067em; }
+    .editor-note .note-del {
+      border: none;
+      background: transparent;
+      color: #ef4444;
+      font-size: 1.2em;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 0.133em;
+    }
+    .editor-note .note-input {
+      padding: 0.933em 1.067em;
+      min-height: 7.733em;
+      outline: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: text;
+      color: #0f172a;
+    }
+    .editor-note .note-input:empty::before {
+      content: attr(data-ph);
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    /* Entrada de texto flotante (herramienta Texto) */
+    .editor-text-input {
+      position: absolute;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      border: 1.5px solid #ea580c;
+      border-radius: 6px;
+      padding: 3px 6px;
+      outline: none;
+      min-width: 90px;
+      z-index: 5;
+    }
+
+    .editor-empty { color: #94a3b8; font-size: 13px; padding: 40px 20px; text-align: center; }
+
+    .draw-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+
+    .draw-toolbar .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: var(--radius-full);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .draw-toolbar .swatch:hover { transform: scale(1.12); }
+    .draw-toolbar .swatch.active { box-shadow: 0 0 0 2px #0f172a; }
+
+    .draw-toolbar .size-dot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-full);
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+    }
+    .draw-toolbar .size-dot span { display: block; border-radius: var(--radius-full); background: #0f172a; }
+    .draw-toolbar .size-dot.active { border-color: #0f172a; background: #f1f5f9; }
+
+    .tool-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      font-size: 13px;
+    }
+    .tool-btn:hover { background: #f1f5f9; }
+    .tool-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .edit-input,
+    .edit-textarea {
+      width: 100%;
+      padding: 9px 12px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    .edit-input:focus,
+    .edit-textarea:focus { border-color: #ea580c; box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.12); }
+    .edit-textarea { resize: vertical; min-height: 56px; line-height: 1.5; }
+
+    .field-group { display: flex; flex-direction: column; }
+
+    /* Zona de carga (drag & drop) */
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 22px 16px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fff;
+    }
+    .dropzone:hover { border-color: #94a3b8; color: #64748b; }
+    .dropzone.dragover { border-color: #ea580c; background: #fff7ed; color: #ea580c; }
+    .dropzone.uploading { opacity: 0.7; pointer-events: none; }
+
+    /* Lista de medios del editor */
+    .media-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .media-item {
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .media-item.active { border-color: #ea580c; box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.12); }
+
+    .media-item-thumb {
+      width: 64px;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #0f172a;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .media-item-thumb img,
+    .media-item-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .media-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+
+    .media-remove {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .media-remove:hover { background: #fef2f2; color: #ef4444; border-color: #fca5a5; }
+
+    .editor-footer {
+      padding: 14px 22px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+    }
+    .editor-footer-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* Icono amarillo de Nota (abajo del form) */
+    .note-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #eab308;
+      background: #facc15;
+      color: #78350f;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(234, 179, 8, 0.35);
+      transition: all 0.18s ease;
+    }
+    .note-fab i { color: #78350f; font-size: 15px; }
+    .note-fab:hover { background: #fde047; box-shadow: 0 4px 12px rgba(234, 179, 8, 0.5); }
+    .note-fab:active { transform: translateY(1px); }
+
+    .editor-footer-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Boton Observaciones (solo admin / superadmin / developer) */
+    .obs-fab {
+      display: none;
+      align-items: center;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #7f1d3a;
+      background: #7f1d3a;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(127, 29, 58, 0.3);
+      transition: all 0.18s ease;
+    }
+    .obs-fab.visible { display: inline-flex; }
+    .obs-fab.active { background: #5c142a; border-color: #5c142a; box-shadow: 0 0 0 3px rgba(127, 29, 58, 0.22); }
+    .obs-fab:hover { background: #6b1830; }
+    .obs-fab:active { transform: translateY(1px); }
+
+    /* Compositor de observaciones: solo cuadro de texto y Enviar */
+    .obs-composer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid #e7c6d2;
+      background: #fdf4f7;
+      border-radius: var(--radius-md);
+    }
+    .obs-composer.visible { display: flex; }
+    .obs-composer textarea {
+      width: 100%;
+      min-height: 84px;
+      resize: vertical;
+      border: 1px solid #d7a6b8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+    }
+    .obs-composer textarea:focus { border-color: #7f1d3a; box-shadow: 0 0 0 3px rgba(127, 29, 58, 0.12); }
+    .obs-send {
+      align-self: flex-end;
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #7f1d3a;
+      background: #7f1d3a;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .obs-send:hover { background: #6b1830; }
+
+    /* Observaciones privadas sobre el medio */
+    .editor-note.is-observation { border-color: #7f1d3a; }
+    .editor-note.is-observation .note-bar { background: #f5e1e8; }
+    .editor-note.is-observation .note-grip { color: #7f1d3a; }
+    .viewer-observations-layer .viewer-note-box { border-color: #7f1d3a; }
+    .viewer-observations-layer .viewer-note-bar { background: #f5e1e8; }
+    .viewer-observations-layer .viewer-note-grip { color: #7f1d3a; }
+
+    /* Boton y panel de Observaciones en cada bloque */
+    .obs-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      margin-top: 4px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      border-radius: var(--radius-full);
+      border: 1px solid #7f1d3a;
+      background: #7f1d3a;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .obs-toggle-btn:hover { background: #6b1830; }
+
+    .observations-panel {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #e7c6d2;
+      border-radius: var(--radius-md);
+      background: #fdf4f7;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .observations-panel.open { display: flex; }
+
+    .obs-media-card {
+      background: #ffffff;
+      border: 1px solid #ecd2da;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .obs-media-thumb {
+      width: 96px;
+      height: 68px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #0f172a;
+      cursor: pointer;
+    }
+    .obs-media-thumb img,
+    .obs-media-thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .obs-media-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .obs-media-title { font-size: 12px; font-weight: 700; color: #7f1d3a; text-transform: uppercase; letter-spacing: 0.04em; }
+    .obs-text-row { display: flex; align-items: flex-start; gap: 8px; }
+    .obs-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #0f172a;
+      background: #fdf4f7;
+      border: 1px solid #ecd2da;
+      border-radius: 8px;
+      padding: 7px 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
+    }
+    .obs-text:focus { border-color: #7f1d3a; background: #ffffff; }
+    .obs-mini-btn {
+      border: 1px solid #ecd2da;
+      background: #ffffff;
+      color: #7f1d3a;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      padding: 6px 9px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .obs-mini-btn:hover { background: #fdf4f7; }
+    .obs-mini-btn.danger { color: #b91c1c; border-color: #fecaca; }
+    .obs-mini-btn.danger:hover { background: #fef2f2; }
+    .obs-composer-inline { margin-top: 4px; }
+    .obs-empty { font-size: 12px; color: #94a3b8; }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 860px) {
+      .editor-modal { max-width: 100%; }
+      .editor-body { grid-template-columns: 1fr; overflow-y: auto; }
+      .editor-left { border-right: none; border-bottom: 1px solid #e2e8f0; padding: 18px 24px; }
+      .editor-right { padding: 18px 24px; overflow-y: visible; }
+      .viewer-slide { padding: 40px 24px; }
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 20px 14px 40px; }
+      .row-main { flex-direction: column; align-items: flex-start; gap: 14px; }
+      .obj-progress-col { width: 100%; justify-content: space-between; margin-left: 0; }
+      .admin-slider-wrap { width: 100%; }
+    }
+    /* ============================================================
+       AVISOS (TOAST)
+       ============================================================ */
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 5000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      max-width: 90vw;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 10px 14px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.err { background: #7f1d1d; }
+    .toast.ok { background: #14532d; }
+    .toast.warn { background: #78350f; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+    <script src="./cloudinary.js"></script>
+</head>
+<body class="auth-pending">
+
+  <div class="container">
+
+    <div class="top-bar" id="top-bar">
+      <button class="btn btn-primary admin-only-btn" id="btn-add-inline">
+        <i class="fa-solid fa-plus"></i> Agregar Función
+      </button>
+      <button class="btn btn-toggle-admin" id="btn-toggle-admin" title="Activar/Desactivar controles de edición">
+        <i class="fa-solid fa-lock" id="icon-admin-status"></i>
+        <span id="text-admin-status">Editar</span>
+      </button>
+    </div>
+
+    <div class="objectives-list" id="objectives-list"></div>
+
+  </div>
+
+  <!-- VISOR DE MEDIOS (SLIDE LIMPIO) -->
+  <div class="viewer-overlay" id="viewer-modal">
+    <button class="viewer-close" id="btn-close-viewer" type="button" aria-label="Cerrar">&times;</button>
+    <div class="viewer-stage-wrap">
+      <div class="viewer-stage" id="viewer-stage">
+        <div class="viewer-track" id="viewer-track"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <!-- EDITOR DE FUNCION -->
+  <div class="editor-overlay" id="editor-modal">
+    <div class="editor-modal">
+      <div class="editor-header">
+        <h3>Editar Función</h3>
+        <button class="editor-close" id="btn-close-editor">&times;</button>
+      </div>
+      <div class="editor-body">
+        <div class="editor-left">
+          <span class="field-label">Editar la imagen seleccionada</span>
+          <div class="editor-stage-wrap">
+            <div class="editor-stage" id="editor-stage"></div>
+            <div class="draw-toolbar" id="draw-toolbar"></div>
+          </div>
+        </div>
+        <div class="editor-right">
+          <div class="field-group">
+            <label class="field-label" for="ed-title">Nombre</label>
+            <input type="text" class="edit-input" id="ed-title" placeholder="Nombre de la función">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ed-desc">Descripción</label>
+            <input type="text" class="edit-input" id="ed-desc" placeholder="Descripción">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Imagen/Video</span>
+            <div class="dropzone" id="dropzone">Arrastra imágenes o videos aquí</div>
+            <div class="media-list" id="media-list" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="editor-footer">
+        <div class="editor-footer-tools">
+          <button class="note-fab" id="btn-note-icon" type="button" title="Agregar una nota">
+            <span>Nota</span>
+          </button>
+          <button class="obs-fab" id="btn-observation" type="button" title="Agregar una observación">Observaciones</button>
+        </div>
+        <div class="editor-footer-actions">
+          <button class="btn btn-ghost" id="btn-cancel-editor">Cancelar</button>
+          <button class="btn btn-primary" id="btn-save-editor">Guardar Cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase as sb } from './supabase.js';
+
+    // Cloudinary (solo para este archivo)
+    const CLOUDINARY = {
+      CLOUD_NAME: "dp776nphp",
+      UPLOAD_PRESET: "vit0x7dr"
+    };
+
+    const TABLE = "avances";
+    const OBS_TABLE = "avances_observations";
+    const NOTE_REFERENCE_WIDTH = 900;
+
+    // Datos de ejemplo (solo si la tabla está vacía).
+    // Nota: los id deben ser UUID validos porque la tabla usa UUID como PK.
+    const DEFAULT_OBJECTIVES = [
+      {
+        id: "11111111-1111-4111-8111-111111111101",
+        title: "Online payment",
+        description: "Integración de pasarela de pagos con Stripe Connect para pedidos y reservas.",
+        progress: 95,
+        media: [{ type: "video", url: "./assets/misAvances/img/onlinepayment.mp4", notes: [], strokes: [] }]
+      },
+      {
+        id: "11111111-1111-4111-8111-111111111102",
+        title: "Menu creation",
+        description: "Constructor visual de categorías y platillos en tiempo real.",
+        progress: 100,
+        media: [{ type: "video", url: "./assets/misAvances/img/menucreation.mp4", notes: [], strokes: [] }]
+      },
+      {
+        id: "11111111-1111-4111-8111-111111111103",
+        title: "Generador de menu con MenutechIA",
+        description: "Lectura de fotos de menú físico e importación automática con IA.",
+        progress: 85,
+        media: [{ type: "video", url: "./assets/misAvances/img/menutechia.mp4", notes: [], strokes: [] }]
+      },
+      {
+        id: "11111111-1111-4111-8111-111111111104",
+        title: "App Android Flutter",
+        description: "Aplicación nativa para restaurantes con alertas sonoras y comanderas.",
+        progress: 90,
+        media: [{ type: "video", url: "./assets/misAvances/img/appflutter.mp4", notes: [], strokes: [] }]
+      },
+      {
+        id: "11111111-1111-4111-8111-111111111105",
+        title: "Google play store",
+        description: "Preparación de bundle AAB y publicación en Google Play Console.",
+        progress: 60,
+        media: [{ type: "video", url: "./assets/misAvances/img/playstore.mp4", notes: [], strokes: [] }]
+      }
+    ];
+
+    // ESTADO
+    let objectives = [];
+    let isUserAdmin = false;
+    let currentUserRole = null;
+    let canManageObservations = false;
+    let isEditingActive = false;
+    let editingId = null;
+
+    // Observaciones privadas (solo ADMIN / SUPERADMIN / DEVELOPER)
+    let observationMode = false;
+    let observationsMap = new Map();   // key: itemId::mediaUrl -> { observations, strokes }
+
+    // Visor
+    let viewerItems = [];
+    let viewerIndex = 0;
+    let viewerItemId = null;
+
+    // Editor
+    let editorItem = null;
+    let activeMediaIndex = -1;
+    let drawColor = "#ef4444";
+    let drawSize = 6;
+    let drawTool = "pen";        // pen | rect | arrow | text | note | pan
+    let isDrawing = false;
+    let currentStroke = null;
+    let editorCanvasEl = null;
+    let editorSetupCanvasFn = null;
+    let editorZoom = 1;          // 1 | 2 | 3
+    let editorPan = { x: 0, y: 0 };
+    let activeNoteId = null;     // nota seleccionada en el editor
+    let imgElRef = null;         // referencia a la imagen activa del editor
+    let editorOriginalMediaUrls = [];  // medios al abrir el editor (para borrar observaciones al guardar)
+    let editorZoomLayerEl = null;
+    let editorNotesMediaEl = null;
+    let editorActiveMedia = null;
+    let editorPublicNotesLayer = null;
+    let editorObsNotesLayer = null;
+
+    // INICIALIZACION
+    async function init() {
+      await loadData();
+      renderList();
+      setupEvents();
+      await window.verifyAdminAuth();
+    }
+
+    function newId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "av-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    }
+
+    // Migra el formato antiguo (una sola "note") al nuevo (varias "notes")
+    function normalizeNotes(m) {
+      let notes = [];
+      if (Array.isArray(m.notes)) {
+        notes = m.notes.map(n => ({
+          id: n.id || newId(),
+          text: n.text || "",
+          x: typeof n.x === "number" ? n.x : 0.5,
+          y: typeof n.y === "number" ? n.y : 0.5
+        })).filter(n => n.text !== undefined);
+      }
+      if (notes.length === 0 && m.note && String(m.note).trim()) {
+        notes = [{ id: newId(), text: String(m.note), x: 0.5, y: 0.5 }];
+      }
+      return notes;
+    }
+
+    function normalizeMedia(media) {
+      if (!Array.isArray(media)) return [];
+      return media.map(m => ({
+        type: m.type === "video" ? "video" : "image",
+        url: m.url || m.src || "",
+        notes: normalizeNotes(m),
+        strokes: Array.isArray(m.strokes) ? m.strokes : []
+      })).filter(m => m.url);
+    }
+
+    // Normaliza una funcion (o subfuncion) con sus subfunciones
+    function normalizeItem(raw) {
+      return {
+        id: raw.id || newId(),
+        title: raw.title || "",
+        description: raw.description || "",
+        progress: Number(raw.progress) || 0,
+        media: normalizeMedia(raw.media),
+        subfunctions: Array.isArray(raw.subfunctions) ? raw.subfunctions.map(normalizeItem) : []
+      };
+    }
+
+    // Busca un item (funcion o subfuncion) por id en cualquier nivel
+    function findItem(id, list) {
+      const arr = list || objectives;
+      for (const o of arr) {
+        if (o.id === id) return o;
+        const found = findItem(id, o.subfunctions || []);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    // El progreso de una funcion con subfunciones es el promedio de estas
+    function computeProgress(item) {
+      if (Array.isArray(item.subfunctions) && item.subfunctions.length > 0) {
+        const total = item.subfunctions.reduce((sum, s) => sum + computeProgress(s), 0);
+        return Math.round(total / item.subfunctions.length);
+      }
+      return Math.max(0, Math.min(100, Number(item.progress) || 0));
+    }
+
+    // ============================================================
+    // OBSERVACIONES PRIVADAS (ADMIN / SUPERADMIN / DEVELOPER)
+    // Se guardan en avances_observations, no en el JSON público de avances.
+    // ============================================================
+    function obsKey(itemId, mediaUrl) {
+      return `${itemId}::${mediaUrl}`;
+    }
+
+    function normalizeObservationList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map(n => ({
+        id: n.id || newId(),
+        text: n.text || "",
+        x: typeof n.x === "number" ? n.x : 0.5,
+        y: typeof n.y === "number" ? n.y : 0.5
+      }));
+    }
+
+    function getObservationEntry(itemId, mediaUrl) {
+      return observationsMap.get(obsKey(itemId, mediaUrl)) || { observations: [], strokes: [] };
+    }
+
+    async function loadObservations() {
+      // Todos los usuarios autenticados pueden VER las observaciones en el
+      // visor; solo ADMIN/SUPERADMIN/DEVELOPER pueden gestionarlas.
+      try {
+        const { data, error } = await sb.from(OBS_TABLE).select("*");
+        if (error) throw error;
+        observationsMap = new Map();
+        (data || []).forEach(row => {
+          observationsMap.set(obsKey(row.item_id, row.media_url), {
+            observations: normalizeObservationList(row.observations),
+            strokes: Array.isArray(row.strokes) ? row.strokes : []
+          });
+        });
+      } catch (e) {
+        console.warn("No se pudieron cargar las Observaciones:", e);
+        observationsMap = new Map();
+      }
+    }
+
+    function countObservations(item) {
+      let total = 0;
+      (item.media || []).forEach(m => {
+        total += getObservationEntry(item.id, m.url).observations.length;
+      });
+      (item.subfunctions || []).forEach(sub => {
+        total += countObservations(sub);
+      });
+      return total;
+    }
+
+    function collectObservedMedia(item, out) {
+      (item.media || []).forEach((m, idx) => {
+        const entry = getObservationEntry(item.id, m.url);
+        if (entry.observations.length > 0) {
+          out.push({ item, media: m, mediaIndex: idx, entry });
+        }
+      });
+      (item.subfunctions || []).forEach(sub => collectObservedMedia(sub, out));
+      return out;
+    }
+
+    function findMediaByUrl(itemId, mediaUrl) {
+      const item = findItem(itemId);
+      if (!item) return null;
+      return (item.media || []).find(m => m.url === mediaUrl) || null;
+    }
+
+    async function saveObservationEntry(itemId, media, entry) {
+      if (!canManageObservations || !media) return false;
+      const observations = (entry.observations || []).filter(n => (n.text || "").trim() !== "");
+      const strokes = Array.isArray(entry.strokes) ? entry.strokes : [];
+      const key = obsKey(itemId, media.url);
+
+      if (observations.length === 0 && strokes.length === 0) {
+        observationsMap.delete(key);
+        const { error } = await sb.from(OBS_TABLE).delete()
+          .eq("item_id", itemId)
+          .eq("media_url", media.url);
+        if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
+          console.warn("Error borrando observaciones:", error);
+          return false;
+        }
+        return true;
+      }
+
+      // Se guarda primero en memoria para que el visor lo muestre al instante.
+      observationsMap.set(key, { observations, strokes });
+      const payload = {
+        item_id: itemId,
+        media_url: media.url,
+        media_type: media.type || "image",
+        observations: observations,
+        strokes: strokes,
+        updated_at: new Date().toISOString()
+      };
+      let { error } = await sb.from(OBS_TABLE).upsert(payload, { onConflict: "item_id,media_url" });
+
+      // Compatibilidad con tablas creadas sin la restriccion UNIQUE: buscar
+      // la fila y actualizarla, o insertarla si todavia no existe.
+      if (error && /no unique|on conflict|constraint/i.test(error.message || "")) {
+        const { data: existing } = await sb.from(OBS_TABLE)
+          .select("id")
+          .eq("item_id", itemId)
+          .eq("media_url", media.url)
+          .limit(1);
+        if (existing && existing.length) {
+          ({ error } = await sb.from(OBS_TABLE).update(payload).eq("id", existing[0].id));
+        } else {
+          ({ error } = await sb.from(OBS_TABLE).insert(payload));
+        }
+      }
+
+      if (error) {
+        console.error("Error guardando observaciones:", error);
+        toast("No se pudieron guardar las Observaciones: " + (error.message || "error desconocido"), "err");
+        return false;
+      }
+      return true;
+    }
+
+    async function persistMediaObservations(itemId, media) {
+      if (!canManageObservations || !media) return true;
+      return saveObservationEntry(itemId, media, {
+        observations: media.observations || [],
+        strokes: media.observationStrokes || []
+      });
+    }
+
+    async function deleteObservationsForMedia(itemId, mediaUrl) {
+      if (!canManageObservations) return;
+      observationsMap.delete(obsKey(itemId, mediaUrl));
+      const { error } = await sb.from(OBS_TABLE).delete()
+        .eq("item_id", itemId)
+        .eq("media_url", mediaUrl);
+      if (error && !/does not exist|schema cache|relation/i.test(error.message || "")) {
+        console.warn("Error borrando observaciones del medio:", error);
+      }
+    }
+
+    async function deleteObservationsForItem(item) {
+      if (!canManageObservations || !item) return;
+      for (const m of item.media || []) {
+        await deleteObservationsForMedia(item.id, m.url);
+      }
+      for (const sub of item.subfunctions || []) {
+        await deleteObservationsForItem(sub);
+      }
+    }
+
+    function updateObservationUI() {
+      const btn = document.getElementById("btn-observation");
+      if (btn) {
+        btn.classList.toggle("visible", canManageObservations);
+        btn.classList.toggle("active", canManageObservations && observationMode);
+      }
+    }
+
+    function buildObsThumb(media) {
+      if (media.type === "video") {
+        const poster = window.cloudinaryVideoPoster(media.url, { width: 200 });
+        return poster
+          ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
+          : `<video src="${escapeHtml(media.url)}" muted preload="metadata"></video>`;
+      }
+      return `<img src="${escapeHtml(window.optimizeCloudinaryUrl(media.url, { width: 200, height: 140, crop: 'fill' }))}" alt="" loading="lazy" decoding="async">`;
+    }
+
+    function buildObservationsContent(item) {
+      const mediaList = collectObservedMedia(item, []);
+      if (mediaList.length === 0) {
+        return `<div class="obs-empty">Sin observaciones.</div>`;
+      }
+      return mediaList.map(entry => {
+        const m = entry.media;
+        const label = entry.item.id === item.id ? item.title : entry.item.title;
+        const rows = entry.entry.observations.map(o => `
+          <div class="obs-text-row">
+            <div class="obs-text" contenteditable="true" data-role="obs-edit"
+                 data-item-id="${escapeHtml(entry.item.id)}"
+                 data-media-url="${escapeHtml(m.url)}"
+                 data-obs-id="${escapeHtml(o.id)}">${escapeHtml(o.text)}</div>
+            <button class="obs-mini-btn danger" type="button" data-role="obs-delete"
+                    data-item-id="${escapeHtml(entry.item.id)}"
+                    data-media-url="${escapeHtml(m.url)}"
+                    data-obs-id="${escapeHtml(o.id)}">Eliminar</button>
+          </div>
+        `).join("");
+        return `
+          <div class="obs-media-card">
+            <div class="obs-media-thumb" data-role="obs-view"
+                 data-item-id="${escapeHtml(entry.item.id)}"
+                 data-media-url="${escapeHtml(m.url)}"
+                 title="Ver la imagen con sus observaciones">${buildObsThumb(m)}</div>
+            <div class="obs-media-body">
+              <div class="obs-media-title">${escapeHtml(label || "Función")} · ${m.type === "video" ? "Video" : "Imagen"}</div>
+              ${rows}
+              <div class="obs-composer visible obs-composer-inline">
+                <textarea data-role="obs-new-text" placeholder="Escribe la observación…"></textarea>
+                <button class="obs-send" type="button" data-role="obs-send"
+                        data-item-id="${escapeHtml(entry.item.id)}"
+                        data-media-url="${escapeHtml(m.url)}">Enviar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function refreshObservationsForTop(topId) {
+      const row = document.querySelector(`.objective-row[data-id="${CSS.escape(topId)}"]`);
+      const item = findItem(topId);
+      if (!row || !item) return;
+
+      const count = countObservations(item);
+      const slot = row.querySelector(":scope > .row-main .obs-btn-slot");
+      if (slot) {
+        slot.innerHTML = (canManageObservations && count > 0)
+          ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>`
+          : "";
+      }
+
+      const panel = row.querySelector(":scope > .observations-panel");
+      if (panel) {
+        if (count > 0) panel.innerHTML = buildObservationsContent(item);
+        else { panel.innerHTML = ""; panel.classList.remove("open"); }
+      }
+    }
+
+    function refreshObservationsPanel(itemId) {
+      const top = findTopLevel(itemId);
+      if (top) refreshObservationsForTop(top.id);
+    }
+
+    async function loadData() {
+      try {
+        const { data, error } = await sb
+          .from(TABLE)
+          .select("*")
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true });
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          objectives = data.map(row => normalizeItem({
+            id: row.id,
+            title: row.title || "",
+            description: row.description || "",
+            progress: Number(row.progress) || 0,
+            media: row.media,
+            subfunctions: row.subfunctions
+          }));
+          saveLocalBackup();
+        } else {
+          // Tabla vacía: usa el respaldo local si existe; si no, los ejemplos
+          const backup = loadLocalBackup();
+          objectives = (backup && backup.length)
+            ? backup.map(normalizeItem)
+            : JSON.parse(JSON.stringify(DEFAULT_OBJECTIVES));
+        }
+      } catch (e) {
+        console.error("Error cargando avances:", e);
+        lastLoadError = e;
+        // Si no se pudo leer de Supabase, usa el respaldo local; si no, los ejemplos
+        const backup = loadLocalBackup();
+        objectives = (backup && backup.length)
+          ? backup.map(normalizeItem)
+          : JSON.parse(JSON.stringify(DEFAULT_OBJECTIVES));
+      }
+    }
+
+    // Avisos visuales (para que el usuario vea si algo fallo)
+    function toast(msg, kind) {
+      const wrap = document.getElementById("toast-wrap");
+      if (!wrap) { console.log("[toast]", msg); return; }
+      const el = document.createElement("div");
+      el.className = "toast" + (kind ? " " + kind : "");
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.3s"; }, 3600);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    // Respaldo local: guarda en localStorage para no perder cambios si Supabase falla
+    const LOCAL_KEY = "mt_avances_backup";
+    function saveLocalBackup() {
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(objectives)); } catch (e) {}
+    }
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    // Persistencia en Supabase (solo admin)
+    let saveTimer = null;
+    let lastSaveError = null;
+    let lastLoadError = null;
+    function saveData() {
+      if (!isUserAdmin) return;
+      saveLocalBackup();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(persistAll, 250);
+    }
+
+    async function persistAll() {
+      if (!isUserAdmin) return;
+      let firstError = null;
+      for (let i = 0; i < objectives.length; i++) {
+        const o = objectives[i];
+        const { error } = await sb.from(TABLE).upsert({
+          id: o.id,
+          title: o.title || "",
+          description: o.description || "",
+          progress: computeProgress(o),
+          media: o.media || [],
+          subfunctions: o.subfunctions || [],
+          sort_order: i,
+          updated_at: new Date().toISOString()
+        });
+        if (error && !firstError) firstError = error;
+      }
+      if (firstError) {
+        lastSaveError = firstError;
+        console.error("Error guardando avances:", firstError);
+        toast(saveErrorMessage(firstError), "err");
+      } else {
+        lastSaveError = null;
+      }
+      return !firstError;
+    }
+
+    // Mensaje de error claro al guardar (distingue el error de permisos RLS)
+    function saveErrorMessage(err) {
+      const msg = (err && err.message) || "error desconocido";
+      if (/row-level security|violates row-level/i.test(msg)) {
+        return "No tienes permisos para guardar en 'avances' (RLS). " +
+               "Un administrador debe ejecutar el SQL de docs/add_avances_table.sql en Supabase. " +
+               "Los cambios quedan guardados en este navegador.";
+      }
+      return "No se pudo guardar en el servidor: " + msg +
+             ". Los cambios quedan guardados en este navegador.";
+    }
+
+    async function persistOne(item) {
+      if (!isUserAdmin) return;
+      saveLocalBackup();
+      const index = objectives.findIndex(o => o.id === item.id);
+      const { error } = await sb.from(TABLE).upsert({
+        id: item.id,
+        title: item.title || "",
+        description: item.description || "",
+        progress: computeProgress(item),
+        media: item.media || [],
+        subfunctions: item.subfunctions || [],
+        sort_order: index < 0 ? 0 : index,
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        console.error("Error guardando avance:", error);
+        toast(saveErrorMessage(error), "err");
+      }
+    }
+
+    function redirectToIndex() {
+      window.location.replace("index.html");
+    }
+
+    window.verifyAdminAuth = async function verifyAdminAuthentication() {
+      try {
+        let userId = null;
+
+        if (sb && sb.auth) {
+          const { data } = await sb.auth.getSession();
+          if (data && data.session && data.session.user) userId = data.session.user.id;
+        }
+
+        if (!userId) { redirectToIndex(); return; }
+
+        const { data, error } = await sb.from('profiles').select('role').eq('id', userId);
+        const profile = (data && data.length > 0) ? data[0] : null;
+
+        if (error || !profile) { redirectToIndex(); return; }
+
+        const role = (profile.role || '').trim().toUpperCase();
+
+        // OWNER no puede ver esta sección; el resto de usuarios autenticados sí.
+        if (role === 'OWNER') { redirectToIndex(); return; }
+
+        document.body.classList.remove("auth-pending");
+        currentUserRole = role;
+        canManageObservations = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
+        await loadObservations();
+
+        const privilegedRoles = ['ADMIN', 'DEVELOPER', 'CS', 'ADMINCS', 'SUPERADMIN'];
+        if (privilegedRoles.includes(role)) enableAdminUI();
+        else disableAdminUI();
+      } catch (err) {
+        console.error("Error en verificación de administrador:", err);
+        redirectToIndex();
+      }
+    }
+
+    function enableAdminUI() {
+      isUserAdmin = true;
+      document.body.classList.add("is-admin-user");
+      updateObservationUI();
+      // Avisa al admin si hubo problemas de lectura al cargar
+      if (lastLoadError) {
+        const msg = lastLoadError.message || "";
+        const missing = /PGRST205|schema cache|Could not find the table|does not exist/i.test(msg);
+        if (missing) {
+          toast("Falta crear la tabla 'avances' en Supabase. Un administrador debe ejecutar el SQL de docs/add_avances_table.sql en el SQL Editor. Por ahora los cambios se guardan solo en este navegador.", "err");
+        } else {
+          toast("Aviso: no se pudo leer la tabla 'avances'. " + msg, "err");
+        }
+      }
+      renderList();
+    }
+
+    function disableAdminUI() {
+      isUserAdmin = false;
+      currentUserRole = null;
+      canManageObservations = false;
+      observationMode = false;
+      isEditingActive = false;
+      editingId = null;
+      document.body.classList.remove("is-admin-user");
+      document.body.classList.remove("is-admin-editing");
+      updateObservationUI();
+      renderList();
+    }
+
+    function toggleEditMode() {
+      if (!isUserAdmin) return;
+
+      isEditingActive = !isEditingActive;
+      const btnToggle = document.getElementById("btn-toggle-admin");
+      const icon = document.getElementById("icon-admin-status");
+      const text = document.getElementById("text-admin-status");
+
+      if (isEditingActive) {
+        document.body.classList.add("is-admin-editing");
+        btnToggle.classList.add("active");
+        icon.className = "fa-solid fa-lock-open";
+        text.textContent = "Modo Edición Activo";
+      } else {
+        document.body.classList.remove("is-admin-editing");
+        btnToggle.classList.remove("active");
+        icon.className = "fa-solid fa-lock";
+        text.textContent = "Editar";
+        editingId = null;
+      }
+      renderList();
+    }
+
+    function getColorForProgress(pct) {
+      const p = Math.max(0, Math.min(100, Number(pct) || 0));
+      if (p >= 100) return { bg: "#dcfce7", text: "#15803d", border: "#86efac", is100: true };
+      if (p >= 80)  return { bg: "#ecfccb", text: "#4d7c0f", border: "#bef264", is100: false };
+      if (p >= 60)  return { bg: "#fef9c3", text: "#a16207", border: "#fde047", is100: false };
+      if (p >= 35)  return { bg: "#ffedd5", text: "#c2410c", border: "#fed7aa", is100: false };
+      return { bg: "#ffedd5", text: "#c2410c", border: "#fdba74", is100: false };
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function getPrimaryMedia(item) {
+      const list = Array.isArray(item.media) ? item.media : [];
+      return list.length > 0 ? list[0] : { type: "none", url: "" };
+    }
+
+    function getMediaCount(item) {
+      return Array.isArray(item.media) ? item.media.length : 0;
+    }
+
+    // RENDERIZAR LISTA
+    let collapsedIds = new Set();
+
+    function buildRow(item, depth, parentId) {
+      const color = getColorForProgress(computeProgress(item));
+      const primary = getPrimaryMedia(item);
+      const mediaCount = getMediaCount(item);
+      const subs = Array.isArray(item.subfunctions) ? item.subfunctions : [];
+      const hasSubs = subs.length > 0;
+      const isOpen = !collapsedIds.has(item.id);
+
+      const row = document.createElement("div");
+      row.className = "objective-row" + (depth > 0 ? " is-sub" : "");
+      row.dataset.id = item.id;
+
+      let thumbInner = `<div class="thumb-play-overlay"><div class="thumb-play-btn"></div></div>`;
+      if (primary.type === "video") {
+        // Cloudinary videos use a small still frame instead of downloading
+        // metadata for every card in the list.
+        const poster = window.cloudinaryVideoPoster(primary.url, { width: 400 });
+        thumbInner = (poster
+          ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async">`
+          : `<video src="${escapeHtml(primary.url)}" preload="metadata" muted></video>`) +
+          `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-play"></i></div></div>`;
+      } else if (primary.type === "image") {
+        thumbInner = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(primary.url, { width: 400, height: 300, crop: 'fill' }))}" alt="" loading="lazy" decoding="async">` +
+          `<div class="thumb-play-overlay"><div class="thumb-play-btn"><i class="fa-solid fa-expand"></i></div></div>`;
+      }
+
+      const countBadge = mediaCount > 1 ? `<div class="thumb-count-badge">${mediaCount}</div>` : "";
+
+      const subWord = subs.length === 1 ? "subfunción" : "subfunciones";
+
+      const sliderHtml = hasSubs
+        ? `<span class="computed-hint">Promedio de ${subs.length} ${subWord}</span>`
+        : `<div class="admin-slider-wrap">
+             <input type="range" class="admin-range-slider" min="0" max="100" value="${computeProgress(item)}"
+               oninput="window.handleSliderChange('${escapeHtml(item.id)}', this.value)">
+           </div>`;
+
+      const toggleHtml = hasSubs
+        ? `<button class="sub-toggle-btn visible ${isOpen ? 'open' : ''}" data-role="toggle-sub" data-id="${escapeHtml(item.id)}">
+             <i class="fa-solid fa-chevron-right chev"></i> ${subs.length} ${subWord}
+           </button>`
+        : ``;
+
+      const addSubHtml = depth === 0
+        ? `<button class="btn-add-sub" data-role="add-sub" data-id="${escapeHtml(item.id)}">
+             <i class="fa-solid fa-plus"></i> Subfunción
+           </button>`
+        : ``;
+
+      const obsCount = canManageObservations ? countObservations(item) : 0;
+      const obsButtonHtml = (depth === 0 && obsCount > 0)
+        ? `<button class="obs-toggle-btn" type="button" data-role="toggle-obs" data-id="${escapeHtml(item.id)}">Observaciones</button>`
+        : ``;
+
+      row.innerHTML = `
+        <div class="row-main">
+          <div class="drag-handle" title="Arrastra para reordenar"><i class="fa-solid fa-grip-vertical"></i></div>
+
+          <div class="media-thumb-box ${color.is100 ? 'is-100' : ''}" onclick="window.openViewer('${escapeHtml(item.id)}')" title="Ver contenido">
+            ${thumbInner}
+            ${countBadge}
+          </div>
+
+          <div class="obj-info-col">
+            <span class="obj-title">${escapeHtml(item.title)}</span>
+            ${item.description ? `<p class="obj-desc">${escapeHtml(item.description)}</p>` : ''}
+            ${toggleHtml}
+            <span class="obs-btn-slot">${obsButtonHtml}</span>
+          </div>
+
+          <div class="obj-progress-col">
+            ${sliderHtml}
+
+            <span class="progress-pill pill-${escapeHtml(item.id)}" style="background-color: ${color.bg}; color: ${color.text}; border-color: ${color.border};">
+              ${computeProgress(item)}%
+            </span>
+
+            <div class="admin-actions">
+              <button class="btn-action-icon" title="Editar" onclick="window.openEditor('${escapeHtml(item.id)}')">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button class="btn-action-icon btn-delete" title="Eliminar" onclick="window.deleteObjective('${escapeHtml(item.id)}')">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Panel de Observaciones (solo admin/superadmin/developer, solo bloque principal)
+      if (canManageObservations && depth === 0) {
+        const obsPanel = document.createElement("div");
+        obsPanel.className = "observations-panel";
+        obsPanel.dataset.id = item.id;
+        obsPanel.innerHTML = obsCount > 0 ? buildObservationsContent(item) : "";
+        row.appendChild(obsPanel);
+      }
+
+      // Contenedor de subfunciones (recursivo)
+      const subWrap = document.createElement("div");
+      subWrap.className = "subfunctions-wrap" + (isOpen ? " open" : "");
+      subWrap.dataset.parentId = item.id;
+      subs.forEach(sub => subWrap.appendChild(buildRow(sub, depth + 1, item.id)));
+
+      // Boton para agregar subfuncion (solo en funciones de primer nivel)
+      if (addSubHtml) {
+        const bar = document.createElement("div");
+        bar.style.marginTop = "12px";
+        bar.innerHTML = addSubHtml;
+        row.appendChild(subWrap);
+        row.appendChild(bar);
+      } else {
+        row.appendChild(subWrap);
+      }
+
+      return row;
+    }
+
+    function renderList() {
+      const listContainer = document.getElementById("objectives-list");
+      listContainer.innerHTML = "";
+
+      if (objectives.length === 0) {
+        listContainer.innerHTML = `
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:36px; text-align:center; color:#64748b;">
+            No hay funciones registradas.
+          </div>
+        `;
+        return;
+      }
+
+      objectives.forEach(item => {
+        listContainer.appendChild(buildRow(item, 0, null));
+      });
+
+      attachDragHandlers();
+    }
+
+    // ARRASTRAR Y SOLTAR PARA REORDENAR (por contenedor: nivel superior o subfunciones)
+    function getContainerArray(container) {
+      const pid = container.dataset.parentId;
+      if (!pid) return objectives;
+      const parent = findItem(pid);
+      return parent ? parent.subfunctions : null;
+    }
+
+    function attachDragHandlers() {
+      document.querySelectorAll(".objective-row").forEach(row => {
+        const handle = row.querySelector(":scope > .row-main > .drag-handle");
+        if (!handle) return;
+
+        handle.setAttribute("draggable", "true");
+
+        handle.addEventListener("dragstart", (e) => {
+          if (!isUserAdmin || !isEditingActive) { e.preventDefault(); return; }
+          row.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          try { e.dataTransfer.setData("text/plain", row.dataset.id); } catch (err) {}
+        });
+
+        handle.addEventListener("dragend", () => {
+          row.classList.remove("dragging");
+          document.querySelectorAll(".objective-row").forEach(r => r.classList.remove("drop-target"));
+          commitDragOrder(row.parentElement);
+        });
+
+        row.addEventListener("dragover", (e) => {
+          if (!isUserAdmin || !isEditingActive) return;
+          if (e.target.closest(".objective-row") !== row) return;
+          const dragging = document.querySelector(".objective-row.dragging");
+          if (!dragging || dragging === row) return;
+          // Solo se reordena dentro del mismo contenedor
+          if (dragging.parentElement !== row.parentElement) return;
+          e.preventDefault();
+
+          const container = row.parentElement;
+          const rect = row.getBoundingClientRect();
+          const after = (e.clientY - rect.top) > rect.height / 2;
+
+          document.querySelectorAll(".objective-row").forEach(r => r.classList.remove("drop-target"));
+          row.classList.add("drop-target");
+
+          if (after) container.insertBefore(dragging, row.nextSibling);
+          else container.insertBefore(dragging, row);
+        });
+
+        row.addEventListener("drop", (e) => {
+          if (!isUserAdmin || !isEditingActive) return;
+          if (e.target.closest(".objective-row") !== row) return;
+          e.preventDefault();
+          document.querySelectorAll(".objective-row").forEach(r => r.classList.remove("drop-target"));
+          commitDragOrder(row.parentElement);
+        });
+      });
+    }
+
+    function commitDragOrder(container) {
+      if (!isUserAdmin || !isEditingActive || !container) return;
+      const arr = getContainerArray(container);
+      if (!arr) return;
+
+      const ids = Array.from(container.querySelectorAll(":scope > .objective-row")).map(r => r.dataset.id);
+      const reordered = ids.map(id => arr.find(o => o.id === id)).filter(Boolean);
+      if (reordered.length === arr.length) {
+        arr.splice(0, arr.length, ...reordered);
+        saveData();
+      }
+    }
+
+    // Alternar subfunciones
+    window.toggleSubfunctions = function(id, btn) {
+      const wrap = document.querySelector(`.subfunctions-wrap[data-parent-id="${CSS.escape(id)}"]`);
+      if (!wrap) return;
+      const open = wrap.classList.toggle("open");
+      if (btn) btn.classList.toggle("open", open);
+      if (open) collapsedIds.delete(id); else collapsedIds.add(id);
+    };
+
+    window.handleSliderChange = function(id, val) {
+      if (!isUserAdmin) return;
+      const item = findItem(id);
+      if (!item) return;
+      if (Array.isArray(item.subfunctions) && item.subfunctions.length > 0) return; // progreso calculado
+
+      const p = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      item.progress = p;
+
+      // Actualiza los porcentajes (incluye el promedio de la funcion padre)
+      refreshProgressPills();
+
+      // Se persiste la fila de primer nivel que contiene este item
+      const root = findTopLevel(id);
+      if (root) persistOne(root);
+    };
+
+    function findTopLevel(id) {
+      for (const o of objectives) {
+        if (o.id === id) return o;
+        if (containsId(o.subfunctions || [], id)) return o;
+      }
+      return null;
+    }
+
+    function containsId(list, id) {
+      for (const o of list) {
+        if (o.id === id) return true;
+        if (containsId(o.subfunctions || [], id)) return true;
+      }
+      return false;
+    }
+
+    function refreshProgressPills() {
+      const walk = (list) => {
+        list.forEach(o => {
+          const pill = document.querySelector(`.pill-${CSS.escape(o.id)}`);
+          if (pill) {
+            const p = computeProgress(o);
+            const color = getColorForProgress(p);
+            pill.textContent = p + "%";
+            pill.style.backgroundColor = color.bg;
+            pill.style.color = color.text;
+            pill.style.borderColor = color.border;
+          }
+          if (o.subfunctions && o.subfunctions.length) walk(o.subfunctions);
+        });
+      };
+      walk(objectives);
+    }
+
+    function addNewObjective() {
+      if (!isUserAdmin) return;
+      const item = {
+        id: newId(),
+        title: "Nueva Función",
+        description: "",
+        progress: 10,
+        media: [],
+        subfunctions: []
+      };
+      objectives.unshift(item);
+      renderList();
+      saveData();
+      window.openEditor(item.id);
+    }
+
+    window.addSubfunction = function(parentId) {
+      if (!isUserAdmin) return;
+      const parent = findItem(parentId);
+      if (!parent) return;
+      if (!Array.isArray(parent.subfunctions)) parent.subfunctions = [];
+
+      const sub = {
+        id: newId(),
+        title: "Nueva Subfunción",
+        description: "",
+        progress: 10,
+        media: [],
+        subfunctions: []
+      };
+      parent.subfunctions.push(sub);
+      collapsedIds.delete(parentId);
+      renderList();
+      saveData();
+      window.openEditor(sub.id);
+    };
+
+    window.deleteObjective = async function(id) {
+      if (!isUserAdmin) return;
+      const item = findItem(id);
+      if (!item) return;
+
+      if (confirm(`¿Eliminar "${item.title}"?`)) {
+        await deleteObservationsForItem(item);
+        removeItemById(id);
+        if (editingId === id) editingId = null;
+        renderList();
+        await persistAll();
+      }
+    };
+
+    function removeItemById(id) {
+      // Nivel superior
+      const topIdx = objectives.findIndex(o => o.id === id);
+      if (topIdx >= 0) {
+        objectives.splice(topIdx, 1);
+        return true;
+      }
+      // Buscar en subfunciones (recursivo)
+      for (const o of objectives) {
+        if (removeFromArray(o.subfunctions || [], id)) return true;
+      }
+      return false;
+    }
+
+    function removeFromArray(arr, id) {
+      const idx = arr.findIndex(o => o.id === id);
+      if (idx >= 0) { arr.splice(idx, 1); return true; }
+      for (const o of arr) {
+        if (removeFromArray(o.subfunctions || [], id)) return true;
+      }
+      return false;
+    }
+
+
+    // ============================================================
+    // VISOR DE MEDIOS (SLIDE)
+    // ============================================================
+    window.openViewer = function(id) {
+      const item = findItem(id);
+      if (!item) return;
+
+      viewerItems = Array.isArray(item.media) ? item.media : [];
+      if (viewerItems.length === 0) return;
+      viewerItemId = item.id;
+
+      viewerIndex = 0;
+      const track = document.getElementById("viewer-track");
+      track.innerHTML = "";
+      const pendingNotes = [];
+
+      viewerItems.forEach(m => {
+        const slide = document.createElement("div");
+        slide.className = "viewer-slide";
+
+        const wrap = document.createElement("div");
+        wrap.className = "viewer-media";
+        wrap.dataset.mediaIndex = viewerItems.indexOf(m);
+
+        const obsEntry = getObservationEntry(item.id, m.url);
+
+        if (m.type === "video") {
+          const v = document.createElement("video");
+          v.src = window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' });
+          v.controls = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          const poster = window.cloudinaryVideoPoster(m.url, { width: 1200 });
+          if (poster) v.poster = poster;
+          wrap.appendChild(v);
+
+          // Las notas tambien se muestran sobre el video
+          const notes = Array.isArray(m.notes) ? m.notes : [];
+          if (notes.length > 0) {
+            const layer = document.createElement("div");
+            layer.className = "viewer-notes-layer";
+            layer.dataset.noteKind = "public";
+            wrap.appendChild(layer);
+            pendingNotes.push({ mediaEl: v, layer, notes });
+          }
+          if (obsEntry.observations.length > 0) {
+            const layer = document.createElement("div");
+            layer.className = "viewer-notes-layer viewer-observations-layer";
+            layer.dataset.noteKind = "obs";
+            wrap.appendChild(layer);
+            pendingNotes.push({ mediaEl: v, layer, notes: obsEntry.observations });
+          }
+        } else {
+          const img = document.createElement("img");
+          img.src = window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: 'auto:good' });
+          img.alt = "";
+          img.draggable = false;
+          img.decoding = "async";
+          wrap.appendChild(img);
+
+          const allStrokes = (Array.isArray(m.strokes) ? m.strokes : [])
+            .concat(obsEntry.strokes || []);
+          if (allStrokes.length > 0) {
+            const canvas = document.createElement("canvas");
+            wrap.appendChild(canvas);
+            attachViewerStrokes(img, canvas, allStrokes);
+          }
+
+          // Notas flotantes posicionadas sobre la imagen
+          const notes = Array.isArray(m.notes) ? m.notes : [];
+          if (notes.length > 0) {
+            const layer = document.createElement("div");
+            layer.className = "viewer-notes-layer";
+            layer.dataset.noteKind = "public";
+            wrap.appendChild(layer);
+            pendingNotes.push({ mediaEl: img, layer, notes });
+          }
+          if (obsEntry.observations.length > 0) {
+            const layer = document.createElement("div");
+            layer.className = "viewer-notes-layer viewer-observations-layer";
+            layer.dataset.noteKind = "obs";
+            wrap.appendChild(layer);
+            pendingNotes.push({ mediaEl: img, layer, notes: obsEntry.observations });
+          }
+        }
+
+        slide.appendChild(wrap);
+        track.appendChild(slide);
+      });
+
+      // Mostrar el visor ANTES de posicionar las notas: con el modal en
+      // display:none la imagen mide 0 y las notas quedarian fuera de sitio.
+      document.getElementById("viewer-modal").classList.add("active");
+      updateViewerTransform();
+      pendingNotes.forEach(p => positionViewerNotes(p.mediaEl, p.layer, p.notes));
+    };
+
+    // Abre el visor directamente en un medio concreto (usado por Observaciones).
+    window.openViewerAt = function(id, mediaUrl) {
+      window.openViewer(id);
+      const idx = viewerItems.findIndex(m => m.url === mediaUrl);
+      if (idx > 0) {
+        viewerIndex = idx;
+        updateViewerTransform();
+      }
+    };
+
+    // Caja real del medio dentro de .viewer-media. Se usan offsets (no rects)
+    // para que el zoom/pan del visor no descuadre las notas.
+    function getViewerMediaBox(mediaEl) {
+      const wrap = mediaEl.closest(".viewer-media") || mediaEl.parentElement;
+      if (!wrap) {
+        return { left: 0, top: 0, width: mediaEl.clientWidth, height: mediaEl.clientHeight };
+      }
+      return {
+        left: mediaEl.offsetLeft,
+        top: mediaEl.offsetTop,
+        width: mediaEl.offsetWidth,
+        height: mediaEl.offsetHeight
+      };
+    }
+
+    function layoutViewerNoteLayer(mediaEl, layer, notes) {
+      const box = getViewerMediaBox(mediaEl);
+      if (!box.width || !box.height) return false;
+      layer.style.left = box.left + "px";
+      layer.style.top = box.top + "px";
+      layer.style.width = box.width + "px";
+      layer.style.height = box.height + "px";
+      layer.style.setProperty("--note-scale", box.width / NOTE_REFERENCE_WIDTH);
+      notes.forEach((n, i) => {
+        const el = layer.querySelector(`[data-note="${i}"]`);
+        if (!el) return;
+        el.style.left = (n.x * box.width) + "px";
+        el.style.top = (n.y * box.height) + "px";
+      });
+      return true;
+    }
+
+    // Coloca las notas segun su posicion relativa al medio. Las coordenadas x/y
+    // son relativas al medio (0..1) pero NO se limitan a 0..1: asi una nota
+    // puede quedar fuera de la imagen (en la zona negra del visor).
+    function positionViewerNotes(mediaEl, layer, notes) {
+      let tries = 0;
+      const place = () => {
+        if (!layoutViewerNoteLayer(mediaEl, layer, notes)) {
+          // El medio aun no tiene tamano (p.ej. imagen no cargada todavia):
+          // reintenta unos frames para no dejar las notas sin colocar.
+          if (++tries <= 120) requestAnimationFrame(place);
+          return;
+        }
+        notes.forEach((n, i) => {
+          let box = layer.querySelector(`[data-note="${i}"]`);
+          if (!box) {
+            box = document.createElement("div");
+            box.className = "viewer-note-box";
+            box.dataset.note = i;
+            box.innerHTML =
+              `<div class="viewer-note-bar"><span class="viewer-note-grip" title="Nota">⠿</span></div>` +
+              `<div class="viewer-note-text"></div>`;
+            layer.appendChild(box);
+          }
+          box.querySelector(".viewer-note-text").textContent = n.text || "";
+        });
+        layoutViewerNoteLayer(mediaEl, layer, notes);
+      };
+      if (mediaEl.tagName === "VIDEO") {
+        if (mediaEl.readyState >= 1) place();
+        mediaEl.addEventListener("loadedmetadata", place);
+      } else {
+        if (mediaEl.complete) place();
+      }
+      mediaEl.addEventListener("load", place);
+    }
+
+    function sizeViewerCanvas(canvas, mediaEl, strokes) {
+      const box = getViewerMediaBox(mediaEl);
+      if (!box.width || !box.height) return false;
+      canvas.style.left = box.left + "px";
+      canvas.style.top = box.top + "px";
+      canvas.style.width = box.width + "px";
+      canvas.style.height = box.height + "px";
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(box.width * dpr);
+      canvas.height = Math.round(box.height * dpr);
+      drawStrokesOn(canvas, strokes);
+      return true;
+    }
+
+    function attachViewerStrokes(img, canvas, strokes) {
+      let tries = 0;
+      const draw = () => {
+        // La imagen puede estar completa antes de entrar al DOM (cache/data URI):
+        // en ese momento mide 0 y el canvas se quedaria vacio. Reintenta unos
+        // frames hasta que el visor este visible.
+        if (!sizeViewerCanvas(canvas, img, strokes) && tries < 120) {
+          tries++;
+          requestAnimationFrame(draw);
+        }
+      };
+      if (img.complete) draw();
+      else img.addEventListener("load", draw);
+    }
+
+    // Dibuja un trazo/formas sobre el canvas (coordenadas normalizadas 0..1)
+    function drawStrokesOn(canvas, strokes) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!strokes) return;
+      strokes.forEach(s => drawStroke(ctx, canvas, s));
+    }
+
+    function drawStroke(ctx, canvas, s) {
+      const W = canvas.width, H = canvas.height;
+      const color = s.color || "#ef4444";
+      const tool = s.tool || "pen";
+      const pts = s.pts || [];
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = (s.w || 0.006) * W;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (tool === "rect" && pts.length >= 2) {
+        const x1 = pts[0].x * W, y1 = pts[0].y * H;
+        const x2 = pts[pts.length - 1].x * W, y2 = pts[pts.length - 1].y * H;
+        ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        return;
+      }
+
+      if (tool === "arrow" && pts.length >= 2) {
+        const x1 = pts[0].x * W, y1 = pts[0].y * H;
+        const x2 = pts[pts.length - 1].x * W, y2 = pts[pts.length - 1].y * H;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const head = Math.max(ctx.lineWidth * 3, 10);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 7), y2 - head * Math.sin(angle - Math.PI / 7));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 7), y2 - head * Math.sin(angle + Math.PI / 7));
+        ctx.closePath();
+        ctx.fill();
+        return;
+      }
+
+      if (tool === "text" && pts.length >= 1) {
+        const size = (s.size || 12) * (W / 1000);   // 12px a 1000px de ancho
+        ctx.font = `${size}px Arial, Helvetica, sans-serif`;
+        ctx.textBaseline = "top";
+        const lines = String(s.text || "").split("\n");
+        lines.forEach((line, i) => {
+          ctx.fillText(line, pts[0].x * W, pts[0].y * H + i * size * 1.25);
+        });
+        return;
+      }
+
+      // Trazo libre (pen)
+      if (pts.length === 0) return;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = p.x * W, y = p.y * H;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      if (pts.length === 1) {
+        ctx.arc(pts[0].x * W, pts[0].y * H, ((s.w || 0.006) * W) / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.stroke();
+      }
+    }
+
+    function updateViewerTransform() {
+      const track = document.getElementById("viewer-track");
+      track.style.transform = `translateX(${-viewerIndex * 100}%)`;
+    }
+
+    function closeViewer() {
+      const modal = document.getElementById("viewer-modal");
+      modal.classList.remove("active");
+      document.querySelectorAll("#viewer-track video").forEach(v => v.pause());
+      document.getElementById("viewer-track").innerHTML = "";
+      viewerItems = [];
+      viewerIndex = 0;
+      viewerItemId = null;
+    }
+
+    function viewerGo(delta) {
+      const next = viewerIndex + delta;
+      if (next < 0 || next >= viewerItems.length) return;
+      document.querySelectorAll("#viewer-track video").forEach(v => v.pause());
+      viewerIndex = next;
+      updateViewerTransform();
+    }
+
+    function setupViewerGestures() {
+      const stage = document.getElementById("viewer-stage");
+      let startX = 0, startY = 0, dragging = false;
+
+      stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        dragging = true;
+      }, { passive: true });
+
+      stage.addEventListener("touchend", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) viewerGo(dx < 0 ? 1 : -1);
+      }, { passive: true });
+
+      stage.addEventListener("wheel", (e) => {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 30) {
+          viewerGo(e.deltaX > 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      // Arrastrar con el raton (escritorio) para pasar de imagen: mismo gesto
+      // que el swipe en movil.
+      let mDown = false, mx0 = 0, my0 = 0;
+      stage.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        mDown = true; mx0 = e.clientX; my0 = e.clientY;
+      });
+      stage.addEventListener("mouseup", (e) => {
+        if (!mDown) return;
+        mDown = false;
+        const dx = e.clientX - mx0, dy = e.clientY - my0;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) viewerGo(dx < 0 ? 1 : -1);
+      });
+      stage.addEventListener("mouseleave", () => { mDown = false; });
+    }
+
+    // ============================================================
+    // EDITOR
+    // ============================================================
+    window.openEditor = function(id) {
+      if (!isUserAdmin) return;
+      const item = findItem(id);
+      if (!item) return;
+
+      editingId = id;
+      editorItem = JSON.parse(JSON.stringify(item));
+      if (!Array.isArray(editorItem.media)) editorItem.media = [];
+      editorItem.media.forEach(m => {
+        if (!Array.isArray(m.strokes)) m.strokes = [];
+        if (!Array.isArray(m.notes)) m.notes = [];
+        const obs = getObservationEntry(id, m.url);
+        m.observations = JSON.parse(JSON.stringify(obs.observations || []));
+        m.observationStrokes = JSON.parse(JSON.stringify(obs.strokes || []));
+      });
+      if (!Array.isArray(editorItem.subfunctions)) editorItem.subfunctions = [];
+      editorOriginalMediaUrls = editorItem.media.map(m => m.url);
+
+      document.getElementById("ed-title").value = editorItem.title || "";
+      document.getElementById("ed-desc").value = editorItem.description || "";
+
+      // Selecciona la primera imagen para dibujar
+      activeMediaIndex = editorItem.media.findIndex(m => m.type === "image");
+      if (activeMediaIndex < 0 && editorItem.media.length > 0) activeMediaIndex = 0;
+
+      editorZoom = 1;
+      editorPan = { x: 0, y: 0 };
+      drawTool = "pen";
+      activeNoteId = null;
+      observationMode = canManageObservations && editorItem.media.some(m =>
+        (Array.isArray(m.observations) && m.observations.length > 0) ||
+        (Array.isArray(m.observationStrokes) && m.observationStrokes.length > 0)
+      );
+      updateObservationUI();
+
+      renderMediaList();
+      renderEditorStage();
+      document.getElementById("editor-modal").classList.add("active");
+    };
+
+    function isSubfunctionId(id) {
+      for (const o of objectives) {
+        if ((o.subfunctions || []).some(s => s.id === id)) return true;
+      }
+      return false;
+    }
+
+    function closeEditor() {
+      document.getElementById("editor-modal").classList.remove("active");
+      editorItem = null;
+      activeMediaIndex = -1;
+      isDrawing = false;
+      currentStroke = null;
+      activeNoteId = null;
+      editorZoom = 1;
+      editorPan = { x: 0, y: 0 };
+      observationMode = false;
+      editorOriginalMediaUrls = [];
+      editorZoomLayerEl = null;
+      editorNotesMediaEl = null;
+      editorActiveMedia = null;
+      editorPublicNotesLayer = null;
+      editorObsNotesLayer = null;
+      updateObservationUI();
+    }
+
+    function mediaInfoText(m) {
+      const nCount = Array.isArray(m.notes) ? m.notes.length : 0;
+      const sCount = Array.isArray(m.strokes) ? m.strokes.length : 0;
+      const oCount = Array.isArray(m.observations) ? m.observations.length : 0;
+      const parts = [];
+      if (nCount > 0) parts.push(`${nCount} nota${nCount === 1 ? '' : 's'}`);
+      if (sCount > 0) parts.push(`${sCount} trazo${sCount === 1 ? '' : 's'}`);
+      if (oCount > 0) parts.push(`${oCount} observación${oCount === 1 ? '' : 'es'}`);
+      if (m.type === "video") parts.unshift("Video");
+      return parts.length ? parts.join(' · ') : 'Sin anotaciones';
+    }
+
+    function updateMediaListInfo() {
+      if (!editorItem) return;
+      document.querySelectorAll("#media-list .media-item").forEach((el, idx) => {
+        const m = editorItem.media[idx];
+        const span = el.querySelector(".media-item-body span");
+        if (m && span) span.textContent = mediaInfoText(m);
+      });
+    }
+
+    function renderMediaList() {
+      const wrap = document.getElementById("media-list");
+      wrap.innerHTML = "";
+
+      if (!editorItem || editorItem.media.length === 0) return;
+
+      editorItem.media.forEach((m, idx) => {
+        const el = document.createElement("div");
+        el.className = "media-item" + (idx === activeMediaIndex ? " active" : "");
+
+        const videoPoster = m.type === "video" ? window.cloudinaryVideoPoster(m.url, { width: 300 }) : '';
+        const thumbHtml = m.type === "video"
+          ? (videoPoster
+              ? `<img src="${escapeHtml(videoPoster)}" alt="" loading="lazy" decoding="async">`
+              : `<video src="${escapeHtml(m.url)}" muted preload="metadata"></video>`)
+          : `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 200, height: 200, crop: 'fill' }))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
+
+        const infoHtml = `<span style="font-size:12px;color:#94a3b8;">${mediaInfoText(m)}</span>`;
+
+        el.innerHTML = `
+          <div class="media-item-thumb">${thumbHtml}</div>
+          <div class="media-item-body">
+            ${infoHtml}
+          </div>
+          <button class="media-remove" data-role="remove" title="Quitar">&times;</button>
+        `;
+
+        el.querySelector(".media-item-thumb").addEventListener("click", () => {
+          activeMediaIndex = idx;
+          activeNoteId = null;
+          editorZoom = 1;
+          editorPan = { x: 0, y: 0 };
+          renderMediaList();
+          renderEditorStage();
+        });
+
+        el.querySelector('[data-role="remove"]').addEventListener("click", () => {
+          editorItem.media.splice(idx, 1);
+          if (activeMediaIndex >= editorItem.media.length) activeMediaIndex = editorItem.media.length - 1;
+          renderMediaList();
+          renderEditorStage();
+        });
+
+        wrap.appendChild(el);
+      });
+    }
+
+    // Alinea la capa de notas y el canvas con la caja real del medio. El
+    // zoom-layer puede ser mas ancho que la imagen, asi que sin este offset
+    // las notas se guardaban desplazadas respecto a la imagen.
+    function layoutEditorMediaLayer(layer, mediaEl) {
+      const width = mediaEl.offsetWidth;
+      const height = mediaEl.offsetHeight;
+      if (!width || !height) return false;
+      layer.style.left = mediaEl.offsetLeft + "px";
+      layer.style.top = mediaEl.offsetTop + "px";
+      layer.style.width = width + "px";
+      layer.style.height = height + "px";
+      layer.style.setProperty("--note-scale", width / NOTE_REFERENCE_WIDTH);
+      return true;
+    }
+
+    function layoutEditorCanvas(canvas, mediaEl) {
+      const width = mediaEl.offsetWidth;
+      const height = mediaEl.offsetHeight;
+      if (!width || !height) return false;
+      canvas.style.left = mediaEl.offsetLeft + "px";
+      canvas.style.top = mediaEl.offsetTop + "px";
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      return true;
+    }
+
+    // Las observaciones ya guardadas deben verse al reabrir el editor, aunque
+    // el modo Observaciones no esté activo. El modo solo decide dónde se
+    // agregan las notas/trazos nuevos.
+    function shouldShowObservations(m) {
+      if (!canManageObservations) return false;
+      if (observationMode) return true;
+      return (Array.isArray(m && m.observations) && m.observations.length > 0) ||
+        (Array.isArray(m && m.observationStrokes) && m.observationStrokes.length > 0);
+    }
+
+    // Los dibujos públicos siempre se ven; las observaciones se suman encima
+    // sin ocultar lo que ya había.
+    function editorVisibleStrokes(m) {
+      const pub = Array.isArray(m && m.strokes) ? m.strokes : [];
+      const obs = Array.isArray(m && m.observationStrokes) ? m.observationStrokes : [];
+      return shouldShowObservations(m) ? pub.concat(obs) : pub;
+    }
+
+    // Vuelve a pintar solo las capas de notas. Evita reconstruir la imagen
+    // entera (y su parpadeo) cada vez que se agrega una nota u observación.
+    function refreshEditorNotes() {
+      if (!editorActiveMedia || !editorNotesMediaEl || !editorPublicNotesLayer || !editorZoomLayerEl) {
+        renderEditorStage();
+        return;
+      }
+      const m = editorActiveMedia;
+      if (shouldShowObservations(m) && !editorObsNotesLayer) {
+        editorObsNotesLayer = document.createElement("div");
+        editorObsNotesLayer.className = "editor-notes-layer";
+        editorZoomLayerEl.appendChild(editorObsNotesLayer);
+      } else if (!shouldShowObservations(m) && editorObsNotesLayer) {
+        editorObsNotesLayer.remove();
+        editorObsNotesLayer = null;
+      }
+      if (!layoutEditorMediaLayer(editorPublicNotesLayer, editorNotesMediaEl)) return;
+      if (editorObsNotesLayer) layoutEditorMediaLayer(editorObsNotesLayer, editorNotesMediaEl);
+      renderEditorNotes(editorPublicNotesLayer, editorNotesMediaEl, m, m.notes, false, false);
+      if (editorObsNotesLayer) {
+        renderEditorNotes(editorObsNotesLayer, editorNotesMediaEl, m, m.observations, true, false);
+      }
+      if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
+    }
+
+    function renderEditorStage() {
+      const stage = document.getElementById("editor-stage");
+      const toolbar = document.getElementById("draw-toolbar");
+      stage.innerHTML = "";
+      toolbar.innerHTML = "";
+      stage.className = "editor-stage";
+      editorZoomLayerEl = null;
+      editorNotesMediaEl = null;
+      editorActiveMedia = null;
+      editorPublicNotesLayer = null;
+      editorObsNotesLayer = null;
+
+      const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
+
+      if (!m) {
+        stage.innerHTML = `<div class="editor-empty">Agrega una imagen o video</div>`;
+        editorCanvasEl = null;
+        editorSetupCanvasFn = null;
+        imgElRef = null;
+        return;
+      }
+
+      if (!Array.isArray(m.notes)) m.notes = [];
+      if (!Array.isArray(m.strokes)) m.strokes = [];
+      if (!Array.isArray(m.observations)) m.observations = [];
+      if (!Array.isArray(m.observationStrokes)) m.observationStrokes = [];
+
+      const activeStrokes = observationMode ? m.observationStrokes : m.strokes;
+
+      if (m.type === "video") {
+        // Contenedor para poder poner notas tambien sobre el video
+        const vidLayer = document.createElement("div");
+        vidLayer.className = "editor-zoom-layer";
+        const videoPoster = window.cloudinaryVideoPoster(m.url, { width: 1200 });
+        vidLayer.innerHTML = `<video src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1280, quality: 'auto' }))}"${videoPoster ? ` poster="${escapeHtml(videoPoster)}"` : ''} preload="metadata" controls playsinline></video>`;
+        stage.appendChild(vidLayer);
+
+        const videoEl = vidLayer.querySelector("video");
+        imgElRef = videoEl;           // se usa como referencia para posicionar notas
+        editorZoomLayerEl = vidLayer;
+        editorNotesMediaEl = videoEl;
+        editorActiveMedia = m;
+        editorPublicNotesLayer = document.createElement("div");
+        editorPublicNotesLayer.className = "editor-notes-layer";
+        vidLayer.appendChild(editorPublicNotesLayer);
+        editorObsNotesLayer = null;
+        if (shouldShowObservations(m)) {
+          editorObsNotesLayer = document.createElement("div");
+          editorObsNotesLayer.className = "editor-notes-layer";
+          vidLayer.appendChild(editorObsNotesLayer);
+        }
+
+        editorCanvasEl = null;
+        editorSetupCanvasFn = null;
+
+        // Las capas se ajustan a la caja real del video en cuanto se conocen
+        // sus dimensiones.
+        const rerender = () => {
+          if (!layoutEditorMediaLayer(editorPublicNotesLayer, videoEl)) return false;
+          renderEditorNotes(editorPublicNotesLayer, videoEl, m, m.notes, false, false);
+          if (editorObsNotesLayer) {
+            layoutEditorMediaLayer(editorObsNotesLayer, videoEl);
+            renderEditorNotes(editorObsNotesLayer, videoEl, m, m.observations, true, false);
+          }
+          return true;
+        };
+        rerender();
+        videoEl.addEventListener("loadedmetadata", rerender);
+        videoEl.addEventListener("load", rerender);
+        videoEl.addEventListener("loadeddata", rerender);
+
+        return;
+      }
+
+      // Capa con zoom/pan que contiene imagen + canvas + notas
+      const zoomLayer = document.createElement("div");
+      zoomLayer.className = "editor-zoom-layer";
+      zoomLayer.innerHTML = `<img src="${escapeHtml(window.optimizeCloudinaryUrl(m.url, { width: 1600, quality: 'auto:good' }))}" alt="" draggable="false" loading="lazy" decoding="async"><canvas></canvas>`;
+      stage.appendChild(zoomLayer);
+
+      const imgEl = zoomLayer.querySelector("img");
+      imgElRef = imgEl;
+      const canvas = zoomLayer.querySelector("canvas");
+      editorZoomLayerEl = zoomLayer;
+      editorNotesMediaEl = imgEl;
+      editorActiveMedia = m;
+      editorPublicNotesLayer = document.createElement("div");
+      editorPublicNotesLayer.className = "editor-notes-layer";
+      zoomLayer.appendChild(editorPublicNotesLayer);
+      editorObsNotesLayer = null;
+      if (shouldShowObservations(m)) {
+        editorObsNotesLayer = document.createElement("div");
+        editorObsNotesLayer.className = "editor-notes-layer";
+        zoomLayer.appendChild(editorObsNotesLayer);
+      }
+
+      const applyZoom = () => {
+        zoomLayer.style.transform = `translate(${editorPan.x}px, ${editorPan.y}px) scale(${editorZoom})`;
+      };
+      applyZoom();
+
+      const setupCanvas = () => {
+        if (!layoutEditorCanvas(canvas, imgEl)) return;
+        if (!layoutEditorMediaLayer(editorPublicNotesLayer, imgEl)) return;
+        if (editorObsNotesLayer && !layoutEditorMediaLayer(editorObsNotesLayer, imgEl)) return;
+        drawStrokesOn(canvas, editorVisibleStrokes(m));
+        renderEditorNotes(editorPublicNotesLayer, imgEl, m, m.notes, false, false);
+        if (editorObsNotesLayer) renderEditorNotes(editorObsNotesLayer, imgEl, m, m.observations, true, false);
+      };
+
+      editorCanvasEl = canvas;
+      editorSetupCanvasFn = setupCanvas;
+
+      if (imgEl.complete) setupCanvas();
+      imgEl.addEventListener("load", setupCanvas);
+
+      toolbar.appendChild(buildToolbar());
+
+      // Clases de modo
+      if (drawTool === "pen" || drawTool === "rect" || drawTool === "arrow" || drawTool === "text") {
+        stage.classList.add("drawing");
+      }
+      stage.classList.add("tool-" + drawTool);
+
+      const getPos = (ev) => {
+        const r = canvas.getBoundingClientRect();
+        const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+        const cy = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top;
+        return { x: cx / r.width, y: cy / r.height };
+      };
+
+      const isShapeTool = () => drawTool === "pen" || drawTool === "rect" || drawTool === "arrow";
+
+      const start = (ev) => {
+        if (!isShapeTool()) return;
+        ev.preventDefault();
+        isDrawing = true;
+        const r = canvas.getBoundingClientRect();
+        const stroke = { tool: drawTool, color: drawColor, w: drawSize / Math.max(1, r.width), pts: [getPos(ev)] };
+        if (drawTool === "rect" || drawTool === "arrow") stroke.pts.push(getPos(ev));
+        currentStroke = stroke;
+      };
+      const move = (ev) => {
+        if (!isDrawing || !currentStroke) return;
+        ev.preventDefault();
+        const p = getPos(ev);
+        if (drawTool === "pen") currentStroke.pts.push(p);
+        else currentStroke.pts[1] = p;
+        drawStrokesOn(canvas, editorVisibleStrokes(m).concat([currentStroke]));
+      };
+
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+
+      // Colocar texto (Arial 12) con un clic: entrada flotante directa
+      canvas.addEventListener("click", (ev) => {
+        if (drawTool !== "text") return;
+        openTextInput(zoomLayer, canvas, imgEl, m, getPos(ev), activeStrokes);
+      });
+
+      // Herramienta Nota: un clic sobre la imagen crea una nota en esa posicion
+      canvas.addEventListener("click", (ev) => {
+        if (drawTool !== "note") return;
+        addNoteAt(getPos(ev));
+      });
+
+      // Herramienta de mano (pan)
+      let panning = false, panStart = null;
+      stage.addEventListener("mousedown", (ev) => {
+        if (drawTool !== "pan") return;
+        ev.preventDefault();
+        panning = true;
+        panStart = { x: ev.clientX - editorPan.x, y: ev.clientY - editorPan.y };
+      });
+      stage.addEventListener("mousemove", (ev) => {
+        if (!panning) return;
+        editorPan = { x: ev.clientX - panStart.x, y: ev.clientY - panStart.y };
+        applyZoom();
+      });
+      stage.addEventListener("touchstart", (ev) => {
+        if (drawTool !== "pan" || ev.touches.length !== 1) return;
+        panning = true;
+        panStart = { x: ev.touches[0].clientX - editorPan.x, y: ev.touches[0].clientY - editorPan.y };
+      }, { passive: true });
+      stage.addEventListener("touchmove", (ev) => {
+        if (!panning || ev.touches.length !== 1) return;
+        editorPan = { x: ev.touches[0].clientX - panStart.x, y: ev.touches[0].clientY - panStart.y };
+        applyZoom();
+      }, { passive: true });
+      const stopPan = () => { panning = false; };
+      window.addEventListener("mouseup", stopPan);
+      window.addEventListener("touchend", stopPan);
+    }
+
+    // Entrada flotante para la herramienta Texto (Arial 12), sin prompt
+    function openTextInput(container, canvas, imgEl, m, p, strokes) {
+      const existing = container.querySelector(".editor-text-input");
+      if (existing) existing.remove();
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "editor-text-input";
+      inp.placeholder = "Escribe y pulsa Enter";
+      inp.style.left = (p.x * 100) + "%";
+      inp.style.top = (p.y * 100) + "%";
+      container.appendChild(inp);
+      inp.focus();
+
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        const text = inp.value;
+        inp.remove();
+        if (text && text.trim() !== "") {
+          const target = strokes || m.strokes;
+          target.push({ tool: "text", color: drawColor, size: 12, text: text, pts: [{ x: p.x, y: p.y }] });
+          drawStrokesOn(canvas, editorVisibleStrokes(m));
+          updateMediaListInfo();
+        }
+      };
+      inp.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") { e.preventDefault(); commit(); }
+        else if (e.key === "Escape") { done = true; inp.remove(); }
+      });
+      inp.addEventListener("blur", commit);
+      inp.addEventListener("mousedown", (e) => e.stopPropagation());
+      inp.addEventListener("click", (e) => e.stopPropagation());
+    }
+
+    // Renderiza las notas como cuadros movibles sobre la imagen del editor.
+    // El texto se edita directamente en el cuadro; se arrastra desde su barra.
+    function createEditorNoteBox(n, layer, imgEl, m, notes, isObs, animate = true) {
+      const box = document.createElement("div");
+      box.className = "editor-note" + (n.id === activeNoteId ? " active" : "") +
+        (isObs ? " is-observation" : "");
+      box.dataset.id = n.id;
+      box.style.left = (n.x * 100) + "%";
+      box.style.top = (n.y * 100) + "%";
+      if (!animate) box.style.animation = "none";
+      box.innerHTML =
+        `<div class="note-bar">` +
+          `<span class="note-grip" title="Arrastrar">⠿</span>` +
+          `<button class="note-del" title="Eliminar nota">&times;</button>` +
+        `</div>` +
+        `<div class="note-input" contenteditable="true" data-ph="Escribe la nota…"></div>`;
+
+      // Texto editable directamente en el cuadro (sin ventanas emergentes)
+      const input = box.querySelector(".note-input");
+      input.textContent = n.text || "";
+      input.addEventListener("input", () => { n.text = input.textContent; });
+      // Evita que escribir arrastre la nota o dispare el dibujo
+      input.addEventListener("mousedown", (e) => e.stopPropagation());
+      input.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+
+      box.querySelector(".note-del").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const idx = (notes || []).findIndex(x => x.id === n.id);
+        if (idx >= 0) notes.splice(idx, 1);
+        if (activeNoteId === n.id) activeNoteId = null;
+        renderEditorNotes(layer, imgEl, m, notes, isObs, false);
+        updateMediaListInfo();
+      });
+
+      // Arrastrar la nota desde su barra superior
+      const bar = box.querySelector(".note-bar");
+      bar.addEventListener("mousedown", (e) => startNoteDrag(e, box, n, imgEl, layer, m));
+      bar.addEventListener("touchstart", (e) => startNoteDrag(e, box, n, imgEl, layer, m), { passive: false });
+      return box;
+    }
+
+    function renderEditorNotes(layer, imgEl, m, notes, isObs, animate = true) {
+      layer.innerHTML = "";
+      (notes || []).forEach((n) => {
+        layer.appendChild(createEditorNoteBox(n, layer, imgEl, m, notes, isObs, animate));
+      });
+    }
+
+    // Agrega solo la nota nueva: no vuelve a crear las que ya estaban.
+    function addEditorNoteToStage(note, m, notes, isObs) {
+      if (!editorItem || !editorNotesMediaEl || !editorPublicNotesLayer || !editorZoomLayerEl || editorActiveMedia !== m) {
+        renderEditorStage();
+        return;
+      }
+      let layer = isObs ? editorObsNotesLayer : editorPublicNotesLayer;
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.className = "editor-notes-layer";
+        editorZoomLayerEl.appendChild(layer);
+        if (isObs) editorObsNotesLayer = layer;
+        else editorPublicNotesLayer = layer;
+        layoutEditorMediaLayer(layer, editorNotesMediaEl);
+      }
+      editorZoomLayerEl.querySelectorAll(".editor-note.active").forEach(el => el.classList.remove("active"));
+      layer.appendChild(createEditorNoteBox(note, layer, editorNotesMediaEl, m, notes, isObs));
+      if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
+    }
+
+    // Deja el cursor listo para escribir en la nota recien creada
+    function focusNoteInput() {
+      const input = document.querySelector(".editor-note.active .note-input");
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(input);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    // Crea una nota en la posicion indicada (clic con la herramienta Nota)
+    function addNoteAt(p) {
+      const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
+      if (!m || m.type !== "image") return;
+      if (observationMode) {
+        if (!Array.isArray(m.observations)) m.observations = [];
+      } else if (!Array.isArray(m.notes)) {
+        m.notes = [];
+      }
+      const notes = observationMode ? m.observations : m.notes;
+      const note = { id: newId(), text: "", x: p.x, y: p.y };
+      notes.push(note);
+      activeNoteId = note.id;
+      addEditorNoteToStage(note, m, notes, observationMode);
+      updateMediaListInfo();
+      requestAnimationFrame(focusNoteInput);
+    }
+
+    // Crea una nota pública o una observación privada sobre la imagen.
+    // El cuadro aparece de inmediato sobre el medio y queda listo para escribir.
+    function addNoteFromButton(mode) {
+      if (mode === "observation" && !canManageObservations) return;
+      if (!editorItem || editorItem.media.length === 0) { alert("Primero agrega una imagen o un video."); return; }
+      if (mode) observationMode = mode === "observation";
+      if (activeMediaIndex < 0) {
+        activeMediaIndex = editorItem.media.findIndex(x => x.type === "image");
+        if (activeMediaIndex < 0) activeMediaIndex = 0;
+      }
+      const m = editorItem.media[activeMediaIndex];
+      if (observationMode) {
+        if (!Array.isArray(m.observations)) m.observations = [];
+      } else if (!Array.isArray(m.notes)) {
+        m.notes = [];
+      }
+      const notes = observationMode ? m.observations : m.notes;
+      const k = notes.length % 6;
+      const note = {
+        id: newId(),
+        text: "",
+        x: 0.5 + (k - 2.5) * 0.05,
+        y: (observationMode ? 0.8 : 0.5) + (k - 2.5) * 0.06
+      };
+      notes.push(note);
+      activeNoteId = note.id;
+      drawTool = "note";
+      updateObservationUI();
+      addEditorNoteToStage(note, m, notes, observationMode);
+      updateMediaListInfo();
+      requestAnimationFrame(focusNoteInput);
+    }
+
+    function startNoteDrag(ev, box, note, imgEl, layer, m) {
+      if (ev.target.classList.contains("note-del")) return;
+      ev.stopPropagation();
+      ev.preventDefault();
+      activeNoteId = note.id;
+      layer.querySelectorAll(".editor-note").forEach(b => b.classList.toggle("active", b.dataset.id === note.id));
+
+      const rect = imgEl.getBoundingClientRect();
+      const move = (e) => {
+        const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+        const cy = (e.touches ? e.touches[0].clientY : e.clientY);
+        // Se permite colocar la nota dentro o fuera de la imagen (sin recortar)
+        note.x = (cx - rect.left) / rect.width;
+        note.y = (cy - rect.top) / rect.height;
+        box.style.left = (note.x * 100) + "%";
+        box.style.top = (note.y * 100) + "%";
+      };
+      const up = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("touchmove", move);
+        window.removeEventListener("mouseup", up);
+        window.removeEventListener("touchend", up);
+      };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("touchmove", move, { passive: false });
+      window.addEventListener("mouseup", up);
+      window.addEventListener("touchend", up);
+    }
+
+    function endStroke() {
+      if (!isDrawing || !currentStroke) return;
+      const m = (editorItem && activeMediaIndex >= 0) ? editorItem.media[activeMediaIndex] : null;
+      isDrawing = false;
+      if (m && m.type === "image") {
+        if (observationMode) {
+          if (!Array.isArray(m.observationStrokes)) m.observationStrokes = [];
+        } else if (!Array.isArray(m.strokes)) {
+          m.strokes = [];
+        }
+        const strokes = observationMode ? m.observationStrokes : m.strokes;
+        strokes.push(currentStroke);
+        if (editorCanvasEl) drawStrokesOn(editorCanvasEl, editorVisibleStrokes(m));
+        updateMediaListInfo();
+      }
+      currentStroke = null;
+    }
+
+    function buildToolbar() {
+      const wrap = document.createElement("div");
+      wrap.style.display = "flex";
+      wrap.style.alignItems = "center";
+      wrap.style.gap = "8px";
+      wrap.style.flexWrap = "wrap";
+
+      const tools = [
+        { id: "pen", icon: "fa-pencil", title: "Lápiz" },
+        { id: "rect", icon: "fa-vector-square", title: "Rectángulo" },
+        { id: "arrow", icon: "fa-arrow-right", title: "Flecha" },
+        { id: "text", icon: "fa-font", title: "Texto (Arial 12)" },
+        { id: "note", icon: "fa-note-sticky", title: "Nota" },
+        { id: "pan", icon: "fa-hand", title: "Mover" }
+      ];
+      tools.forEach(t => {
+        const b = document.createElement("button");
+        b.className = "tool-btn" + (drawTool === t.id ? " active" : "");
+        b.title = t.title;
+        b.innerHTML = `<i class="fa-solid ${t.icon}"></i>`;
+        b.addEventListener("click", () => { drawTool = t.id; renderEditorStage(); });
+        wrap.appendChild(b);
+      });
+
+      const sep = document.createElement("span");
+      sep.style.cssText = "width:1px;height:22px;background:#cbd5e1;margin:0 2px;";
+      wrap.appendChild(sep);
+
+      const colors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#0f172a", "#ffffff"];
+      colors.forEach(c => {
+        const sw = document.createElement("div");
+        sw.className = "swatch" + (c === drawColor ? " active" : "");
+        sw.style.background = c;
+        sw.title = "Color";
+        sw.addEventListener("click", () => { drawColor = c; renderEditorStage(); });
+        wrap.appendChild(sw);
+      });
+
+      [3, 6, 12].forEach(sz => {
+        const b = document.createElement("div");
+        b.className = "size-dot" + (sz === drawSize ? " active" : "");
+        b.innerHTML = `<span style="width:${sz + 2}px;height:${sz + 2}px;"></span>`;
+        b.title = "Grosor";
+        b.addEventListener("click", () => { drawSize = sz; renderEditorStage(); });
+        wrap.appendChild(b);
+      });
+
+      const sep2 = document.createElement("span");
+      sep2.style.cssText = "width:1px;height:22px;background:#cbd5e1;margin:0 2px;";
+      wrap.appendChild(sep2);
+
+      // Zoom
+      const btnOut = document.createElement("button");
+      btnOut.className = "tool-btn";
+      btnOut.title = "Alejar";
+      btnOut.innerHTML = `<i class="fa-solid fa-magnifying-glass-minus"></i>`;
+      btnOut.addEventListener("click", () => { editorZoom = Math.max(1, editorZoom - 0.5); renderEditorStage(); });
+      wrap.appendChild(btnOut);
+
+      const zoomLabel = document.createElement("span");
+      zoomLabel.style.cssText = "font-size:12px;font-weight:700;color:#475569;min-width:34px;text-align:center;";
+      zoomLabel.textContent = Math.round(editorZoom * 100) + "%";
+      wrap.appendChild(zoomLabel);
+
+      const btnIn = document.createElement("button");
+      btnIn.className = "tool-btn";
+      btnIn.title = "Acercar";
+      btnIn.innerHTML = `<i class="fa-solid fa-magnifying-glass-plus"></i>`;
+      btnIn.addEventListener("click", () => { editorZoom = Math.min(4, editorZoom + 0.5); renderEditorStage(); });
+      wrap.appendChild(btnIn);
+
+      const sep3 = document.createElement("span");
+      sep3.style.cssText = "width:1px;height:22px;background:#cbd5e1;margin:0 2px;";
+      wrap.appendChild(sep3);
+
+      const undo = document.createElement("button");
+      undo.className = "tool-btn";
+      undo.title = "Deshacer";
+      undo.innerHTML = `<i class="fa-solid fa-rotate-left"></i>`;
+      undo.addEventListener("click", () => {
+        const m = editorItem.media[activeMediaIndex];
+        const strokes = m && (observationMode ? m.observationStrokes : m.strokes);
+        if (strokes && strokes.length > 0) { strokes.pop(); refreshEditorNotes(); updateMediaListInfo(); }
+      });
+      wrap.appendChild(undo);
+
+      const clear = document.createElement("button");
+      clear.className = "tool-btn";
+      clear.title = "Limpiar dibujos";
+      clear.innerHTML = `<i class="fa-solid fa-eraser"></i>`;
+      clear.addEventListener("click", () => {
+        const m = editorItem.media[activeMediaIndex];
+        if (m) {
+          if (observationMode) m.observationStrokes = [];
+          else m.strokes = [];
+          refreshEditorNotes();
+          updateMediaListInfo();
+        }
+      });
+      wrap.appendChild(clear);
+
+      return wrap;
+    }
+
+    // ============================================================
+    // SUBIDA A CLOUDINARY (drag & drop)
+    // ============================================================
+    async function uploadToCloudinary(file) {
+      const isVideo = file.type.startsWith("video/");
+      const data = await window.MTCloudinary.upload(file, {
+        cloudName: CLOUDINARY.CLOUD_NAME,
+        uploadPreset: CLOUDINARY.UPLOAD_PRESET,
+        endpoint: isVideo ? "video/upload" : "image/upload",
+        maxDimension: 1920,
+        quality: 0.82
+      });
+      return { type: isVideo ? "video" : "image", url: data.secure_url, notes: [], strokes: [] };
+    }
+
+    async function handleFiles(fileList) {
+      if (!editorItem) return;
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith("image/") || f.type.startsWith("video/"));
+      if (files.length === 0) return;
+
+      const dz = document.getElementById("dropzone");
+      dz.classList.add("uploading");
+      dz.textContent = "Subiendo...";
+
+      try {
+        for (const file of files) {
+          const media = await uploadToCloudinary(file);
+          editorItem.media.push(media);
+        }
+        // Selecciona la última imagen agregada para dibujar
+        const lastImg = editorItem.media.map(m => m.type).lastIndexOf("image");
+        if (lastImg >= 0) activeMediaIndex = lastImg;
+        else activeMediaIndex = editorItem.media.length - 1;
+      } catch (e) {
+        console.error(e);
+        toast("Error al subir el archivo. Intenta de nuevo.", "err");
+      } finally {
+        dz.classList.remove("uploading");
+        dz.textContent = "Arrastra imágenes o videos aquí";
+        renderMediaList();
+        renderEditorStage();
+      }
+    }
+
+    async function saveEditor() {
+      if (!isUserAdmin || !editorItem) return;
+      const item = findItem(editorItem.id);
+      if (!item) return;
+
+      item.title = document.getElementById("ed-title").value.trim() || item.title;
+      item.description = document.getElementById("ed-desc").value.trim();
+      item.media = editorItem.media.map(m => ({
+        type: m.type,
+        url: m.url,
+        notes: (m.notes || [])
+          .filter(n => (n.text || "").trim() !== "")
+          .map(n => ({ id: n.id, text: (n.text || "").trim(), x: n.x, y: n.y })),
+        strokes: m.strokes || []
+      }));
+
+      // Las subfunciones se administran desde la lista, aqui se conservan
+      if (!Array.isArray(item.subfunctions)) item.subfunctions = [];
+
+      if (canManageObservations) {
+        let observationsSaved = true;
+        let hadObservations = false;
+        for (const m of editorItem.media) {
+          m.observations = (m.observations || []).filter(n => (n.text || "").trim() !== "");
+          if (m.observations.length > 0) hadObservations = true;
+          if (!(await persistMediaObservations(editorItem.id, m))) observationsSaved = false;
+        }
+        if (!observationsSaved) {
+          // No cerrar: las observaciones siguen en el editor para reintentar.
+          await persistAll();
+          toast("Las Observaciones no se guardaron. Revisa la tabla/permisos y vuelve a intentar.", "err");
+          return;
+        }
+        const currentUrls = new Set(editorItem.media.map(m => m.url));
+        for (const url of editorOriginalMediaUrls) {
+          if (!currentUrls.has(url)) await deleteObservationsForMedia(editorItem.id, url);
+        }
+        if (hadObservations) toast("Observaciones guardadas.", "ok");
+      }
+
+      closeEditor();
+      renderList();
+      await persistAll();
+    }
+
+    function setupEvents() {
+      document.getElementById("btn-toggle-admin").addEventListener("click", toggleEditMode);
+      document.getElementById("btn-add-inline").addEventListener("click", addNewObjective);
+
+      // Botones de subfunciones en la lista (delegacion de eventos)
+      document.getElementById("objectives-list").addEventListener("click", async (e) => {
+        const toggle = e.target.closest('[data-role="toggle-sub"]');
+        if (toggle) {
+          e.stopPropagation();
+          window.toggleSubfunctions(toggle.dataset.id, toggle);
+          return;
+        }
+        const addSub = e.target.closest('[data-role="add-sub"]');
+        if (addSub) {
+          e.stopPropagation();
+          window.addSubfunction(addSub.dataset.id);
+          return;
+        }
+
+        // Observaciones (solo admin/superadmin/developer)
+        const obsToggle = e.target.closest('[data-role="toggle-obs"]');
+        if (obsToggle) {
+          e.stopPropagation();
+          const row = obsToggle.closest(".objective-row");
+          const panel = row && row.querySelector(":scope > .observations-panel");
+          if (panel) panel.classList.toggle("open");
+          return;
+        }
+
+        const obsView = e.target.closest('[data-role="obs-view"]');
+        if (obsView) {
+          e.stopPropagation();
+          window.openViewerAt(obsView.dataset.itemId, obsView.dataset.mediaUrl);
+          return;
+        }
+
+        const obsDelete = e.target.closest('[data-role="obs-delete"]');
+        if (obsDelete) {
+          e.stopPropagation();
+          const itemId = obsDelete.dataset.itemId;
+          const mediaUrl = obsDelete.dataset.mediaUrl;
+          const media = findMediaByUrl(itemId, mediaUrl);
+          if (!media) return;
+          const entry = getObservationEntry(itemId, mediaUrl);
+          entry.observations = entry.observations.filter(o => o.id !== obsDelete.dataset.obsId);
+          await saveObservationEntry(itemId, media, entry);
+          refreshObservationsPanel(itemId);
+          return;
+        }
+
+        const obsSend = e.target.closest('[data-role="obs-send"]');
+        if (obsSend) {
+          e.stopPropagation();
+          const itemId = obsSend.dataset.itemId;
+          const mediaUrl = obsSend.dataset.mediaUrl;
+          const media = findMediaByUrl(itemId, mediaUrl);
+          const body = obsSend.closest(".obs-media-body");
+          const ta = body && body.querySelector('[data-role="obs-new-text"]');
+          const text = ta && ta.value ? ta.value.trim() : "";
+          if (!media || !text) return;
+          const entry = getObservationEntry(itemId, mediaUrl);
+          const k = entry.observations.length % 6;
+          const obsId = newId();
+          entry.observations.push({
+            id: obsId,
+            text: text,
+            x: 0.5 + (k - 2.5) * 0.05,
+            y: 0.5 + (k - 2.5) * 0.06
+          });
+          if (!(await saveObservationEntry(itemId, media, entry))) {
+            // No borrar el texto del formulario si no se pudo guardar.
+            const current = getObservationEntry(itemId, mediaUrl);
+            current.observations = current.observations.filter(o => o.id !== obsId);
+            observationsMap.set(obsKey(itemId, mediaUrl), current);
+            return;
+          }
+          refreshObservationsPanel(itemId);
+          return;
+        }
+      });
+
+      // Editar el texto de una observación directamente en el panel
+      document.getElementById("objectives-list").addEventListener("focusout", async (e) => {
+        const el = e.target.closest('[data-role="obs-edit"]');
+        if (!el) return;
+        const itemId = el.dataset.itemId;
+        const mediaUrl = el.dataset.mediaUrl;
+        const obsId = el.dataset.obsId;
+        const media = findMediaByUrl(itemId, mediaUrl);
+        if (!media) return;
+        const entry = getObservationEntry(itemId, mediaUrl);
+        const obs = entry.observations.find(o => o.id === obsId);
+        if (!obs) return;
+        const text = (el.textContent || "").trim();
+        if (obs.text === text) return;
+        obs.text = text;
+        const card = el.closest(".obs-media-card");
+        const stayInCard = e.relatedTarget && card && card.contains(e.relatedTarget);
+        await saveObservationEntry(itemId, media, entry);
+        // No re-render when focus moved inside the same card: rebuilding would
+        // swallow the click on Eliminar/Enviar.
+        if (!stayInCard) refreshObservationsPanel(itemId);
+      });
+
+      // Visor
+      document.getElementById("viewer-modal").addEventListener("click", (e) => {
+        if (e.target.id === "viewer-modal") closeViewer();
+      });
+      document.getElementById("btn-close-viewer").addEventListener("click", closeViewer);
+      setupViewerGestures();
+
+      // Editor
+      document.getElementById("btn-close-editor").addEventListener("click", closeEditor);
+      document.getElementById("btn-cancel-editor").addEventListener("click", closeEditor);
+      document.getElementById("btn-save-editor").addEventListener("click", saveEditor);
+      const btnNoteIcon = document.getElementById("btn-note-icon");
+      if (btnNoteIcon) btnNoteIcon.addEventListener("click", () => addNoteFromButton("note"));
+      const btnObservation = document.getElementById("btn-observation");
+      if (btnObservation) btnObservation.addEventListener("click", () => addNoteFromButton("observation"));
+      document.getElementById("editor-modal").addEventListener("click", (e) => {
+        if (e.target.id === "editor-modal") closeEditor();
+      });
+
+      // Zona de carga
+      const dz = document.getElementById("dropzone");
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/*,video/*";
+      fileInput.multiple = true;
+      fileInput.style.display = "none";
+      document.body.appendChild(fileInput);
+
+      dz.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        handleFiles(fileInput.files);
+        fileInput.value = "";
+      });
+
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        handleFiles(e.dataTransfer.files);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        // No interferir mientras se escribe en un campo (nota, titulo, texto)
+        const t = e.target;
+        const typing = t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+          (t.classList && t.classList.contains("editor-text-input")));
+        if (typing) {
+          if (e.key === "Escape" && t.blur) t.blur();
+          return;
+        }
+        if (e.key === "Escape") {
+          if (document.getElementById("editor-modal").classList.contains("active")) closeEditor();
+          else closeViewer();
+        }
+        if (document.getElementById("viewer-modal").classList.contains("active")) {
+          if (e.key === "ArrowRight") viewerGo(1);
+          if (e.key === "ArrowLeft") viewerGo(-1);
+        }
+      });
+
+      document.getElementById("ed-title").addEventListener("input", (e) => { if (editorItem) editorItem.title = e.target.value; });
+      document.getElementById("ed-desc").addEventListener("input", (e) => { if (editorItem) editorItem.description = e.target.value; });
+
+      window.addEventListener("mouseup", endStroke);
+      window.addEventListener("touchend", endStroke);
+      window.addEventListener("resize", () => {
+        if (document.getElementById("editor-modal").classList.contains("active") && editorSetupCanvasFn) {
+          editorSetupCanvasFn();
+        }
+        // Reposiciona las notas del visor si esta abierto
+        if (document.getElementById("viewer-modal").classList.contains("active")) {
+          document.querySelectorAll("#viewer-track .viewer-media").forEach((wrap) => {
+            const media = wrap.querySelector("img, video");
+            if (!media) return;
+            const idx = Number(wrap.dataset.mediaIndex) || 0;
+            const m = viewerItems[idx];
+            wrap.querySelectorAll(".viewer-notes-layer").forEach((layer) => {
+              const notes = layer.dataset.noteKind === "obs"
+                ? (m ? getObservationEntry(viewerItemId, m.url).observations : [])
+                : ((m && m.notes) || []);
+              layoutViewerNoteLayer(media, layer, notes);
+            });
+            const canvas = wrap.querySelector("canvas");
+            if (canvas && m) {
+              const strokes = (m.strokes || []).concat(getObservationEntry(viewerItemId, m.url).strokes || []);
+              if (strokes.length) sizeViewerCanvas(canvas, media, strokes);
+            }
+          });
+        }
+      });
+
+      if (sb && sb.auth && sb.auth.onAuthStateChange) {
+        // No recargar datos/observaciones en cada refresco de token: eso
+        // reemplazaba el mapa local y hacia parpadear la pagina.
+        sb.auth.onAuthStateChange((event) => {
+          if (event === "SIGNED_OUT") redirectToIndex();
+        });
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>

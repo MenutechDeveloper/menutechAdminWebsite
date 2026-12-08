@@ -208,6 +208,20 @@ page payloads in `detail`; that is what the caps and retention are for.
   `cloudinary.js` into the export (escaping `</script>`), so do not rely on the sibling script
   request surviving a download.
 
+## funciones.html in a separate repo (`funciones-standalone/`)
+`funciones-standalone/` is a self-contained copy of `funciones.html` plus the support files it needs
+(`index.html` login, `config.js`, `supabase.js`, `activityTracker.js`, `cloudinary.js`, `sql/`). It is
+published on a different GitHub account/Pages origin; it uses the same Supabase project and the same
+Cloudinary preset, so auth, RLS and data are unchanged. A separate origin means a separate Supabase
+session, which is why the folder ships a minimal login page.
+
+`funciones.html` is the only file synced back. `.github/workflows/sync-funciones.yml` downloads it from
+`vars.FUNCIONES_SOURCE_REPO` (daily, manual, or `repository_dispatch: funciones-updated`), validates
+that it is HTML, still imports `./supabase.js`, has no service-role/secret key and only references
+files that exist in `docs/`, then opens a PR against `docs/funciones.html`. Never sync the standalone
+`index.html` — it is a login page, not the dashboard. The standalone repo is the source of truth for
+`funciones.html`; editing `docs/funciones.html` directly would be reverted by the next sync.
+
 ## Customer notification emails (`mailgun-email`)
 `mailgun-email` sends the "your order is ready" / "your table is ready" email. It is invoked from
 `adminOrders.html` and from the Flutter app (`order_detail_screen.dart`) when an order moves to

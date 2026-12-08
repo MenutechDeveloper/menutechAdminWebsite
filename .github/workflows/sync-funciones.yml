@@ -1,0 +1,97 @@
+name: Sync funciones.html from external repo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * *'
+  repository_dispatch:
+    types: [funciones-updated]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-funciones
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve source repository
+        id: source
+        env:
+          SOURCE_REPO: ${{ vars.FUNCIONES_SOURCE_REPO }}
+        run: |
+          if [ -z "$SOURCE_REPO" ]; then
+            echo "::error::Missing repository variable FUNCIONES_SOURCE_REPO (format: owner/repo). Add it in Settings -> Secrets and variables -> Actions -> Variables."
+            exit 1
+          fi
+          echo "repo=$SOURCE_REPO" >> "$GITHUB_OUTPUT"
+
+      - name: Download funciones.html
+        env:
+          SOURCE_REPO: ${{ steps.source.outputs.repo }}
+          SOURCE_TOKEN: ${{ secrets.FUNCIONES_SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${SOURCE_TOKEN}" ]; then
+            curl -fsSL --retry 3 \
+              -H "Authorization: Bearer ${SOURCE_TOKEN}" \
+              -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/${SOURCE_REPO}/contents/funciones.html?ref=main" \
+              -o /tmp/funciones.html
+          else
+            curl -fsSL --retry 3 \
+              "https://raw.githubusercontent.com/${SOURCE_REPO}/main/funciones.html" \
+              -o /tmp/funciones.html
+          fi
+          wc -c /tmp/funciones.html
+
+      - name: Validate download
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          html = pathlib.Path('/tmp/funciones.html').read_text(encoding='utf-8')
+
+          if '<html' not in html.lower():
+              sys.exit('Downloaded file is not an HTML document (wrong repo, path or branch?)')
+          if "from './supabase.js'" not in html:
+              sys.exit('funciones.html no longer imports ./supabase.js, auth would break')
+          if re.search(r'service_role|sb_secret_|SUPABASE_SERVICE', html, re.I):
+              sys.exit('funciones.html mentions a service-role/secret key, refusing to sync')
+
+          refs = set(re.findall(r'(?:src|href)="\./([^"]+)"', html))
+          refs |= set(re.findall(r'from\s+[\'"]\./([^\'"]+)[\'"]', html))
+          allowed = {'cloudinary.js', 'supabase.js', 'config.js', 'activityTracker.js', 'index.html'}
+          extra = sorted(r for r in refs if r not in allowed)
+          if extra:
+              sys.exit('funciones.html references files that do not exist in docs/: ' + ', '.join(extra))
+          print('Local references OK:', ', '.join(sorted(refs)) or '(none)')
+          PY
+
+      - name: Copy into docs
+        run: cp /tmp/funciones.html docs/funciones.html
+
+      - name: Open pull request when changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore(funciones): sync from ${{ steps.source.outputs.repo }}"
+          title: "Sync funciones.html from external repo"
+          body: |
+            Automated sync of `funciones.html` from `${{ steps.source.outputs.repo }}`.
+
+            - Source: `https://github.com/${{ steps.source.outputs.repo }}/blob/main/funciones.html`
+            - Target: `docs/funciones.html`
+
+            Review the diff before merging. Merging deploys the new version to GitHub Pages.
+          branch: sync/funciones-external
+          delete-branch: true
+          add-paths: |
+            docs/funciones.html
