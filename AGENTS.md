@@ -225,6 +225,12 @@ Supabase client, has no service-role/secret key and has no relative script/style
 opens a PR against `docs/funciones.html`. The standalone repo is the source of truth for
 `funciones.html`; editing `docs/funciones.html` directly would be reverted by the next sync.
 
+Manual replacement (download `funciones.html` from the external repo and drop it in `docs/`): keep
+the same Supabase URL (`eemqyrysdgasfjlitads.supabase.co`), the same Cloudinary preset (`dp776nphp` /
+`vit0x7dr`) and `createClient(`; do not add relative script/style deps. Those are the same checks the
+sync workflow runs. Data (images, videos, notes, observations) lives in Supabase/Cloudinary, so it is
+shared automatically; only the HTML needs replacing.
+
 ## Customer notification emails (`mailgun-email`)
 `mailgun-email` sends the "your order is ready" / "your table is ready" email. It is invoked from
 `adminOrders.html` and from the Flutter app (`order_detail_screen.dart`) when an order moves to
