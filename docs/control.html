@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Control | Menutech</title>
+    <title>Agents Control | Menutech</title>
     <link rel="icon" type="image/png" href="https://menutech.services/assets/img/logomt.png">
     <script src="authGuard.js"></script>
     <style>
@@ -106,25 +106,33 @@
         .filters .check-filter { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); cursor: pointer; user-select: none; }
         .filters .check-filter input { min-width: auto; width: 16px; height: 16px; padding: 0; background: transparent; border: none; border-radius: 0; accent-color: var(--orange); cursor: pointer; }
 
-        .staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-        .staff-card { border: 1.5px solid var(--border); background: var(--input); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; position: relative; }
-        .staff-card.online { border-color: rgba(16, 185, 129, 0.45); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.08); }
-        .staff-top { display: flex; align-items: center; gap: 12px; }
-        .staff-top > div:last-child { min-width: 0; }
+        .agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+        .agents-card { border: 1.5px solid var(--border); background: var(--input); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+        .agents-card.online { border-color: rgba(16, 185, 129, 0.45); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.08); }
+        .agents-top { display: flex; align-items: center; gap: 12px; }
+        .agents-top > div:last-child { min-width: 0; }
         .avatar { width: 44px; height: 44px; border-radius: 14px; background: rgba(255,149,51,0.12); color: var(--orange); display: flex; align-items: center; justify-content: center; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.1rem; position: relative; flex: 0 0 auto; }
         .presence-dot { width: 11px; height: 11px; border-radius: 50%; background: #cbd5e1; border: 2px solid var(--card); position: absolute; right: -2px; bottom: -2px; }
-        .staff-card.online .presence-dot { background: var(--success); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15); }
-        .staff-name { font-weight: 800; font-size: 0.9rem; word-break: break-word; }
-        .staff-role { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-dim); margin-top: 2px; word-break: break-word; }
-        .staff-meta { font-size: 0.75rem; color: var(--text-dim); line-height: 1.55; word-break: break-word; }
-        .staff-meta strong { color: var(--text); font-weight: 700; }
-        .staff-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+        .agents-card.online .presence-dot { background: var(--success); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15); }
+        .agents-name { font-weight: 800; font-size: 0.9rem; word-break: break-word; }
+        .agents-role { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-dim); margin-top: 2px; word-break: break-word; }
+        .agents-meta { font-size: 0.75rem; color: var(--text-dim); line-height: 1.55; word-break: break-word; }
+        .agents-meta strong { color: var(--text); font-weight: 700; }
+        .agents-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
         .status-pill { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; padding: 6px 10px; border-radius: 999px; background: var(--input); border: 1px solid var(--border); color: var(--text-dim); }
-        .staff-card.online .status-pill { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: #047857; }
-        body.dark-mode .staff-card.online .status-pill { color: #6ee7b7; }
+        .agents-card.online .status-pill { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: #047857; }
+        body.dark-mode .agents-card.online .status-pill { color: #6ee7b7; }
 
         .activity-list { display: flex; flex-direction: column; }
         .activity-row { display: grid; grid-template-columns: 72px 180px 150px 150px 160px minmax(0, 1fr); gap: 12px; align-items: start; padding: 13px 6px; border-bottom: 1px solid var(--border); font-size: 0.78rem; }
+        .activity-head { align-items: center; padding-top: 0; padding-bottom: 10px; border-bottom: 1.5px solid var(--border); color: var(--text-dim); font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; }
+
+        .day-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .day-nav input[type="date"] { background: var(--input); border: 1.5px solid var(--border); border-radius: 12px; padding: 9px 12px; color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 700; }
+        .day-nav input[type="date"]:focus { outline: none; border-color: var(--orange); }
+        .day-nav .btn.icon { padding: 9px 14px; font-size: 1rem; line-height: 1; }
+        .day-nav .day-count { color: var(--text-dim); font-size: 0.75rem; font-weight: 700; }
+        .day-nav .spacer { flex: 1 1 auto; }
         .activity-row:last-child { border-bottom: none; }
         .activity-time { color: var(--text-dim); font-weight: 700; font-variant-numeric: tabular-nums; }
         .activity-user { font-weight: 800; word-break: break-word; }
@@ -137,7 +145,7 @@
         .activity-page, .activity-restaurant { color: var(--text-dim); font-weight: 600; word-break: break-word; }
         .activity-detail { color: var(--text); font-weight: 600; line-height: 1.45; word-break: break-word; }
         .empty-state { text-align: center; color: var(--text-dim); padding: 34px 10px; font-size: 0.85rem; }
-        .staff-grid .empty-state { grid-column: 1 / -1; }
+        .agents-grid .empty-state { grid-column: 1 / -1; }
 
         .hidden { display: none !important; }
 
@@ -152,6 +160,7 @@
             .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .activity-row { grid-template-columns: 60px 150px 180px minmax(0, 1fr); }
             .activity-page, .activity-restaurant { display: none; }
+            .activity-head > div:nth-child(4), .activity-head > div:nth-child(5) { display: none; }
         }
         @media (max-width: 640px) {
             .container { padding: 90px 14px 40px; }
@@ -198,8 +207,8 @@
     <div class="container hidden" id="main-app">
         <div class="page-head">
             <div>
-                <h1>Staff Control</h1>
-                <p>Live presence and daily activity for non-owner accounts. <span id="today-label"></span></p>
+                <h1>Agents Control</h1>
+                <p>Live presence and daily activity for non-owner accounts. <span id="day-label"></span></p>
             </div>
             <div class="head-actions">
                 <button class="btn" id="btn-refresh">Refresh</button>
@@ -218,20 +227,20 @@
             <div class="stat-card online">
                 <div class="stat-label">Online now</div>
                 <div class="stat-value" id="stat-online">0</div>
-                <div class="stat-hint">Non-owner staff with an open tab</div>
+                <div class="stat-hint">Non-owner agents with an open tab</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Staff accounts</div>
-                <div class="stat-value" id="stat-staff">0</div>
+                <div class="stat-label">Agent accounts</div>
+                <div class="stat-value" id="stat-agents">0</div>
                 <div class="stat-hint">Everyone except owners</div>
             </div>
             <div class="stat-card actions">
-                <div class="stat-label">Actions today</div>
+                <div class="stat-label">Actions on this day</div>
                 <div class="stat-value" id="stat-actions">0</div>
                 <div class="stat-hint">Everything except page views</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Events today</div>
+                <div class="stat-label">Events on this day</div>
                 <div class="stat-value" id="stat-events">0</div>
                 <div class="stat-hint">Including page views</div>
             </div>
@@ -239,15 +248,18 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Staff</h2>
-                <span class="muted" id="staff-caption">Loading...</span>
+                <h2>Agents</h2>
+                <span class="muted" id="agents-caption">Loading...</span>
             </div>
-            <div class="staff-grid" id="staff-grid"></div>
+            <div class="agents-grid" id="agents-grid"></div>
         </section>
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Activity today</h2>
+                <div>
+                    <h2>Activity</h2>
+                    <span class="muted" id="activity-caption">Loading...</span>
+                </div>
                 <div class="filters">
                     <input type="text" id="activity-search" placeholder="Search name, page, detail...">
                     <select id="activity-user">
@@ -256,8 +268,27 @@
                     <select id="activity-action">
                         <option value="">All actions</option>
                     </select>
-                    <label class="check-filter"><input type="checkbox" id="activity-after-hours"> Outside 8–18</label>
+                    <label class="check-filter" title="Shows only events before 08:00 or after 18:00 (local time), to spot work done outside normal hours.">
+                        <input type="checkbox" id="activity-after-hours"> Only outside 08:00–18:00
+                    </label>
                 </div>
+            </div>
+            <div class="day-nav">
+                <button class="btn icon" id="btn-prev-day" title="Previous day" aria-label="Previous day">‹</button>
+                <input type="date" id="activity-date" aria-label="Activity date">
+                <button class="btn icon" id="btn-next-day" title="Next day" aria-label="Next day">›</button>
+                <button class="btn" id="btn-today">Today</button>
+                <span class="day-count" id="activity-count"></span>
+                <span class="spacer"></span>
+                <button class="btn danger" id="btn-delete-day" title="Delete every event recorded on the selected day">Delete this day</button>
+            </div>
+            <div class="activity-row activity-head">
+                <div>Time</div>
+                <div>Agent</div>
+                <div>Action</div>
+                <div>Page</div>
+                <div>Restaurant</div>
+                <div>Detail</div>
             </div>
             <div class="activity-list" id="activity-list"></div>
         </section>
@@ -309,17 +340,18 @@
             'service_disabled'
         ]);
         const NEUTRAL_ACTIONS = new Set(['page_view', 'restaurant_switch']);
+        const RETENTION_DAYS = 45;
 
         let me = null;
         let myRole = null;
-        let staff = [];
+        let agents = [];
         let activity = [];
         let afterHoursOnly = false;
         let presenceUsers = new Map();
         let presenceChannel = null;
         let activityChannel = null;
         let feedRenderTimer = null;
-        let dayStart = null;
+        let selectedDay = startOfLocalDay(new Date());
 
         window.showToast = (message, type = 'success') => {
             const container = document.getElementById('toast-container');
@@ -369,6 +401,59 @@
             if (!iso) return '—';
             const date = new Date(iso);
             return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function startOfLocalDay(value) {
+            const date = new Date(value);
+            date.setHours(0, 0, 0, 0);
+            return date;
+        }
+
+        function endOfLocalDay(value) {
+            const date = startOfLocalDay(value);
+            date.setDate(date.getDate() + 1);
+            return date;
+        }
+
+        function dayKey(value) {
+            const date = startOfLocalDay(value);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        function dayFromKey(key) {
+            const [year, month, day] = String(key || '').split('-').map(Number);
+            if (!year || !month || !day) return null;
+            return new Date(year, month - 1, day);
+        }
+
+        function dayLabel(value) {
+            return startOfLocalDay(value).toLocaleDateString(undefined, {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function isToday(value) {
+            return dayKey(value) === dayKey(new Date());
+        }
+
+        function selectedRange() {
+            return { start: startOfLocalDay(selectedDay), end: endOfLocalDay(selectedDay) };
+        }
+
+        function syncDayControls() {
+            const dateInput = document.getElementById('activity-date');
+            const nextButton = document.getElementById('btn-next-day');
+            const label = document.getElementById('day-label');
+            if (dateInput) {
+                dateInput.value = dayKey(selectedDay);
+                dateInput.max = dayKey(new Date());
+            }
+            if (nextButton) nextButton.disabled = isToday(selectedDay);
+            if (label) label.textContent = dayLabel(selectedDay);
         }
 
         function revealApp() {
@@ -445,12 +530,11 @@
 
             showApp(profile);
 
-            dayStart = new Date();
-            dayStart.setHours(0, 0, 0, 0);
-            updateTodayLabel();
+            selectedDay = startOfLocalDay(new Date());
+            syncDayControls();
 
             initControls();
-            await Promise.all([loadStaff(), loadActivity()]);
+            await Promise.all([loadAgents(), loadActivity()]);
             subscribePresence();
             subscribeActivity();
             maybePrune();
@@ -467,6 +551,31 @@
                 afterHoursOnly = event.target.checked;
                 renderActivity();
             };
+
+            document.getElementById('btn-prev-day').onclick = () => shiftDay(-1);
+            document.getElementById('btn-next-day').onclick = () => shiftDay(1);
+            document.getElementById('btn-today').onclick = () => selectDay(new Date());
+            document.getElementById('activity-date').onchange = (event) => {
+                const day = dayFromKey(event.target.value);
+                if (day) selectDay(day);
+                else syncDayControls();
+            };
+            document.getElementById('btn-delete-day').onclick = () => deleteSelectedDay();
+        }
+
+        async function selectDay(day) {
+            const target = startOfLocalDay(day);
+            const today = startOfLocalDay(new Date());
+            selectedDay = target.getTime() > today.getTime() ? today : target;
+            syncDayControls();
+            await loadActivity();
+        }
+
+        async function shiftDay(offset) {
+            const next = startOfLocalDay(selectedDay);
+            next.setDate(next.getDate() + offset);
+            if (next.getTime() > startOfLocalDay(new Date()).getTime()) return;
+            await selectDay(next);
         }
 
         async function refreshAll() {
@@ -475,8 +584,8 @@
             btn.textContent = 'Refreshing...';
 
             try {
-                const [staffOk, activityOk] = await Promise.all([loadStaff(), loadActivity()]);
-                if (staffOk && activityOk) showToast('Updated.', 'success');
+                const [agentsOk, activityOk] = await Promise.all([loadAgents(), loadActivity()]);
+                if (agentsOk && activityOk) showToast('Updated.', 'success');
                 else showToast('Updated with errors; check the banner.', 'warning');
             } catch (error) {
                 showToast('Refresh failed: ' + (error?.message || error), 'error');
@@ -486,7 +595,7 @@
             }
         }
 
-        async function loadStaff() {
+        async function loadAgents() {
             const { data, error } = await sb
                 .from('profiles')
                 .select('id,username,email,domain,role')
@@ -494,50 +603,42 @@
                 .order('username', { ascending: true });
 
             if (error) {
-                console.warn('Staff load failed:', error.message);
-                showToast('Could not load staff list: ' + error.message, 'error');
+                console.warn('Agents load failed:', error.message);
+                showToast('Could not load agents list: ' + error.message, 'error');
                 return false;
             }
 
-            staff = (data || []).filter((u) => roleLabel(u.role) !== 'OWNER');
+            agents = (data || []).filter((u) => roleLabel(u.role) !== 'OWNER');
             rebuildPresence();
             return true;
         }
 
-        function refreshDayStart() {
-            const next = new Date();
-            next.setHours(0, 0, 0, 0);
-            if (dayStart && next.getTime() === dayStart.getTime()) return;
-            dayStart = next;
-            activity = activity.filter((row) => new Date(row.created_at) >= dayStart);
-            updateTodayLabel();
-        }
-
-        function updateTodayLabel() {
-            const el = document.getElementById('today-label');
-            if (!el || !dayStart) return;
-            el.textContent = dayStart.toLocaleDateString(undefined, {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
+        function rolloverDay() {
+            if (!isToday(selectedDay)) return false;
+            const today = startOfLocalDay(new Date());
+            if (today.getTime() === selectedDay.getTime()) return false;
+            selectedDay = today;
+            syncDayControls();
+            return true;
         }
 
         async function loadActivity() {
-            refreshDayStart();
+            const { start, end } = selectedRange();
+            syncDayControls();
+
             const { data, error } = await sb
                 .from('menutech_user_activity')
                 .select('id,user_id,user_name,role,page,action,detail,restaurant_name,created_at')
-                .gte('created_at', dayStart.toISOString())
+                .gte('created_at', start.toISOString())
+                .lt('created_at', end.toISOString())
                 .order('created_at', { ascending: false })
-                .limit(500);
+                .limit(1000);
 
             if (error) {
                 activity = [];
                 showSetupBanner(error.message);
                 renderActivity();
-                renderStaff();
+                renderAgents();
                 updateStats();
                 return false;
             }
@@ -545,7 +646,7 @@
             document.getElementById('setup-banner').classList.add('hidden');
             activity = data || [];
             renderActivity();
-            renderStaff();
+            renderAgents();
             updateStats();
             return true;
         }
@@ -585,12 +686,12 @@
         function rebuildPresence() {
             const next = new Map();
             const state = presenceChannel?.presenceState?.() || {};
-            const knownStaff = new Set(staff.map((user) => user.id));
+            const knownAgents = new Set(agents.map((user) => user.id));
 
             Object.values(state).forEach((entries) => {
                 (entries || []).forEach((entry) => {
                     const userId = entry.user_id;
-                    if (!userId || !knownStaff.has(userId)) return;
+                    if (!userId || !knownAgents.has(userId)) return;
 
                     const onlineAt = entry.online_at ? new Date(entry.online_at).getTime() : Date.now();
                     const label = pageLabel(entry.page);
@@ -616,7 +717,7 @@
             });
 
             presenceUsers = next;
-            renderStaff();
+            renderAgents();
             updateStats();
         }
 
@@ -629,12 +730,12 @@
                 }, (payload) => {
                     const row = payload.new;
                     if (!row) return;
-                    refreshDayStart();
-                    if (new Date(row.created_at) < dayStart) return;
+                    if (rolloverDay()) { loadActivity(); return; }
+                    if (dayKey(row.created_at) !== dayKey(selectedDay)) return;
                     if (row.id != null && activity.some((item) => String(item.id) === String(row.id))) return;
 
                     activity.unshift(row);
-                    if (activity.length > 500) activity.pop();
+                    if (activity.length > 1000) activity.pop();
                     activity.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
                     document.getElementById('setup-banner').classList.add('hidden');
                     scheduleFeedRender();
@@ -651,7 +752,7 @@
             feedRenderTimer = setTimeout(() => {
                 feedRenderTimer = null;
                 renderActivity();
-                renderStaff();
+                renderAgents();
                 updateStats();
             }, 250);
         }
@@ -660,8 +761,8 @@
             return activity.find((row) => row.user_id === userId) || null;
         }
 
-        function mergedStaff() {
-            return staff
+        function mergedAgents() {
+            return agents
                 .map((user) => ({
                     id: user.id,
                     name: user.username || user.email || user.domain || 'Unnamed',
@@ -676,12 +777,12 @@
                 });
         }
 
-        function renderStaff() {
-            const grid = document.getElementById('staff-grid');
-            const rows = mergedStaff();
+        function renderAgents() {
+            const grid = document.getElementById('agents-grid');
+            const rows = mergedAgents();
 
-            document.getElementById('staff-caption').textContent =
-                `${presenceUsers.size} online · ${rows.length} staff`;
+            document.getElementById('agents-caption').textContent =
+                `${presenceUsers.size} online · ${rows.length} agents`;
 
             if (!rows.length) {
                 grid.innerHTML = '<div class="empty-state">No non-owner accounts found.</div>';
@@ -700,23 +801,23 @@
                 const canClose = user.id !== me.id;
 
                 return `
-                    <article class="staff-card ${online ? 'online' : ''}">
-                        <div class="staff-top">
+                    <article class="agents-card ${online ? 'online' : ''}">
+                        <div class="agents-top">
                             <div class="avatar">
                                 ${esc((user.name || '?').charAt(0).toUpperCase())}
                                 <span class="presence-dot"></span>
                             </div>
                             <div>
-                                <div class="staff-name">${esc(user.name)}</div>
-                                <div class="staff-role">${esc(roleLabel(user.role))}${user.domain ? ' · ' + esc(user.domain) : ''}</div>
+                                <div class="agents-name">${esc(user.name)}</div>
+                                <div class="agents-role">${esc(roleLabel(user.role))}${user.domain ? ' · ' + esc(user.domain) : ''}</div>
                             </div>
                         </div>
-                        <div class="staff-meta">
+                        <div class="agents-meta">
                             <div><strong>${pagePrefix}:</strong> ${esc(currentPage)}</div>
                             <div><strong>Last restaurant:</strong> ${esc(restaurant)}</div>
                             <div>${esc(since)}${presence && presence.tabs > 1 ? ` · ${presence.tabs} tabs` : ''}</div>
                         </div>
-                        <div class="staff-foot">
+                        <div class="agents-foot">
                             <span class="status-pill">${online ? 'Online' : 'Offline'}</span>
                             <button class="btn danger" data-user-id="${esc(user.id)}" data-user-name="${esc(user.name)}" ${canClose ? '' : 'disabled'} onclick="forceLogout(this)">
                                 Close session
@@ -784,8 +885,13 @@
             rebuildFilterOptions();
             const rows = filteredActivity();
 
+            document.getElementById('activity-caption').textContent = dayLabel(selectedDay);
+            document.getElementById('activity-count').textContent = rows.length === activity.length
+                ? `${activity.length} event${activity.length === 1 ? '' : 's'}`
+                : `${rows.length} of ${activity.length} events`;
+
             if (!rows.length) {
-                list.innerHTML = '<div class="empty-state">No activity recorded today for this filter.</div>';
+                list.innerHTML = '<div class="empty-state">No activity recorded on this day for this filter.</div>';
                 return;
             }
 
@@ -817,7 +923,7 @@
         function updateStats() {
             const actions = activity.filter((row) => row.action !== 'page_view').length;
             document.getElementById('stat-online').textContent = presenceUsers.size;
-            document.getElementById('stat-staff').textContent = mergedStaff().length;
+            document.getElementById('stat-agents').textContent = mergedAgents().length;
             document.getElementById('stat-actions').textContent = actions;
             document.getElementById('stat-events').textContent = activity.length;
         }
@@ -827,7 +933,7 @@
             const userName = button?.dataset?.userName || 'this user';
             if (!userId || userId === me.id) return;
 
-            if (!confirm(`Close the current session for ${userName}?\n\nThe staff member will be signed out on their next check (within a minute if the tab is open).`)) {
+            if (!confirm(`Close the current session for ${userName}?\n\nThe agent will be signed out on their next check (within a minute if the tab is open).`)) {
                 return;
             }
 
@@ -849,15 +955,52 @@
             }
         };
 
+        async function deleteSelectedDay() {
+            const { start, end } = selectedRange();
+            const label = dayLabel(selectedDay);
+
+            if (!confirm(`Delete every activity event recorded on ${label}?\n\nThis cannot be undone. The account list and online presence are not affected.`)) {
+                return;
+            }
+
+            const btn = document.getElementById('btn-delete-day');
+            btn.disabled = true;
+            btn.textContent = 'Deleting...';
+
+            try {
+                const { data, error } = await sb.rpc('mt_delete_user_activity_range', {
+                    p_start: start.toISOString(),
+                    p_end: end.toISOString()
+                });
+
+                if (error) {
+                    if (/Could not find the function|does not exist|schema cache/i.test(error.message || '')) {
+                        showToast('Run the updated docs/add_user_activity_and_presence.sql in Supabase to enable deleting a day.', 'warning');
+                    } else {
+                        showToast('Delete failed: ' + error.message, 'error');
+                    }
+                    return;
+                }
+
+                showToast(`Deleted ${data ?? 0} events from ${label}.`, 'success');
+                await loadActivity();
+            } catch (error) {
+                showToast('Delete failed: ' + (error?.message || error), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Delete this day';
+            }
+        }
+
         async function pruneNow() {
-            if (!confirm('Delete activity rows older than 45 days? This cannot be undone.')) return;
+            if (!confirm(`Delete activity rows older than ${RETENTION_DAYS} days? This cannot be undone.`)) return;
 
             const btn = document.getElementById('btn-cleanup');
             btn.disabled = true;
             btn.textContent = 'Cleaning...';
 
             try {
-                const { data, error } = await sb.rpc('mt_prune_user_activity', { retention_days: 45 });
+                const { data, error } = await sb.rpc('mt_prune_user_activity', { retention_days: RETENTION_DAYS });
                 if (error) {
                     showToast('Cleanup failed: ' + error.message, 'error');
                 } else {
@@ -882,7 +1025,7 @@
             }
 
             try {
-                const { error } = await sb.rpc('mt_prune_user_activity', { retention_days: 45 });
+                const { error } = await sb.rpc('mt_prune_user_activity', { retention_days: RETENTION_DAYS });
                 if (!error || /Could not find the function|does not exist|schema cache/i.test(error.message || '')) {
                     try { localStorage.setItem('mt_last_activity_prune', today); } catch { /* ignore */ }
                 }

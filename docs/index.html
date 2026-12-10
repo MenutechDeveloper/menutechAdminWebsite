@@ -288,8 +288,8 @@
             </a>
             <a href="control.html" class="bento-card hidden" id="card-control">
                 <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:32px; height:32px;"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
-                <h3>Staff Control</h3>
-                <p>See who is online, review their daily activity, and close sessions.</p>
+                <h3>Agents Control</h3>
+                <p>See which agents are online, review their daily activity, and close sessions.</p>
             </a>
 
             <!-- Divider 1 -->
@@ -420,7 +420,7 @@
                     // Users slot is reserved for ADMIN and SUPERADMIN only.
                     const isAdminOrSuper = ['ADMIN', 'SUPERADMIN', 'DEVELOPER'].includes(role);
                     const canManageUsers = ['ADMIN', 'SUPERADMIN'].includes(role);
-                    const canControlStaff = ['ADMIN', 'SUPERADMIN'].includes(role);
+                    const canControlAgents = ['ADMIN', 'SUPERADMIN'].includes(role);
 
                     // Admin-level roles get Admin Billing, Online Payment, Reports, Services
                     if (!isAdminOrSuper) {
@@ -434,7 +434,7 @@
                         document.getElementById('card-users').classList.add('hidden');
                     }
 
-                    document.getElementById('card-control').classList.toggle('hidden', !canControlStaff);
+                    document.getElementById('card-control').classList.toggle('hidden', !canControlAgents);
 
                     if (isAdminOrSuper) {
                         document.getElementById('card-buttons').classList.remove('hidden');

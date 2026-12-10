@@ -1,5 +1,5 @@
 /**
- * Menutech staff activity tracker.
+ * Menutech agent activity tracker.
  *
  * Loaded once by supabase.js, so every admin page gets it without extra tags.
  * - Records one tiny row per page view and per explicit MTActivity.log() call.
@@ -22,7 +22,7 @@ const CURRENT_PAGE = currentPage();
 
 export const PAGE_LABELS = {
     'index.html': 'Dashboard',
-    'control.html': 'Staff Control',
+    'control.html': 'Agents Control',
     'adminMenus.html': 'Menu Editor',
     'adminOrders.html': 'Orders & Reservations',
     'adminCustomer.html': 'Users',
@@ -84,7 +84,7 @@ const contextReady = new Promise((resolve) => { contextReadyResolve = resolve; }
 
 window.MTActivity = {
     /**
-     * Tell the tracker which restaurant the staff member is working on.
+     * Tell the tracker which restaurant the agent is working on.
      * Call it after a context switch and once on page load when the profile is known.
      * @param {{id?: string, name?: string, domain?: string, restaurantId?: string, restaurantName?: string}} ctx
      */
