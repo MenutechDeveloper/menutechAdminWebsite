@@ -1,6 +1,6 @@
 -- ============================================================================
--- MENUTECH STAFF CONTROL
--- Activity log + online presence + forced session logout for non-owner staff.
+-- MENUTECH AGENTS CONTROL
+-- Activity log + online presence + forced session logout for non-owner agents.
 --
 -- Run this once in the Supabase SQL Editor. It is safe to re-run.
 --
@@ -11,12 +11,13 @@
 --      username/role from public.profiles, so a client cannot spoof another user.
 --   3. Only ADMIN / SUPERADMIN can read the log (control.html).
 --   4. Adds profiles.session_revoked_at and mt_force_logout() so an admin can
---      close the current session of an online staff member. The browser tracker
+--      close the current session of an online agent. The browser tracker
 --      checks this column on page load and every 60s while the tab is visible.
 --   5. Adds the table to the Realtime publication for live timeline updates.
 --   6. Adds mt_prune_user_activity() to delete old rows (called once a day from
 --      control.html, and scheduled daily by pg_cron when the extension exists,
 --      so the table stays small).
+--   7. Adds mt_delete_user_activity_range() so control.html can delete one day.
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
@@ -45,7 +46,7 @@ CREATE INDEX IF NOT EXISTS menutech_user_activity_created_idx
 CREATE INDEX IF NOT EXISTS menutech_user_activity_user_created_idx
     ON public.menutech_user_activity (user_id, created_at DESC);
 
--- Speeds up the control panel staff list (profiles minus owners).
+-- Speeds up the control panel agent list (profiles minus owners).
 CREATE INDEX IF NOT EXISTS profiles_role_idx ON public.profiles (role);
 
 -- ---------------------------------------------------------------------------
@@ -130,7 +131,8 @@ REVOKE EXECUTE ON FUNCTION public.menutech_user_activity_before_insert() FROM PU
 ALTER TABLE public.menutech_user_activity ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Staff can insert own activity" ON public.menutech_user_activity;
-CREATE POLICY "Staff can insert own activity"
+DROP POLICY IF EXISTS "Agents can insert own activity" ON public.menutech_user_activity;
+CREATE POLICY "Agents can insert own activity"
     ON public.menutech_user_activity
     FOR INSERT
     TO authenticated
@@ -156,7 +158,7 @@ ALTER TABLE public.profiles
 -- columns that decide who may use this panel:
 --   - role: only ADMIN / SUPERADMIN / DEVELOPER may change it.
 --   - session_revoked_at: only ADMIN / SUPERADMIN (or the service role) may change it.
--- A staff member therefore cannot promote themselves to ADMIN or clear a revocation.
+-- An agent therefore cannot promote themselves to ADMIN or clear a revocation.
 DROP TRIGGER IF EXISTS mt_protect_session_revoked_at ON public.profiles;
 DROP FUNCTION IF EXISTS public.mt_protect_session_revoked_at();
 
@@ -306,6 +308,45 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.mt_prune_user_activity(INTEGER) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.mt_prune_user_activity(INTEGER) FROM PUBLIC, anon;
+
+-- Delete every row inside a half-open [p_start, p_end) window. control.html
+-- sends the local day boundaries as ISO timestamps, so "delete this day"
+-- matches exactly what the panel is showing. Capped at 31 days per call.
+CREATE OR REPLACE FUNCTION public.mt_delete_user_activity_range(
+    p_start TIMESTAMPTZ,
+    p_end TIMESTAMPTZ
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    deleted_count INTEGER;
+BEGIN
+    IF auth.uid() IS NOT NULL AND NOT public.mt_is_control_admin(auth.uid()) THEN
+        RAISE EXCEPTION 'Access denied';
+    END IF;
+
+    IF p_start IS NULL OR p_end IS NULL OR p_end <= p_start THEN
+        RAISE EXCEPTION 'Invalid date range';
+    END IF;
+
+    IF p_end - p_start > INTERVAL '31 days' THEN
+        RAISE EXCEPTION 'Range too large; delete one day at a time';
+    END IF;
+
+    DELETE FROM public.menutech_user_activity
+     WHERE created_at >= p_start
+       AND created_at < p_end;
+
+    GET DIAGNOSTICS deleted_count = ROW_COUNT;
+    RETURN deleted_count;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.mt_delete_user_activity_range(TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.mt_delete_user_activity_range(TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon;
 
 -- Schedule the same prune daily when pg_cron is available. control.html still
 -- runs it at most once per day as a fallback for projects without pg_cron.

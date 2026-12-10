@@ -142,15 +142,17 @@ to their bank is automatic afterwards. `stripe-webhook` stores `payment_mode`, `
   As a safety net, `docs/fix_order_accepted_at_timezone.sql` clamps `accepted_at >= created_at`
   with a DB trigger, and the web/admin/app timeout checks ignore `accepted_at < created_at`.
 
-## Staff control: presence + daily activity (`docs/control.html`)
-`control.html` is a read-only monitoring panel for **ADMIN / SUPERADMIN** (not DEVELOPER).
-The index card is hidden by default and shown only for those two roles; the page also
-re-checks the role and redirects everyone else.
+## Agents control: presence + activity history (`docs/control.html`)
+`control.html` ("Agents Control") is a read-only monitoring panel for **ADMIN / SUPERADMIN**
+(not DEVELOPER). The index card is hidden by default and shown only for those two roles; the
+page also re-checks the role and redirects everyone else. Non-owner accounts are called
+"agents" in the UI.
 
 Setup is one SQL file: `docs/add_user_activity_and_presence.sql`. It creates
 `menutech_user_activity`, RLS, the `mt_is_control_admin()` / `mt_force_logout()` /
-`mt_prune_user_activity()` functions, `profiles.session_revoked_at`, and adds the table to
-the `supabase_realtime` publication. Re-run it after pulling; it is idempotent.
+`mt_prune_user_activity()` / `mt_delete_user_activity_range()` functions,
+`profiles.session_revoked_at`, and adds the table to the `supabase_realtime` publication.
+Re-run it after pulling; it is idempotent.
 
 How tracking works:
 - `docs/supabase.js` imports `activityTracker.js`, so every page that already imports the
@@ -167,10 +169,16 @@ How tracking works:
   DB writes**). Each tab uses a unique key, so multiple tabs are grouped under one user. The
   payload is only `user_id`, `page` and `online_at`; names, roles and restaurant names stay in
   the admin-only activity table.
-- The control page loads today's rows once (limit 500) and appends new inserts via Realtime;
-  there is no polling. The "Refresh" button is manual. `mt_prune_user_activity(45)` runs at
-  most once per day from the control page (localStorage guard) and is also scheduled daily by
-  pg_cron when the extension is installed, keeping the table small.
+- History is kept server-side (45-day retention). The page shows **one day at a time**: the
+  date input plus previous/next/Today buttons query `[local 00:00, next local 00:00)` with a
+  limit of 1000 rows, and new inserts are appended via Realtime only when they fall inside the
+  selected day. There is no polling and no local history cache.
+- The activity table has labelled columns (Time, Agent, Action, Page, Restaurant, Detail).
+  "Only outside 08:00-18:00" filters the selected day to out-of-hours events.
+- "Delete this day" calls `mt_delete_user_activity_range(p_start, p_end)` with the same local
+  day boundaries and is admin-only. It is an explicit, per-day action; normal cleanup stays
+  automatic: `mt_prune_user_activity(45)` runs at most once per day from the control page
+  (localStorage guard) and is also scheduled daily by pg_cron when the extension is installed.
 
 Forced logout:
 - "Close session" calls `mt_force_logout(target_user_id)`, which only ADMIN/SUPERADMIN can
