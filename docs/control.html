@@ -103,8 +103,6 @@
         .filters input, .filters select { background: var(--input); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 600; max-width: 100%; }
         .filters input { min-width: 240px; }
         .filters input:focus, .filters select:focus { outline: none; border-color: var(--orange); }
-        .filters .check-filter { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); cursor: pointer; user-select: none; }
-        .filters .check-filter input { min-width: auto; width: 16px; height: 16px; padding: 0; background: transparent; border: none; border-radius: 0; accent-color: var(--orange); cursor: pointer; }
 
         .agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
         .agents-card { border: 1.5px solid var(--border); background: var(--input); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; position: relative; }
@@ -268,9 +266,6 @@
                     <select id="activity-action">
                         <option value="">All actions</option>
                     </select>
-                    <label class="check-filter" title="Shows only events before 08:00 or after 18:00 (local time), to spot work done outside normal hours.">
-                        <input type="checkbox" id="activity-after-hours"> Only outside 08:00–18:00
-                    </label>
                 </div>
             </div>
             <div class="day-nav">
@@ -346,7 +341,6 @@
         let myRole = null;
         let agents = [];
         let activity = [];
-        let afterHoursOnly = false;
         let presenceUsers = new Map();
         let presenceChannel = null;
         let activityChannel = null;
@@ -547,10 +541,6 @@
             document.getElementById('activity-search').oninput = renderActivity;
             document.getElementById('activity-user').onchange = renderActivity;
             document.getElementById('activity-action').onchange = renderActivity;
-            document.getElementById('activity-after-hours').onchange = (event) => {
-                afterHoursOnly = event.target.checked;
-                renderActivity();
-            };
 
             document.getElementById('btn-prev-day').onclick = () => shiftDay(-1);
             document.getElementById('btn-next-day').onclick = () => shiftDay(1);
@@ -836,10 +826,6 @@
             return activity.filter((row) => {
                 if (userFilter && row.user_id !== userFilter) return false;
                 if (actionFilter && row.action !== actionFilter) return false;
-                if (afterHoursOnly) {
-                    const hour = new Date(row.created_at).getHours();
-                    if (hour >= 8 && hour < 18) return false;
-                }
                 if (!term) return true;
 
                 const haystack = [
