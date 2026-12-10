@@ -173,8 +173,8 @@ How tracking works:
   date input plus previous/next/Today buttons query `[local 00:00, next local 00:00)` with a
   limit of 1000 rows, and new inserts are appended via Realtime only when they fall inside the
   selected day. There is no polling and no local history cache.
-- The activity table has labelled columns (Time, Agent, Action, Page, Restaurant, Detail).
-  "Only outside 08:00-18:00" filters the selected day to out-of-hours events.
+- The activity table has labelled columns (Time, Agent, Action, Page, Restaurant, Detail)
+  and shows the full selected day; there is no hour-of-day filter.
 - "Delete this day" calls `mt_delete_user_activity_range(p_start, p_end)` with the same local
   day boundaries and is admin-only. It is an explicit, per-day action; normal cleanup stays
   automatic: `mt_prune_user_activity(45)` runs at most once per day from the control page
