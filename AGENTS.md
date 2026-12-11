@@ -309,8 +309,14 @@ reopen the tracking modal after a refresh. `delivered`/`cancelled`/`rejected` cl
   once per image in queue order and merges the responses into one menu; categories and dishes are
   deduplicated with `normalizeMenuKey()` (accents, case and extra spaces ignored). A failed page is
   marked red and reported without discarding the pages that succeeded.
-- `LectorMenus` raises `maxOutputTokens` to 8192 and returns HTTP 502 when Gemini does not produce
-  parseable JSON (instead of inventing a "Texto extraído" dish). Very dense pages should be split.
+- `LectorMenus` asks Gemini for `responseMimeType: "application/json"` (retried without it when a
+  model rejects it) and raises `maxOutputTokens` to 8192. It skips `thought` parts, tries at most two
+  models with an 80 s per-request timeout inside a 140 s budget, and returns HTTP 502 when Gemini
+  does not produce parseable JSON (instead of inventing a "Texto extraído" dish).
+- When Gemini stops at `MAX_TOKENS` mid-JSON, `repairTruncatedJson()` cuts at the last complete
+  object/array and closes the open brackets, so the dishes read so far are returned with
+  `truncated: true`; the page shows a warning instead of the generic error. Very dense pages should
+  still be split. The 502 body carries `details`, `finishReason` and a `raw` snippet for diagnosis.
 - Digital Menu `create` **replaces** the account's menu config (it asks for confirmation when a
   menu already exists). `update` **merges**: new categories and dishes are appended, duplicates
   (same normalized name inside the same category) are skipped, and existing dishes keep their

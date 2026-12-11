@@ -22,6 +22,115 @@ interface RequestBody {
   image_mime?: string;
 }
 
+const MAX_MODELS = 2;
+const REQUEST_TIMEOUT_MS = 80_000;
+const TOTAL_BUDGET_MS = 140_000;
+
+function extractCandidateText(candidate: any): string {
+  const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+  return parts
+    .filter((part: any) => part && typeof part.text === 'string' && !part.thought)
+    .map((part: any) => part.text)
+    .join('');
+}
+
+function parseMenuJson(rawText: string): any | null {
+  const text = String(rawText || '').trim();
+  if (!text) return null;
+
+  const cleaned = text.includes('```')
+    ? text.replace(/```json/gi, '').replace(/```/g, '').trim()
+    : text;
+
+  const candidates = [cleaned];
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && Array.isArray(parsed.categories)) return parsed;
+    } catch (_e) {
+      // try the next shape
+    }
+  }
+  return null;
+}
+
+// Gemini stops at maxOutputTokens in the middle of the JSON. Cut at the last complete
+// object/array and close what is still open so the dishes read so far are not lost.
+function repairTruncatedJson(rawText: string): string | null {
+  const text = String(rawText || '');
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  const json = text.slice(start);
+
+  let inString = false;
+  let escaped = false;
+  let lastComplete = -1;
+
+  for (let i = 0; i < json.length; i++) {
+    const ch = json[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '}' || ch === ']') lastComplete = i;
+  }
+
+  if (lastComplete < 0) return null;
+  const trimmed = json.slice(0, lastComplete + 1);
+
+  const closers: string[] = [];
+  inString = false;
+  escaped = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') closers.push('}');
+    else if (ch === '[') closers.push(']');
+    else if (ch === '}' || ch === ']') closers.pop();
+  }
+
+  return trimmed + closers.reverse().join('');
+}
+
+async function callGemini(
+  url: string,
+  payload: unknown,
+  timeoutMs: number
+): Promise<{ ok: boolean; status: number; data: any } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1000, timeoutMs));
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } catch (_e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+
 // Descubrimiento dinámico de modelos de Gemini
 async function discoverAvailableGeminiModels(apiKey: string): Promise<string[]> {
   const versions = ['v1beta', 'v1'];
@@ -180,79 +289,110 @@ REGLAS OBLIGATORIAS:
       }
     ];
 
-    let aiData: any = null;
-    let lastApiError: string = '';
-
-    for (const modelName of candidateModels) {
-      const apiVersion = 'v1beta';
-      const geminiUrl = `https://generativelanguage.googleapis.com/${apiVersion}/models/${modelName}:generateContent?key=${apiKey}`;
-
-      try {
-        const res = await fetch(geminiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction,
-            contents,
-            generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 8192
-            }
-          })
-        });
-
-        const data = await res.json();
-        if (res.ok && data.candidates && data.candidates.length > 0) {
-          aiData = data;
-          break;
-        } else if (data.error && data.error.message) {
-          lastApiError = `[${modelName}] ${data.error.message}`;
-        }
-      } catch (e: any) {
-        lastApiError = `[${modelName}] ${e.message}`;
-      }
-    }
-
-    if (!aiData) {
-      return new Response(
-        JSON.stringify({ error: `Ocurrió un error al procesar con Gemini AI: ${lastApiError || 'Sin respuesta.'}` }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const candidate = aiData.candidates?.[0];
-    const resParts = candidate?.content?.parts || [];
-    let rawText = '';
-    for (const part of resParts) {
-      if (part.text) rawText += part.text;
-    }
-
-    // Clean JSON code blocks if present
-    let jsonString = rawText.trim();
-    if (jsonString.includes('```')) {
-      jsonString = jsonString.replace(/```json/gi, '').replace(/```/g, '').trim();
-    }
+    const startedAt = Date.now();
+    const remainingBudget = () => TOTAL_BUDGET_MS - (Date.now() - startedAt);
 
     let parsedMenu: any = null;
-    try {
-      parsedMenu = JSON.parse(jsonString);
-    } catch (_e) {
-      const firstBrace = jsonString.indexOf('{');
-      const lastBrace = jsonString.lastIndexOf('}');
-      if (firstBrace >= 0 && lastBrace > firstBrace) {
-        try {
-          parsedMenu = JSON.parse(jsonString.slice(firstBrace, lastBrace + 1));
-        } catch (_e2) {
-          parsedMenu = null;
+    let truncated = false;
+    let sawMaxTokens = false;
+    let usedModel = '';
+    let lastApiError = '';
+    let lastFinishReason = '';
+    let lastRaw = '';
+
+    for (const modelName of candidateModels.slice(0, MAX_MODELS)) {
+      if (remainingBudget() < 5000) break;
+
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+      let aiData: any = null;
+      let jsonMode = true;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (remainingBudget() < 5000) break;
+
+        const generationConfig: Record<string, unknown> = {
+          temperature: 0.1,
+          maxOutputTokens: 8192
+        };
+        if (jsonMode) generationConfig.responseMimeType = 'application/json';
+
+        const result = await callGemini(
+          geminiUrl,
+          { systemInstruction, contents, generationConfig },
+          Math.min(REQUEST_TIMEOUT_MS, remainingBudget())
+        );
+
+        if (!result) {
+          lastApiError = `[${modelName}] sin respuesta (tiempo de espera agotado o error de red)`;
+          break;
+        }
+
+        if (result.ok && Array.isArray(result.data?.candidates) && result.data.candidates.length > 0) {
+          aiData = result.data;
+          break;
+        }
+
+        const apiMessage = result.data?.error?.message || `HTTP ${result.status}`;
+        // Older models reject responseMimeType; retry the same model without JSON mode.
+        if (result.status === 400 && jsonMode && /response|mime|schema/i.test(apiMessage)) {
+          jsonMode = false;
+          continue;
+        }
+        lastApiError = `[${modelName}] ${apiMessage}`;
+        break;
+      }
+
+      if (!aiData) continue;
+
+      const candidate = aiData.candidates?.[0];
+      const finishReason = String(candidate?.finishReason || '');
+      const blockReason = aiData.promptFeedback?.blockReason;
+      const rawText = extractCandidateText(candidate);
+
+      if (!rawText) {
+        lastApiError = `[${modelName}] respuesta vacía${finishReason ? ` (finishReason: ${finishReason})` : ''}${blockReason ? ` (bloqueo: ${blockReason})` : ''}`;
+        continue;
+      }
+
+      parsedMenu = parseMenuJson(rawText);
+      if (parsedMenu) {
+        usedModel = modelName;
+        break;
+      }
+
+      if (finishReason === 'MAX_TOKENS') {
+        sawMaxTokens = true;
+        const repaired = repairTruncatedJson(rawText);
+        if (repaired) {
+          try {
+            const recovered = JSON.parse(repaired);
+            if (recovered && Array.isArray(recovered.categories) && recovered.categories.length) {
+              parsedMenu = recovered;
+              truncated = true;
+              usedModel = modelName;
+              break;
+            }
+          } catch (_e) {
+            // fall through to the next model
+          }
         }
       }
+
+      lastFinishReason = finishReason;
+      lastRaw = rawText.slice(0, 1200);
+      lastApiError = `[${modelName}] respuesta no interpretable${finishReason ? ` (finishReason: ${finishReason})` : ''}`;
     }
 
-    if (!parsedMenu || !Array.isArray(parsedMenu.categories)) {
+    if (!parsedMenu) {
+      const hint = sawMaxTokens
+        ? ' La respuesta quedó incompleta porque el menú es muy grande; divide la imagen en partes más pequeñas.'
+        : ' Intenta de nuevo o divide el menú en imágenes más pequeñas.';
       return new Response(
         JSON.stringify({
-          error: 'Gemini devolvió una respuesta que no se pudo interpretar como JSON. Intenta de nuevo o divide el menú en imágenes más pequeñas.',
-          raw: rawText.slice(0, 1200)
+          error: `Gemini devolvió una respuesta que no se pudo interpretar como JSON.${hint}`,
+          details: lastApiError || 'Sin respuesta.',
+          finishReason: lastFinishReason || undefined,
+          raw: lastRaw || undefined
         }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
@@ -261,12 +401,15 @@ REGLAS OBLIGATORIAS:
     return new Response(
       JSON.stringify({
         success: true,
-        reply: "Menú transcrito con éxito.",
+        reply: truncated ? 'Menú transcrito parcialmente.' : 'Menú transcrito con éxito.',
         menu: parsedMenu,
+        truncated,
+        model: usedModel || undefined,
         ...parsedMenu
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
+
 
   } catch (error: any) {
     return new Response(
