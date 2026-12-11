@@ -1008,6 +1008,7 @@
             };
             const failures = [];
             let successCount = 0;
+            let truncatedCount = 0;
 
             try {
                 for (let i = 0; i < images.length; i++) {
@@ -1033,12 +1034,14 @@
 
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok || !(data.menu || data.categories || data.success)) {
+                            if (data.raw) console.warn(`LectorMenus (imagen ${i + 1}) respuesta no interpretable:`, data.raw);
                             throw new Error(data.error || `Error HTTP ${res.status}`);
                         }
 
                         mergeTranscribedMenu(mergedMenu, data.menu || data);
                         image.status = 'done';
                         successCount++;
+                        if (data.truncated) truncatedCount++;
                     } catch (err) {
                         image.status = 'error';
                         image.error = err.message || 'Error desconocido';
@@ -1058,6 +1061,8 @@
 
                 if (failures.length) {
                     showToast(`Menú generado con ${successCount} de ${images.length} imágenes. Fallaron: ${failures.join('; ')}`, "warning");
+                } else if (truncatedCount) {
+                    showToast(`Menú generado parcialmente: la imagen tenía demasiados platillos y Gemini se quedó sin espacio. Revisa que estén todos o divide la imagen en partes.`, "warning");
                 } else {
                     showToast(`¡Menú transcrito con éxito (${successCount} imagen${successCount === 1 ? '' : 'es'})!`, "success");
                     const container = document.getElementById('transcribe-drop-container');
