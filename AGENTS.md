@@ -318,6 +318,12 @@ reopen the tracking modal after a refresh. `delivered`/`cancelled`/`rejected` cl
   and an empty description is filled; non-empty descriptions are never overwritten. The toast
   reports how many categories/dishes/prices changed.
 - `parseMenuPrice()` handles `$50`, `50 pesos`, `2 x 50`, `12,50`, `1,234.50` and `1.234,50`.
+- `menutech_menus.slug` is `UNIQUE` (and so is `user_id`). The slug derived from the domain or
+  username can already belong to another restaurant, so `resolveAvailableMenuSlug()` in
+  `disenadorIA_Menu.html` and `adminMenus.html` keeps the current slug when it belongs to the same
+  user and otherwise appends `-2`, `-3`, …; the upsert retries on a `23505` slug collision.
+- `update` also promotes legacy categories that store dishes under `items` to `dishes` before
+  merging, because the admin editor and `menutechUI.js` only render `dishes`.
 
 
 ## Admin order history

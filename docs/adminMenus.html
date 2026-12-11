@@ -1281,6 +1281,43 @@
             window.open(url, '_blank');
         };
 
+        function sanitizeMenuSlug(value, fallback = 'restaurant') {
+            const clean = String(value || '')
+                .toLowerCase()
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9-]/g, '')
+                .replace(/-{2,}/g, '-')
+                .replace(/^-+|-+$/g, '');
+            return clean || fallback;
+        }
+
+        // menutech_menus.slug is UNIQUE, so the slug derived from the domain/username can
+        // already belong to another restaurant. Keep the current slug when it is ours,
+        // otherwise append -2, -3, ...
+        async function resolveAvailableMenuSlug(baseSlug, userId) {
+            const base = sanitizeMenuSlug(baseSlug);
+            let candidate = base;
+            let suffix = 2;
+            for (;;) {
+                const { data, error } = await sb.from('menutech_menus').select('user_id').eq('slug', candidate).limit(1);
+                if (error) throw error;
+                const owner = Array.isArray(data) ? data[0] : data;
+                if (!owner || owner.user_id === userId) return candidate;
+                candidate = `${base}-${suffix++}`;
+            }
+        }
+
+        async function upsertMenuRecord(payload, userId) {
+            let slug = await resolveAvailableMenuSlug(payload.slug, userId);
+            for (let attempt = 0; ; attempt++) {
+                const { error } = await sb.from('menutech_menus').upsert({ ...payload, slug }, { onConflict: 'user_id' });
+                if (!error) return slug;
+                const isSlugCollision = error.code === '23505' && String(error.message || '').includes('slug');
+                if (!isSlugCollision || attempt >= 2) throw error;
+                slug = `${sanitizeMenuSlug(payload.slug)}-${Date.now().toString(36)}`;
+            }
+        }
+
         window.saveChanges = async () => {
             if (!activeOwnerId) return;
             const btn = document.querySelector('.btn-save-all');
@@ -1301,7 +1338,7 @@
 
             try {
                 const now = new Date().toISOString();
-                const { error } = await sb.from('menutech_menus').upsert({
+                menuData.slug = await upsertMenuRecord({
                     user_id: activeOwnerId,
                     domain: activeDomain || 'undetermined',
                     slug: menuData.slug,
@@ -1310,8 +1347,7 @@
                     cover_type: menuData.cover_type,
                     config: menuData.config,
                     updated_at: now
-                }, { onConflict: 'user_id' });
-                if (error) throw error;
+                }, activeOwnerId);
 
                 if (activeOwnerId && menuData.config?.restaurant_name) {
                     try {
