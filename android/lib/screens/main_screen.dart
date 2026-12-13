@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'orders_screen.dart';
 import 'settings_menu_screen.dart';
 import '../services/order_notification_service.dart';
-import '../widgets/chatbot_widget.dart';
 
 class MainScreen extends StatefulWidget {
   static _MainScreenState? activeState;
@@ -55,18 +54,9 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          IndexedStack(
-            index: _selectedIndex,
-            children: _screens,
-          ),
-          const Positioned(
-            right: 0,
-            bottom: 0,
-            child: ChatbotWidget(),
-          ),
-        ],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _screens,
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
