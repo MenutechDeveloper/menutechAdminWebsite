@@ -332,12 +332,19 @@
                                 <span id="admin-btn-connect-lbl">Connect with Stripe</span>
                             </button>
                             <button class="btn-action btn-secondary" onclick="adminCheckAccountStatus()" id="lbl-adm-btn-refresh-status">Check Status</button>
-                            <button class="btn-action btn-secondary" id="admin-btn-test-onboard" onclick="adminCompleteTestOnboarding()" style="display:none;" title="Test mode only: fills the Stripe requirements with Stripe's test values">Fill Test Onboarding</button>
+                            <button class="btn-action btn-secondary" id="admin-btn-test-onboard" onclick="adminCompleteTestOnboarding()" style="display:none;" title="Test mode only: fills what Stripe lets the platform write, then opens the hosted form for the rest">Complete Test Onboarding</button>
                             <button class="btn-action btn-primary" id="admin-btn-activate-own" onclick="adminActivateOwnStripeMode()" style="display:none;">Activate Own Stripe Mode</button>
                             <button class="btn-action btn-secondary" id="admin-btn-dashboard" onclick="adminOpenStripeDashboard()" style="display:none;">Open Express Dashboard</button>
                             <button class="btn-action btn-danger" id="admin-btn-disconnect" onclick="adminDisconnectStripeAccount()" style="display:none; margin-left:auto;">Disconnect Account</button>
                         </div>
                         <div id="admin-requirements-note" class="hidden" style="margin-top:14px; padding:14px 16px; border-radius:14px; background: rgba(255,170,0,0.10); border:1px solid rgba(255,170,0,0.35); font-size:0.82rem; color: var(--text-dim); line-height:1.5;"></div>
+                        <div style="background: var(--input); border: 1px solid var(--border); border-radius: 20px; padding: 16px 20px; margin-top: 14px; display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;">
+                            <div class="input-group" style="margin: 0; flex: 1; min-width: 240px;">
+                                <label>Link an existing Stripe account</label>
+                                <input type="text" id="admin-link-account-input" placeholder="acct_..." autocomplete="off">
+                            </div>
+                            <button class="btn-action btn-secondary" onclick="adminLinkExistingAccount()">Link Account</button>
+                        </div>
                     </div>
 
                     <!-- TAB 2: MENUTECH COMMISSION -->
@@ -793,6 +800,11 @@
                     accountRequirementErrors
                         .map(e => `• ${e.requirement || 'field'}: ${e.reason || 'error'}`)
                         .join('<br>'));
+            }
+            // Identity, bank and ToS requirements cannot be written by the platform;
+            // they only go through Stripe's hosted form.
+            if (accountRequirementsDue.some(r => /^(tos_acceptance|external_account|individual|business_type|representative|company)/.test(r))) {
+                parts.push(`<strong>Note:</strong> identity, bank and terms-of-service data can only be submitted by the restaurant in Stripe's hosted form (or in a Stripe Sandbox).`);
             }
             return parts.join('<br><br>');
         }
@@ -1501,8 +1513,49 @@
                             || response.data.disabled_reason || 'check status';
                         showToast('Onboarding saved, but Stripe still needs: ' + missing, "warning");
                     }
+                } else if (response.data && response.data.code === 'platform_cannot_collect_requirements') {
+                    // Stripe only lets the account holder submit identity, bank and ToS.
+                    const openForm = confirm(
+                        "Stripe does not allow the platform to submit identity, bank or terms-of-service data for this account.\n\n" +
+                        "The restaurant has to finish Stripe's hosted onboarding form.\n\n" +
+                        "Open it now?"
+                    );
+                    if (openForm) window.adminStartStripeConnect();
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error completing test onboarding");
+                    showToast("Error: " + errorDetail, "error");
+                }
+            } catch (err) {
+                showToast("Exception: " + err.message, "error");
+            }
+        };
+
+        // Re-attaches an acct_... that already exists in Stripe. Needed after a disconnect,
+        // which only deletes the local row and otherwise forces a brand-new account.
+        window.adminLinkExistingAccount = async () => {
+            if (!activeOwnerId) return;
+            const input = document.getElementById('admin-link-account-input');
+            const accountId = (input?.value || '').trim();
+            if (!accountId.startsWith('acct_')) {
+                showToast('Enter a Stripe account ID that starts with acct_.', "error");
+                return;
+            }
+            if (!confirm(`Link ${accountId} to this restaurant? This replaces the account currently linked.`)) return;
+
+            showToast('Linking Stripe account...', "warning");
+            try {
+                const response = await sb.functions.invoke('stripe-connect', {
+                    body: { action: 'link_existing_account', target_user_id: activeOwnerId, stripe_account_id: accountId }
+                });
+
+                if (response.data && response.data.success) {
+                    applyAccountStatusPayload(response.data);
+                    renderAdminUI();
+                    if (input) input.value = '';
+                    if (response.data.can_receive) showToast('Account linked and ready to receive payments.', "success");
+                    else showToast('Account linked, but Stripe still needs: ' + ((response.data.requirements_due || []).join(', ') || 'check status'), "warning");
+                } else {
+                    const errorDetail = await extractFunctionError(response, "Error linking the Stripe account");
                     showToast("Error: " + errorDetail, "error");
                 }
             } catch (err) {
