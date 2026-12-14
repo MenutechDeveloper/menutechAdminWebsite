@@ -15,7 +15,7 @@ Static admin site + customer menu widgets + Supabase backend + Flutter Android a
    `payment_status='unpaid'`.
 2. Restaurant accepts in the Android app → `status='accepted'`, `accepted_at` set.
 3. Customer tracking shows the **Stripe Embedded Checkout** form at the top (step `Pay`).
-   `stripe-payment` `create_order_checkout_session` with `ui_mode:'embedded'` returns a
+   `stripe-payment` `create_order_checkout_session` with `ui_mode:'embedded_page'` returns a
    `client_secret`; the widget mounts it with Stripe.js `initEmbeddedCheckout` (the mount target
    is a Shadow DOM element, so the element — not a selector — is passed to `checkout.mount`).
 4. On success the step `Pay` is checked and the flow advances to `Preparing`
@@ -29,8 +29,25 @@ Static admin site + customer menu widgets + Supabase backend + Flutter Android a
 - `stripe_api` — Stripe secret key (`sk_...`).
 - `stripe_publishable` — Stripe publishable key (`pk_...`), exposed to the browser via the
   `get_stripe_config` action so the widget can init Stripe.js.
+- `stripe_webhook_secret` — the endpoint's signing secret (`whsec_...`). `stripe-webhook` also
+  reads `STRIPE_WEBHOOK_SECRET` as an alias. Without it the function parses events **unsigned**
+  (anyone could POST a fake `checkout.session.completed` and mark an order paid), so it must be
+  set. Secrets apply immediately; no redeploy needed.
 - `STRIPE_API_VERSION` (optional) — overrides the `Stripe-Version` header used by v2 API calls
   (defaults to `2026-10-28.endive`).
+
+### Webhook endpoint (Stripe → Supabase)
+- URL: `https://eemqyrysdgasfjlitads.supabase.co/functions/v1/stripe-webhook`
+- Type: **Your account** (not "Connected accounts"). Destination charges keep the charge on the
+  platform, and `account.updated` is delivered to the platform endpoint too.
+- Events: `checkout.session.completed`, `checkout.session.expired`,
+  `payment_intent.payment_failed`, `charge.refunded`, `account.updated`.
+- `stripe-webhook` must stay deployed with JWT verification **off** (Stripe sends no
+  `Authorization` header): `supabase functions deploy stripe-webhook --no-verify-jwt`.
+- Quick check that the secret is loaded: an unsigned POST must answer `400 Invalid webhook
+  signature`; `{"received":true}` means the secret is still missing.
+- The signing secret is per endpoint **and per mode** (test vs live). `stripe listen` prints a
+  different secret that only works while that CLI is running.
 
 ## Stripe Connect accounts (online payments activation)
 `stripe-connect` creates connected accounts with the **Accounts v2 API** (`POST /v2/core/accounts`).
@@ -69,6 +86,25 @@ Stripe blocks creating Accounts via `POST /v1/accounts` for new Connect integrat
 - Commission % autosaves on change (debounced, no Save button). The rate is always stored; the mode
   only flips to `menutech_commission` once `can_receive` is true, so a fee is never charged to the
   platform by accident.
+- **The legacy test mode cannot test Accounts v2.** Stripe's Connect testing guide: connected
+  accounts created with the Accounts v2 API exist only in live mode, a sandbox key cannot act on
+  them, and "if your account still has the legacy test mode sandbox, this also applies to its
+  keys". That is why Express onboarding started from the legacy test mode never finishes
+  (requirements never clear) even when every form is filled with valid test data. Fix: create a
+  **Sandbox** (Dashboard → Sandboxes), switch `stripe_api` / `stripe_publishable` /
+  `stripe_webhook_secret` to that sandbox's values, and create the connected accounts again there.
+- `get_account_status` returns `disabled_reason` (v1 `requirements.disabled_reason`) and
+  `requirements_errors` (`requirements.errors[].requirement/reason`); `onlinePayment.html` renders
+  them in the "Stripe still needs…" note, which distinguishes a half-filled account
+  (`requirements.past_due`) from a rejected one (`rejected.*`) or one under review (`under_review`).
+- Onboarding test values: phone `0000000000`, DOB `1901-01-01`, SSN `000000000` (last 4 `0000`),
+  address line 1 `address_full_match` (real city/state/ZIP), bank routing `110000000` + account
+  `000123456789`, and `000-000` as the SMS code when a test account asks for one.
+- `complete_test_onboarding` fills those values through `POST /v1/accounts/{id}` so a half-finished
+  Express onboarding becomes usable without the hosted form. It requires an admin caller,
+  `confirm: true`, and a key that starts with `sk_test_` (it refuses live keys so fake identity
+  data can never reach a real account). `onlinePayment.html` shows the **Fill Test Onboarding**
+  button when the account exists but `can_receive` is false.
 
 ## Online payments: roles & activation
 - Activation is **admin-only**: `ADMIN`/`SUPERADMIN` enable the service (`menutech_restaurant_payment_configs.service_status`)

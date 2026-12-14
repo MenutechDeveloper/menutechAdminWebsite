@@ -332,6 +332,7 @@
                                 <span id="admin-btn-connect-lbl">Connect with Stripe</span>
                             </button>
                             <button class="btn-action btn-secondary" onclick="adminCheckAccountStatus()" id="lbl-adm-btn-refresh-status">Check Status</button>
+                            <button class="btn-action btn-secondary" id="admin-btn-test-onboard" onclick="adminCompleteTestOnboarding()" style="display:none;" title="Test mode only: fills the Stripe requirements with Stripe's test values">Fill Test Onboarding</button>
                             <button class="btn-action btn-primary" id="admin-btn-activate-own" onclick="adminActivateOwnStripeMode()" style="display:none;">Activate Own Stripe Mode</button>
                             <button class="btn-action btn-secondary" id="admin-btn-dashboard" onclick="adminOpenStripeDashboard()" style="display:none;">Open Express Dashboard</button>
                             <button class="btn-action btn-danger" id="admin-btn-disconnect" onclick="adminDisconnectStripeAccount()" style="display:none; margin-left:auto;">Disconnect Account</button>
@@ -764,6 +765,37 @@
         let connectedAccountData = null;
         let accountRequirementsDue = [];
         let accountCanReceive = false;
+        let accountDisabledReason = null;
+        let accountRequirementErrors = [];
+
+        // Applies a get_account_status payload to the page state.
+        function applyAccountStatusPayload(data) {
+            if (!data) return;
+            if (data.account) connectedAccountData = data.account;
+            accountRequirementsDue = data.requirements_due || [];
+            accountCanReceive = !!data.can_receive;
+            accountDisabledReason = data.disabled_reason || null;
+            accountRequirementErrors = Array.isArray(data.requirements_errors) ? data.requirements_errors : [];
+        }
+
+        // Human-readable reason Stripe has not enabled the account yet.
+        function buildRequirementsHtml() {
+            const parts = [];
+            if (accountRequirementsDue.length) {
+                parts.push(`<strong>Stripe still needs from this restaurant:</strong><br>` +
+                    accountRequirementsDue.map(r => `• ${r}`).join('<br>'));
+            }
+            if (accountDisabledReason) {
+                parts.push(`<strong>Stripe status:</strong> ${accountDisabledReason}`);
+            }
+            if (accountRequirementErrors.length) {
+                parts.push(`<strong>Stripe errors:</strong><br>` +
+                    accountRequirementErrors
+                        .map(e => `• ${e.requirement || 'field'}: ${e.reason || 'error'}`)
+                        .join('<br>'));
+            }
+            return parts.join('<br><br>');
+        }
         let currentRestaurantConfig = null;
         let globalConfig = null;
         let allOwners = [];
@@ -1061,9 +1093,7 @@
             // Check URL parameters for return alerts
             const urlParams = new URLSearchParams(window.location.search);
             const fromStripe = urlParams.get('stripe_return') === 'true' || urlParams.get('stripe_refresh') === 'true';
-            let freshAccount = null;
-            let freshRequirements = [];
-            let freshCanReceive = false;
+            let freshStatus = null;
             if (fromStripe) {
                 showToast("Returned from Stripe Onboarding. Updating account status...", "warning");
                 // Pull the latest status from Stripe (not just Supabase) so the UI reflects
@@ -1073,9 +1103,7 @@
                         body: { action: 'get_account_status', target_user_id: activeOwnerId }
                     });
                     if (resp.data && resp.data.account) {
-                        freshAccount = resp.data.account;
-                        freshRequirements = resp.data.requirements_due || [];
-                        freshCanReceive = !!resp.data.can_receive;
+                        freshStatus = resp.data;
                     }
                 } catch (e) {
                     console.warn("Could not refresh Stripe status on return:", e);
@@ -1091,10 +1119,8 @@
 
             // loadAccountData re-reads Supabase, which can still hold stale values if the
             // upsert failed. Prefer the values Stripe just returned.
-            if (freshAccount) {
-                connectedAccountData = freshAccount;
-                accountRequirementsDue = freshRequirements;
-                accountCanReceive = freshCanReceive;
+            if (freshStatus) {
+                applyAccountStatusPayload(freshStatus);
                 if (userRole === 'ADMIN' || userRole === 'SUPERADMIN' || userRole === 'DEVELOPER') renderAdminUI();
                 else renderRestaurantOwnerUI();
             }
@@ -1112,6 +1138,8 @@
             connectedAccountData = stripeAcc;
             // Requirements belong to the previous restaurant; clear until re-checked.
             accountRequirementsDue = [];
+            accountDisabledReason = null;
+            accountRequirementErrors = [];
             accountCanReceive = !!(stripeAcc && stripeAcc.payouts_enabled);
 
             // Load Restaurant Payment Config
@@ -1210,19 +1238,20 @@
                 btnDisconnect.style.display = 'none';
             }
 
+            const btnTestOnboard = document.getElementById('admin-btn-test-onboard');
+            if (btnTestOnboard) {
+                btnTestOnboard.style.display = (connectedAccountData && connectedAccountData.stripe_account_id && !accountCanReceive)
+                    ? 'inline-flex' : 'none';
+            }
+
             // Surface the exact requirements Stripe still needs. Without this, a
             // half-finished onboarding only shows "Pending" with no explanation.
             const reqNote = document.getElementById('admin-requirements-note');
             if (reqNote) {
-                if (connectedAccountData && connectedAccountData.stripe_account_id &&
-                    !accountCanReceive && accountRequirementsDue.length) {
+                if (connectedAccountData && connectedAccountData.stripe_account_id && !accountCanReceive) {
                     reqNote.classList.remove('hidden');
-                    reqNote.innerHTML = `<strong>Stripe still needs from this restaurant:</strong><br>` +
-                        accountRequirementsDue.map(r => `• ${r}`).join('<br>');
-                } else if (connectedAccountData && connectedAccountData.stripe_account_id &&
-                    !accountCanReceive && !accountRequirementsDue.length) {
-                    reqNote.classList.remove('hidden');
-                    reqNote.innerHTML = `Stripe hasn't enabled this account yet. Click <strong>Check Status</strong>, and if it stays pending open the <strong>Express Dashboard</strong> to finish the missing steps.`;
+                    reqNote.innerHTML = buildRequirementsHtml() ||
+                        `Stripe hasn't enabled this account yet. Click <strong>Check Status</strong>, and if it stays pending open the <strong>Express Dashboard</strong> to finish the missing steps.`;
                 } else {
                     reqNote.classList.add('hidden');
                 }
@@ -1274,10 +1303,8 @@
             if (commReqNote) {
                 if (connectedAccountData && connectedAccountData.stripe_account_id && !accountCanReceive) {
                     commReqNote.classList.remove('hidden');
-                    commReqNote.innerHTML = accountRequirementsDue.length
-                        ? `<strong>Stripe still needs from this restaurant:</strong><br>` +
-                          accountRequirementsDue.map(r => `• ${r}`).join('<br>')
-                        : `Stripe hasn't enabled this account yet. Click <strong>Check Status</strong>, and if it stays pending open the <strong>Express Dashboard</strong> to finish the missing steps.`;
+                    commReqNote.innerHTML = buildRequirementsHtml() ||
+                        `Stripe hasn't enabled this account yet. Click <strong>Check Status</strong>, and if it stays pending open the <strong>Express Dashboard</strong> to finish the missing steps.`;
                 } else {
                     commReqNote.classList.add('hidden');
                 }
@@ -1432,19 +1459,50 @@
                 });
 
                 if (response.data && response.data.account) {
-                    connectedAccountData = response.data.account;
-                    accountRequirementsDue = response.data.requirements_due || [];
-                    accountCanReceive = !!response.data.can_receive;
+                    applyAccountStatusPayload(response.data);
                     renderAdminUI();
                     showToast(dict.toastStatusUpdated, "success");
                 } else if (response.data && response.data.not_connected) {
                     connectedAccountData = null;
                     accountRequirementsDue = [];
+                    accountDisabledReason = null;
+                    accountRequirementErrors = [];
                     accountCanReceive = false;
                     renderAdminUI();
                     showToast("No Stripe account connected.", "warning");
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error al verificar estado de cuenta");
+                    showToast("Error: " + errorDetail, "error");
+                }
+            } catch (err) {
+                showToast("Exception: " + err.message, "error");
+            }
+        };
+
+        // Test mode only. Fills the Stripe requirements with Stripe's documented test
+        // values so a half-finished Express onboarding can be used for end-to-end tests.
+        window.adminCompleteTestOnboarding = async () => {
+            if (!activeOwnerId) return;
+            if (!confirm('TEST MODE ONLY: this fills the Stripe onboarding with Stripe test values. Continue?')) return;
+
+            showToast('Filling Stripe test onboarding...', "warning");
+            try {
+                const response = await sb.functions.invoke('stripe-connect', {
+                    body: { action: 'complete_test_onboarding', target_user_id: activeOwnerId, confirm: true }
+                });
+
+                if (response.data && response.data.success) {
+                    applyAccountStatusPayload(response.data);
+                    renderAdminUI();
+                    if (response.data.can_receive) {
+                        showToast('Stripe account enabled for test payments.', "success");
+                    } else {
+                        const missing = (response.data.requirements_due || []).join(', ')
+                            || response.data.disabled_reason || 'check status';
+                        showToast('Onboarding saved, but Stripe still needs: ' + missing, "warning");
+                    }
+                } else {
+                    const errorDetail = await extractFunctionError(response, "Error completing test onboarding");
                     showToast("Error: " + errorDetail, "error");
                 }
             } catch (err) {
@@ -1486,6 +1544,8 @@
                 if (response.data && response.data.success) {
                     connectedAccountData = null;
                     accountRequirementsDue = [];
+                    accountDisabledReason = null;
+                    accountRequirementErrors = [];
                     accountCanReceive = false;
                     // The function resets payment_mode to none; reload so the UI matches.
                     await loadAccountData();
@@ -1655,9 +1715,7 @@
                         body: { action: 'get_account_status', target_user_id: activeOwnerId }
                     });
                     if (statusResp.data && statusResp.data.account) {
-                        connectedAccountData = statusResp.data.account;
-                        accountRequirementsDue = statusResp.data.requirements_due || [];
-                        accountCanReceive = !!statusResp.data.can_receive;
+                        applyAccountStatusPayload(statusResp.data);
                     }
                 } catch (e) {
                     console.warn("Could not refresh Stripe status:", e);
@@ -1665,9 +1723,10 @@
             }
 
             if (!accountCanReceive) {
-                const missing = accountRequirementsDue.length
-                    ? ` Stripe still needs: ${accountRequirementsDue.join(', ')}.`
-                    : '';
+                const missing = [
+                    accountRequirementsDue.length ? ` Stripe still needs: ${accountRequirementsDue.join(', ')}.` : '',
+                    accountDisabledReason ? ` Stripe status: ${accountDisabledReason}.` : ''
+                ].join('');
                 showToast("This restaurant must finish Stripe onboarding before commission can be activated." + missing, "error");
                 renderAdminUI();
                 return;
@@ -2073,14 +2132,14 @@
                 });
 
                 if (response.data && response.data.account) {
-                    connectedAccountData = response.data.account;
-                    accountRequirementsDue = response.data.requirements_due || [];
-                    accountCanReceive = !!response.data.can_receive;
+                    applyAccountStatusPayload(response.data);
                     renderRestaurantOwnerUI();
                     showToast(I18N[currentLang].toastStatusUpdated, "success");
                 } else if (response.data && response.data.not_connected) {
                     connectedAccountData = null;
                     accountRequirementsDue = [];
+                    accountDisabledReason = null;
+                    accountRequirementErrors = [];
                     accountCanReceive = false;
                     renderRestaurantOwnerUI();
                     showToast("No Stripe account connected.", "warning");

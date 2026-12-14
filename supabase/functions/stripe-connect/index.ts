@@ -359,16 +359,26 @@ serve(async (req: Request) => {
       // only if v1 fails.
       let updatedRecord: any = null;
       let requirementsDue: string[] = [];
+      // Stripe's own diagnosis when an account cannot be activated: disabled_reason
+      // (requirements.past_due, rejected.*, under_review, ...) and the per-field errors.
+      // Without them a half-finished onboarding only shows a generic "Pending".
+      let disabledReason: string | null = null;
+      let requirementsErrors: { requirement: string | null; reason: string | null }[] = [];
       let canReceive = false;
       try {
         const v1Account = await stripeFetch(`/accounts/${existingAccount.stripe_account_id}`);
         canReceive =
           v1Account?.capabilities?.transfers === "active" ||
           !!v1Account?.payouts_enabled;
-        requirementsDue = [
+        requirementsDue = Array.from(new Set([
           ...(v1Account?.requirements?.currently_due || []),
           ...(v1Account?.requirements?.past_due || [])
-        ];
+        ]));
+        disabledReason = v1Account?.requirements?.disabled_reason || null;
+        requirementsErrors = (v1Account?.requirements?.errors || []).map((e: any) => ({
+          requirement: e?.requirement || null,
+          reason: e?.reason || null
+        }));
         updatedRecord = {
           user_id: effectiveUserId,
           stripe_account_id: v1Account.id || existingAccount.stripe_account_id,
@@ -443,7 +453,122 @@ serve(async (req: Request) => {
         JSON.stringify({
           account: updatedRecord,
           can_receive: canReceive,
-          requirements_due: requirementsDue
+          requirements_due: requirementsDue,
+          disabled_reason: disabledReason,
+          requirements_errors: requirementsErrors
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+
+    // Action 3b: complete_test_onboarding
+    // Test-mode only. Fills the Express onboarding requirements with Stripe's documented
+    // test values so a connected account can be used without the hosted form. Refuses to
+    // run with a live key so fake identity data can never reach a real account.
+    } else if (action === "complete_test_onboarding") {
+      if (!isPrivileged) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: only admins can complete a test onboarding" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (!stripeApiKey.startsWith("sk_test_")) {
+        return new Response(
+          JSON.stringify({ error: "This helper only runs with a test key (stripe_api must start with sk_test_)" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (payload.confirm !== true) {
+        return new Response(
+          JSON.stringify({ error: "Send confirm:true to fill the test onboarding data" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: testAccount } = await supabaseAdmin
+        .from("menutech_stripe_accounts")
+        .select("*")
+        .eq("user_id", effectiveUserId)
+        .maybeSingle();
+
+      if (!testAccount?.stripe_account_id) {
+        return new Response(
+          JSON.stringify({ error: "No Stripe account connected for this restaurant", not_connected: true }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: targetUserData } = await supabaseAdmin.auth.admin.getUserById(effectiveUserId);
+      const testEmail = targetUserData?.user?.email || "test@menutech.io";
+
+      const testParams = new URLSearchParams();
+      testParams.append("business_type", "individual");
+      testParams.append("individual[first_name]", "Test");
+      testParams.append("individual[last_name]", "Owner");
+      testParams.append("individual[email]", testEmail);
+      testParams.append("individual[phone]", "0000000000");
+      testParams.append("individual[dob][day]", "1");
+      testParams.append("individual[dob][month]", "1");
+      testParams.append("individual[dob][year]", "1901");
+      testParams.append("individual[address][line1]", "address_full_match");
+      testParams.append("individual[address][city]", "San Francisco");
+      testParams.append("individual[address][state]", "CA");
+      testParams.append("individual[address][postal_code]", "94111");
+      testParams.append("individual[address][country]", "US");
+      testParams.append("individual[ssn_last_4]", "0000");
+      testParams.append("business_profile[mcc]", "5812");
+      testParams.append("business_profile[url]", "https://menutech.io");
+      testParams.append("business_profile[product_description]", "Restaurant online ordering (test account)");
+      testParams.append("external_account[object]", "bank_account");
+      testParams.append("external_account[country]", "US");
+      testParams.append("external_account[currency]", "usd");
+      testParams.append("external_account[routing_number]", "110000000");
+      testParams.append("external_account[account_number]", "000123456789");
+      testParams.append("settings[payments][statement_descriptor]", "MENUTECH TEST");
+      testParams.append("tos_acceptance[date]", String(Math.floor(Date.now() / 1000)));
+      testParams.append("tos_acceptance[ip]", "127.0.0.1");
+
+      try {
+        await stripeFetch(`/accounts/${testAccount.stripe_account_id}`, {
+          method: "POST",
+          body: testParams.toString()
+        });
+      } catch (fillErr: any) {
+        return new Response(
+          JSON.stringify({ error: `Stripe rejected the test onboarding data: ${fillErr.message}` }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const v1Account = await stripeFetch(`/accounts/${testAccount.stripe_account_id}`);
+      const canReceiveNow =
+        v1Account?.capabilities?.transfers === "active" || !!v1Account?.payouts_enabled;
+      const remaining = Array.from(new Set([
+        ...(v1Account?.requirements?.currently_due || []),
+        ...(v1Account?.requirements?.past_due || [])
+      ]));
+      const record = {
+        user_id: effectiveUserId,
+        stripe_account_id: v1Account.id || testAccount.stripe_account_id,
+        charges_enabled: !!v1Account.charges_enabled,
+        payouts_enabled: canReceiveNow,
+        details_submitted: !!v1Account.details_submitted,
+        country: (v1Account.country || testAccount.country || "US").toUpperCase(),
+        currency: v1Account.default_currency || testAccount.currency || "usd",
+        updated_at: new Date().toISOString()
+      };
+      await supabaseAdmin.from("menutech_stripe_accounts").upsert(record, { onConflict: "user_id" });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          account: record,
+          can_receive: canReceiveNow,
+          requirements_due: remaining,
+          disabled_reason: v1Account?.requirements?.disabled_reason || null,
+          requirements_errors: (v1Account?.requirements?.errors || []).map((e: any) => ({
+            requirement: e?.requirement || null,
+            reason: e?.reason || null
+          }))
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
