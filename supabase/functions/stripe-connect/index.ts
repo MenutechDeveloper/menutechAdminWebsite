@@ -533,8 +533,20 @@ serve(async (req: Request) => {
           body: testParams.toString()
         });
       } catch (fillErr: any) {
+        const stripeMessage = String(fillErr?.message || "");
+        // Stripe refuses identity, bank and ToS writes from the platform when the account
+        // collects its own requirements (Express dashboard). Only the hosted onboarding
+        // form can submit them, so report that instead of a raw Stripe error.
+        const platformBlocked = /does not have the required permissions|tos_acceptance_on_behalf_not_allowed|unsupported_identity_field|requirements_collector/i
+          .test(stripeMessage);
         return new Response(
-          JSON.stringify({ error: `Stripe rejected the test onboarding data: ${fillErr.message}` }),
+          JSON.stringify({
+            error: platformBlocked
+              ? "Stripe does not let the platform submit identity, bank or terms-of-service data for this account. The restaurant has to finish Stripe's hosted onboarding form."
+              : `Stripe rejected the test onboarding data: ${stripeMessage}`,
+            code: platformBlocked ? "platform_cannot_collect_requirements" : "stripe_error",
+            stripe_error: stripeMessage
+          }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -670,10 +682,10 @@ serve(async (req: Request) => {
       const canReceiveLinked =
         v1Linked?.capabilities?.transfers === "active" ||
         !!v1Linked?.payouts_enabled;
-      const requirementsLinked = [
+      const requirementsLinked = Array.from(new Set([
         ...(v1Linked?.requirements?.currently_due || []),
         ...(v1Linked?.requirements?.past_due || [])
-      ];
+      ]));
 
       const linkedRecord = {
         user_id: effectiveUserId,
@@ -702,7 +714,12 @@ serve(async (req: Request) => {
           success: true,
           account: linkedRecord,
           can_receive: canReceiveLinked,
-          requirements_due: requirementsLinked
+          requirements_due: requirementsLinked,
+          disabled_reason: v1Linked?.requirements?.disabled_reason || null,
+          requirements_errors: (v1Linked?.requirements?.errors || []).map((e: any) => ({
+            requirement: e?.requirement || null,
+            reason: e?.reason || null
+          }))
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

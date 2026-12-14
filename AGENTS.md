@@ -79,6 +79,8 @@ Stripe blocks creating Accounts via `POST /v1/accounts` for new Connect integrat
 - `link_existing_account` re-attaches an `acct_...` that already exists in Stripe (validated with
   `GET /v1/accounts/{id}` before upsert). Needed because `disconnect_account` only deletes the local
   row, so without it the only way back was creating a brand-new account and orphaning the old one.
+  The Own Stripe tab exposes it as the **Link an existing Stripe account** field, which is the way to
+  recover an account that was disconnected but is still active in Stripe.
 - Account creation retries without the `recipient` configuration when the sandbox rejects the full
   v2 payload, then tries to add `recipient` in a follow-up `POST /v2/core/accounts/{id}`. The
   merchant-only path keeps "own Stripe" working; commission mode stays blocked until an account can
@@ -100,11 +102,18 @@ Stripe blocks creating Accounts via `POST /v1/accounts` for new Connect integrat
 - Onboarding test values: phone `0000000000`, DOB `1901-01-01`, SSN `000000000` (last 4 `0000`),
   address line 1 `address_full_match` (real city/state/ZIP), bank routing `110000000` + account
   `000123456789`, and `000-000` as the SMS code when a test account asks for one.
-- `complete_test_onboarding` fills those values through `POST /v1/accounts/{id}` so a half-finished
-  Express onboarding becomes usable without the hosted form. It requires an admin caller,
-  `confirm: true`, and a key that starts with `sk_test_` (it refuses live keys so fake identity
-  data can never reach a real account). `onlinePayment.html` shows the **Fill Test Onboarding**
-  button when the account exists but `can_receive` is false.
+- `complete_test_onboarding` tries to fill those values through `POST /v1/accounts/{id}`. It
+  requires an admin caller, `confirm: true`, and a key that starts with `sk_test_` (it refuses live
+  keys so fake identity data can never reach a real account). `onlinePayment.html` shows the
+  **Complete Test Onboarding** button when the account exists but `can_receive` is false.
+- **Stripe does not let the platform write identity data on these accounts.** For accounts created
+  through Accounts v2 (Express dashboard) `POST /v1/accounts/{id}` answers *"This application does
+  not have the required permissions for the parameters 'business_type', 'external_account',
+  'individual', 'tos_acceptance'"*, and v2 refuses ToS on behalf (`tos_acceptance_on_behalf_not_allowed`
+  — "TOS cannot be accepted on behalf of accounts when requirement collection is stripe"). Only the
+  hosted onboarding form can collect those fields, which is why `complete_test_onboarding` returns
+  `code: "platform_cannot_collect_requirements"` and the UI offers to open the form. There is no
+  API-only way to finish onboarding on this account: use the hosted form or a Sandbox.
 
 ## Online payments: roles & activation
 - Activation is **admin-only**: `ADMIN`/`SUPERADMIN` enable the service (`menutech_restaurant_payment_configs.service_status`)
