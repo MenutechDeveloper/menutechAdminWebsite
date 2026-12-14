@@ -332,19 +332,11 @@
                                 <span id="admin-btn-connect-lbl">Connect with Stripe</span>
                             </button>
                             <button class="btn-action btn-secondary" onclick="adminCheckAccountStatus()" id="lbl-adm-btn-refresh-status">Check Status</button>
-                            <button class="btn-action btn-secondary" id="admin-btn-test-onboard" onclick="adminCompleteTestOnboarding()" style="display:none;" title="Test mode only: fills what Stripe lets the platform write, then opens the hosted form for the rest">Complete Test Onboarding</button>
                             <button class="btn-action btn-primary" id="admin-btn-activate-own" onclick="adminActivateOwnStripeMode()" style="display:none;">Activate Own Stripe Mode</button>
                             <button class="btn-action btn-secondary" id="admin-btn-dashboard" onclick="adminOpenStripeDashboard()" style="display:none;">Open Express Dashboard</button>
                             <button class="btn-action btn-danger" id="admin-btn-disconnect" onclick="adminDisconnectStripeAccount()" style="display:none; margin-left:auto;">Disconnect Account</button>
                         </div>
                         <div id="admin-requirements-note" class="hidden" style="margin-top:14px; padding:14px 16px; border-radius:14px; background: rgba(255,170,0,0.10); border:1px solid rgba(255,170,0,0.35); font-size:0.82rem; color: var(--text-dim); line-height:1.5;"></div>
-                        <div style="background: var(--input); border: 1px solid var(--border); border-radius: 20px; padding: 16px 20px; margin-top: 14px; display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;">
-                            <div class="input-group" style="margin: 0; flex: 1; min-width: 240px;">
-                                <label>Link an existing Stripe account</label>
-                                <input type="text" id="admin-link-account-input" placeholder="acct_..." autocomplete="off">
-                            </div>
-                            <button class="btn-action btn-secondary" onclick="adminLinkExistingAccount()">Link Account</button>
-                        </div>
                     </div>
 
                     <!-- TAB 2: MENUTECH COMMISSION -->
@@ -583,19 +575,6 @@
                                 </tbody>
                             </table>
                         </div>
-                    </div>
-
-                    <!-- TEST MODE CLEANUP -->
-                    <div class="section-divider-title">
-                        <span>Test Mode Cleanup</span>
-                    </div>
-                    <div class="config-card" style="border-color: rgba(255,90,90,0.35);">
-                        <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 18px;">
-                            Deletes every Stripe account Menutech created in <strong>test mode</strong>, closes them in
-                            Stripe, and resets every restaurant's payment mode to <strong>none</strong>. Use it before
-                            switching <code>stripe_api</code> to live keys. It refuses to run with a live key.
-                        </p>
-                        <button class="btn-action btn-danger" onclick="adminResetTestStripeData()">Delete Test Stripe Accounts</button>
                     </div>
                 </div>
 
@@ -1271,12 +1250,6 @@
                 btnDisconnect.style.display = 'none';
             }
 
-            const btnTestOnboard = document.getElementById('admin-btn-test-onboard');
-            if (btnTestOnboard) {
-                btnTestOnboard.style.display = (connectedAccountData && connectedAccountData.stripe_account_id && !accountCanReceive)
-                    ? 'inline-flex' : 'none';
-            }
-
             // Surface the exact requirements Stripe still needs. Without this, a
             // half-finished onboarding only shows "Pending" with no explanation.
             const reqNote = document.getElementById('admin-requirements-note');
@@ -1505,109 +1478,6 @@
                     showToast("No Stripe account connected.", "warning");
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error al verificar estado de cuenta");
-                    showToast("Error: " + errorDetail, "error");
-                }
-            } catch (err) {
-                showToast("Exception: " + err.message, "error");
-            }
-        };
-
-        // Test mode only. Fills the Stripe requirements with Stripe's documented test
-        // values so a half-finished Express onboarding can be used for end-to-end tests.
-        window.adminCompleteTestOnboarding = async () => {
-            if (!activeOwnerId) return;
-
-            showToast('Filling Stripe test onboarding...', "warning");
-            try {
-                const response = await sb.functions.invoke('stripe-connect', {
-                    body: { action: 'complete_test_onboarding', target_user_id: activeOwnerId, confirm: true }
-                });
-
-                if (response.data && response.data.success) {
-                    applyAccountStatusPayload(response.data);
-                    renderAdminUI();
-                    if (response.data.can_receive) {
-                        showToast('Stripe account enabled for test payments.', "success");
-                    } else {
-                        const missing = (response.data.requirements_due || []).join(', ')
-                            || response.data.disabled_reason || 'check status';
-                        showToast('Onboarding saved, but Stripe still needs: ' + missing, "warning");
-                    }
-                } else {
-                    const errBody = await readFunctionErrorBody(response);
-                    const blockedByStripe = (response.data && response.data.code === 'platform_cannot_collect_requirements') ||
-                        (errBody && errBody.code === 'platform_cannot_collect_requirements');
-
-                    if (blockedByStripe) {
-                        // Stripe only lets the account holder submit identity, bank and ToS.
-                        showToast('Stripe requires the hosted form. Opening it...', "warning");
-                        window.adminStartStripeConnect();
-                        return;
-                    }
-
-                    const errorDetail = await extractFunctionError(response, "Error completing test onboarding");
-                    showToast("Error: " + errorDetail, "error");
-                }
-            } catch (err) {
-                showToast("Exception: " + err.message, "error");
-            }
-        };
-
-        // Re-attaches an acct_... that already exists in Stripe. Needed after a disconnect,
-        // which only deletes the local row and otherwise forces a brand-new account.
-        window.adminLinkExistingAccount = async () => {
-            if (!activeOwnerId) return;
-            const input = document.getElementById('admin-link-account-input');
-            const accountId = (input?.value || '').trim();
-            if (!accountId.startsWith('acct_')) {
-                showToast('Enter a Stripe account ID that starts with acct_.', "error");
-                return;
-            }
-            if (!confirm(`Link ${accountId} to this restaurant? This replaces the account currently linked.`)) return;
-
-            showToast('Linking Stripe account...', "warning");
-            try {
-                const response = await sb.functions.invoke('stripe-connect', {
-                    body: { action: 'link_existing_account', target_user_id: activeOwnerId, stripe_account_id: accountId }
-                });
-
-                if (response.data && response.data.success) {
-                    applyAccountStatusPayload(response.data);
-                    renderAdminUI();
-                    if (input) input.value = '';
-                    if (response.data.can_receive) showToast('Account linked and ready to receive payments.', "success");
-                    else showToast('Account linked, but Stripe still needs: ' + ((response.data.requirements_due || []).join(', ') || 'check status'), "warning");
-                } else {
-                    const errorDetail = await extractFunctionError(response, "Error linking the Stripe account");
-                    showToast("Error: " + errorDetail, "error");
-                }
-            } catch (err) {
-                showToast("Exception: " + err.message, "error");
-            }
-        };
-
-        // Test mode only. Closes the accounts in Stripe and clears the local links so live
-        // keys start from scratch.
-        window.adminResetTestStripeData = async () => {
-            if (!confirm('Delete every test-mode Stripe account? They will be closed in Stripe and all payment modes reset to none.')) return;
-
-            showToast('Resetting test Stripe data...', "warning");
-            try {
-                const response = await sb.functions.invoke('stripe-connect', {
-                    body: { action: 'reset_test_stripe_data', confirm: true }
-                });
-
-                if (response.data && response.data.success) {
-                    const closedCount = (response.data.closed || []).length;
-                    const failedCount = (response.data.close_failed || []).length;
-                    showToast(
-                        `Removed ${response.data.accounts_deleted} account(s), closed ${closedCount} in Stripe` +
-                        (failedCount ? `, ${failedCount} could not be closed` : '') + '.',
-                        failedCount ? "warning" : "success"
-                    );
-                    await loadAccountData();
-                } else {
-                    const errorDetail = await extractFunctionError(response, "Error resetting test Stripe data");
                     showToast("Error: " + errorDetail, "error");
                 }
             } catch (err) {
