@@ -527,13 +527,6 @@
                                 <div class="stat-val" id="adm-res-stat-refunded">$0.00</div>
                             </div>
                         </div>
-                        <p style="font-size:0.75rem; color:var(--text-dim); margin-top:10px; line-height:1.5;">
-                            <strong>Customer:</strong> pays only the order total (no surcharge).
-                            <strong>Stripe fee:</strong> the restaurant bears it, deducted from its payout in both modes.
-                            <strong>Own Stripe:</strong> the restaurant receives the order total minus the Stripe fee; Menutech keeps 0%.
-                            <strong>Menutech Commission:</strong> Menutech keeps the commission; the restaurant receives the order total minus the commission minus the Stripe fee.
-                        </p>
-
                         <div class="filter-row">
                             <div class="filter-col">
                                 <label id="lbl-adm-filter-status">Status</label>
@@ -704,11 +697,8 @@
                                     <div class="stat-val" id="res-stat-refunded">$0.00</div>
                                 </div>
                             </div>
-                            <p style="font-size:0.75rem; color:var(--text-dim); margin-top:10px; line-height:1.5;">
-                                <strong>Customer:</strong> pays only the order total.
-                                <strong>Stripe fee:</strong> you bear it; Stripe deducts it from your payout.
-                                <strong>Own Stripe:</strong> you receive the order total minus the Stripe fee.
-                                <strong>Menutech Commission:</strong> you receive the order total minus the commission minus the Stripe fee.
+                            <p style="font-size:0.75rem; color:var(--text-dim); margin-top:10px;">
+                                Stripe fees are deducted from your payout.
                             </p>
 
                             <div class="filter-row">
