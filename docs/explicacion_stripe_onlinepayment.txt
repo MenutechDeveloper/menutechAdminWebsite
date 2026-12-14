@@ -122,3 +122,45 @@ Checkout y provocaba que el modo Connect (Own Stripe Account) no funcionara
 correctamente. Corregido en `stripe-payment` (pedidos y reservaciones).
 
 ================================================================================
+8. SECRET DEL WEBHOOK: `stripe_webhook_secret` (whsec_...)
+================================================================================
+`stripe-webhook` valida la firma de Stripe con el secret `stripe_webhook_secret`
+(también acepta el alias `STRIPE_WEBHOOK_SECRET`). Sin ese secret la función
+acepta los eventos SIN verificar la firma: cualquiera podría enviar un
+`checkout.session.completed` falso y marcar un pedido como pagado.
+
+De dónde sale el valor:
+  1. Stripe Dashboard (con el modo Test activado si usas llaves sk_test_).
+  2. Developers -> Webhooks -> "Add endpoint".
+     - Endpoint URL:
+       https://eemqyrysdgasfjlitads.supabase.co/functions/v1/stripe-webhook
+     - Tipo: "Your account" (NO "Connected accounts").
+     - Eventos: checkout.session.completed, checkout.session.expired,
+       payment_intent.payment_failed, charge.refunded, account.updated.
+  3. Guarda el endpoint y pulsa "Reveal" en "Signing secret": empieza por whsec_.
+
+Dónde se guarda:
+  - Dashboard de Supabase -> Project Settings -> Edge Functions -> Secrets
+    (o la pestaña "Secrets" dentro de Edge Functions).
+      Name:  stripe_webhook_secret
+      Value: whsec_...
+  - O por CLI:
+      supabase secrets set stripe_webhook_secret=whsec_... --project-ref eemqyrysdgasfjlitads
+
+No hay que volver a desplegar la función: los secrets se aplican al instante.
+
+Comprobación rápida (desde cualquier terminal):
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST \
+    https://eemqyrysdgasfjlitads.supabase.co/functions/v1/stripe-webhook \
+    -H "Content-Type: application/json" -d '{"id":"evt_probe","type":"ping"}'
+  - 400  -> correcto: la firma ya se exige.
+  - 200  -> el secret todavía no está configurado.
+
+Notas:
+  - El whsec_ es POR endpoint y POR modo. El de Test no sirve en Live: al pasar a
+    producción hay que crear otro endpoint (modo Live) y actualizar
+    `stripe_webhook_secret`, `stripe_api` y `stripe_publishable`.
+  - `stripe listen --forward-to ...` imprime OTRO whsec_ que solo funciona
+    mientras ese proceso está corriendo; no lo uses para el endpoint real.
+  - `stripe-webhook` debe estar desplegado con `--no-verify-jwt` (Stripe no manda
+    cabecera Authorization).
