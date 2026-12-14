@@ -114,6 +114,13 @@ Stripe blocks creating Accounts via `POST /v1/accounts` for new Connect integrat
   hosted onboarding form can collect those fields, which is why `complete_test_onboarding` returns
   `code: "platform_cannot_collect_requirements"` and the UI offers to open the form. There is no
   API-only way to finish onboarding on this account: use the hosted form or a Sandbox.
+- `reset_test_stripe_data` (admin + `sk_test_` + `confirm: true`) is the cleanup before switching to
+  live keys: it closes every account in `menutech_stripe_accounts` with
+  `POST /v2/core/accounts/{id}/close`, deletes the rows and sets every
+  `menutech_restaurant_payment_configs.payment_mode` to `none`. Stripe has no delete endpoint for
+  Express/v2 accounts, so closing is the closest equivalent; `menutech_payment_logs` is kept.
+- `disconnect_account` stays per-restaurant and does not close the Stripe account (it can be
+  re-attached later with `link_existing_account`); the bulk reset is the one that closes accounts.
 
 ## Online payments: roles & activation
 - Activation is **admin-only**: `ADMIN`/`SUPERADMIN` enable the service (`menutech_restaurant_payment_configs.service_status`)

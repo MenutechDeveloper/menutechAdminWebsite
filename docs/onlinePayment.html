@@ -584,6 +584,19 @@
                             </table>
                         </div>
                     </div>
+
+                    <!-- TEST MODE CLEANUP -->
+                    <div class="section-divider-title">
+                        <span>Test Mode Cleanup</span>
+                    </div>
+                    <div class="config-card" style="border-color: rgba(255,90,90,0.35);">
+                        <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 18px;">
+                            Deletes every Stripe account Menutech created in <strong>test mode</strong>, closes them in
+                            Stripe, and resets every restaurant's payment mode to <strong>none</strong>. Use it before
+                            switching <code>stripe_api</code> to live keys. It refuses to run with a live key.
+                        </p>
+                        <button class="btn-action btn-danger" onclick="adminResetTestStripeData()">Delete Test Stripe Accounts</button>
+                    </div>
                 </div>
 
 
@@ -1503,7 +1516,6 @@
         // values so a half-finished Express onboarding can be used for end-to-end tests.
         window.adminCompleteTestOnboarding = async () => {
             if (!activeOwnerId) return;
-            if (!confirm('TEST MODE ONLY: this fills the Stripe onboarding with Stripe test values. Continue?')) return;
 
             showToast('Filling Stripe test onboarding...', "warning");
             try {
@@ -1528,12 +1540,8 @@
 
                     if (blockedByStripe) {
                         // Stripe only lets the account holder submit identity, bank and ToS.
-                        const openForm = confirm(
-                            "Stripe does not allow the platform to submit identity, bank or terms-of-service data for this account.\n\n" +
-                            "The restaurant has to finish Stripe's hosted onboarding form.\n\n" +
-                            "Open it now?"
-                        );
-                        if (openForm) window.adminStartStripeConnect();
+                        showToast('Stripe requires the hosted form. Opening it...', "warning");
+                        window.adminStartStripeConnect();
                         return;
                     }
 
@@ -1571,6 +1579,35 @@
                     else showToast('Account linked, but Stripe still needs: ' + ((response.data.requirements_due || []).join(', ') || 'check status'), "warning");
                 } else {
                     const errorDetail = await extractFunctionError(response, "Error linking the Stripe account");
+                    showToast("Error: " + errorDetail, "error");
+                }
+            } catch (err) {
+                showToast("Exception: " + err.message, "error");
+            }
+        };
+
+        // Test mode only. Closes the accounts in Stripe and clears the local links so live
+        // keys start from scratch.
+        window.adminResetTestStripeData = async () => {
+            if (!confirm('Delete every test-mode Stripe account? They will be closed in Stripe and all payment modes reset to none.')) return;
+
+            showToast('Resetting test Stripe data...', "warning");
+            try {
+                const response = await sb.functions.invoke('stripe-connect', {
+                    body: { action: 'reset_test_stripe_data', confirm: true }
+                });
+
+                if (response.data && response.data.success) {
+                    const closedCount = (response.data.closed || []).length;
+                    const failedCount = (response.data.close_failed || []).length;
+                    showToast(
+                        `Removed ${response.data.accounts_deleted} account(s), closed ${closedCount} in Stripe` +
+                        (failedCount ? `, ${failedCount} could not be closed` : '') + '.',
+                        failedCount ? "warning" : "success"
+                    );
+                    await loadAccountData();
+                } else {
+                    const errorDetail = await extractFunctionError(response, "Error resetting test Stripe data");
                     showToast("Error: " + errorDetail, "error");
                 }
             } catch (err) {

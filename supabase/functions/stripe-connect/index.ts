@@ -585,6 +585,79 @@ serve(async (req: Request) => {
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
 
+    // Action 3c: reset_test_stripe_data
+    // Test-mode only. Closes every connected account Menutech created, removes the local
+    // rows and resets each restaurant's payment mode, so live keys start from a clean slate.
+    } else if (action === "reset_test_stripe_data") {
+      if (!isPrivileged) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: only admins can reset test Stripe data" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (!stripeApiKey.startsWith("sk_test_")) {
+        return new Response(
+          JSON.stringify({ error: "This helper only runs with a test key (stripe_api must start with sk_test_)" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (payload.confirm !== true) {
+        return new Response(
+          JSON.stringify({ error: "Send confirm:true to reset the test Stripe data" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: testAccounts } = await supabaseAdmin
+        .from("menutech_stripe_accounts")
+        .select("user_id, stripe_account_id");
+
+      const closed: string[] = [];
+      const closeFailed: { account: string; error: string }[] = [];
+      for (const row of testAccounts || []) {
+        if (!row?.stripe_account_id) continue;
+        try {
+          await stripeFetchV2(`/core/accounts/${row.stripe_account_id}/close`, {
+            method: "POST",
+            body: {}
+          });
+          closed.push(row.stripe_account_id);
+        } catch (err: any) {
+          closeFailed.push({ account: row.stripe_account_id, error: err.message });
+        }
+      }
+
+      const { error: accountsDeleteError } = await supabaseAdmin
+        .from("menutech_stripe_accounts")
+        .delete()
+        .not("user_id", "is", null);
+
+      const { error: configsResetError } = await supabaseAdmin
+        .from("menutech_restaurant_payment_configs")
+        .update({ payment_mode: "none", updated_at: new Date().toISOString() })
+        .not("user_id", "is", null);
+
+      if (accountsDeleteError || configsResetError) {
+        return new Response(
+          JSON.stringify({
+            error: `Could not reset the local records: ${accountsDeleteError?.message || configsResetError?.message}`,
+            closed,
+            close_failed: closeFailed
+          }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          accounts_deleted: (testAccounts || []).length,
+          closed,
+          close_failed: closeFailed
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+
     // Action 4: create_login_link
     } else if (action === "create_login_link") {
       const { data: existingAccount } = await supabaseAdmin
