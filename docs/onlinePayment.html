@@ -938,20 +938,28 @@
             setTimeout(() => toast.remove(), 6000);
         };
 
+        // functions.invoke puts a non-2xx body in error.context, not in data. Clone it so
+        // several callers can read the same response (the body is a one-shot stream).
+        async function readFunctionErrorBody(response) {
+            if (!response || !response.error || !response.error.context) return null;
+            try {
+                return await response.error.context.clone().json();
+            } catch (_) {
+                return null;
+            }
+        }
+
         async function extractFunctionError(response, defaultMsg = "Error en la operación") {
             if (!response) return defaultMsg;
             if (response.data && response.data.error) return response.data.error;
+            const errJson = await readFunctionErrorBody(response);
+            if (errJson && errJson.error) return errJson.error;
             if (response.error) {
                 if (response.error.context) {
                     try {
-                        const errJson = await response.error.context.json();
-                        if (errJson && errJson.error) return errJson.error;
-                    } catch (_) {
-                        try {
-                            const errText = await response.error.context.text();
-                            if (errText) return errText;
-                        } catch (_) {}
-                    }
+                        const errText = await response.error.context.clone().text();
+                        if (errText) return errText;
+                    } catch (_) {}
                 }
                 if (response.error.message) return response.error.message;
             }
@@ -1513,15 +1521,22 @@
                             || response.data.disabled_reason || 'check status';
                         showToast('Onboarding saved, but Stripe still needs: ' + missing, "warning");
                     }
-                } else if (response.data && response.data.code === 'platform_cannot_collect_requirements') {
-                    // Stripe only lets the account holder submit identity, bank and ToS.
-                    const openForm = confirm(
-                        "Stripe does not allow the platform to submit identity, bank or terms-of-service data for this account.\n\n" +
-                        "The restaurant has to finish Stripe's hosted onboarding form.\n\n" +
-                        "Open it now?"
-                    );
-                    if (openForm) window.adminStartStripeConnect();
                 } else {
+                    const errBody = await readFunctionErrorBody(response);
+                    const blockedByStripe = (response.data && response.data.code === 'platform_cannot_collect_requirements') ||
+                        (errBody && errBody.code === 'platform_cannot_collect_requirements');
+
+                    if (blockedByStripe) {
+                        // Stripe only lets the account holder submit identity, bank and ToS.
+                        const openForm = confirm(
+                            "Stripe does not allow the platform to submit identity, bank or terms-of-service data for this account.\n\n" +
+                            "The restaurant has to finish Stripe's hosted onboarding form.\n\n" +
+                            "Open it now?"
+                        );
+                        if (openForm) window.adminStartStripeConnect();
+                        return;
+                    }
+
                     const errorDetail = await extractFunctionError(response, "Error completing test onboarding");
                     showToast("Error: " + errorDetail, "error");
                 }
