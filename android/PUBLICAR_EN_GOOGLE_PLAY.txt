@@ -17,7 +17,7 @@ En Android Studio:  Build > Generate Signed Bundle / APK...  >  Android App Bund
         C:\Users\TU_USUARIO\menutech-upload.jks   (Windows)
         /Users/TU_USUARIO/menutech-upload.jks     (Mac)
   - Password: la que elijas (apúntala)
-  - Alias: upload
+  - Alias: menutech  (el que uses aquí debe ser el mismo de key.properties)
   - Key password: la misma
   - Validity: 25 años o más
   - Certificate: tu nombre / empresa
@@ -29,7 +29,7 @@ En Android Studio:  Build > Generate Signed Bundle / APK...  >  Android App Bund
   Alternativa por terminal (igual de válida):
      keytool -genkeypair -v -keystore menutech-upload.jks ^
        -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 ^
-       -alias upload
+       -alias menutech
 
 
 ----------------------------------------------------------
@@ -40,7 +40,7 @@ Crea el archivo   android/android/key.properties   (sí, dos carpetas
 
      storePassword=TU_PASSWORD
      keyPassword=TU_PASSWORD
-     keyAlias=upload
+     keyAlias=menutech
      storeFile=C:/Users/TU_USUARIO/menutech-upload.jks
 
   - Usa / o barra invertida, nunca comillas.
@@ -66,7 +66,7 @@ Opción A (Android Studio, la que pediste):
   Build > Generate Signed Bundle / APK...
   1. Android App Bundle  >  Next
   2. Module: app
-  3. Key store path: tu .jks  +  passwords  +  Alias: upload  >  Next
+  3. Key store path: tu .jks  +  passwords  +  Alias: menutech  >  Next
   4. Build Variant: release   >  Create
   5. El archivo queda en:
         android/android/app/release/app-release.aab
@@ -98,9 +98,13 @@ rechazos causan):
         https://menutech.io/privacy.html
     (debe abrir sin login; ya está publicada en el sitio)
 
- 2. Eliminación de cuenta (obligatorio si la app crea cuentas):
-        https://menutech.io/account-deletion.html
-    La app también lo tiene dentro: Configuración > Eliminar mi cuenta.
+ 2. Eliminación de cuenta: NO es obligatorio en tu caso. Play solo lo
+    exige si la app permite crear cuentas, y las cuentas las crea
+    Menutech desde el panel web (la app solo tiene login). En "Contenido
+    de la app > Eliminación de cuenta" responde "No". La página
+    https://menutech.io/account-deletion.html se queda publicada y la
+    app la abre en Configuración > Eliminar mi cuenta, por si un cliente
+    pide el borrado de sus datos.
 
  3. "Acceso a la app": la app pide login, así que Play necesita
     credenciales de prueba. Pon un restaurante demo con usuario y
@@ -118,6 +122,20 @@ rechazos causan):
  6. Ficha: icono 512x512 PNG, gráfico destacado 1024x500, al menos 2
     capturas de teléfono, categoría "Negocios", descripción corta y
     completa, correo de contacto admin@menutech.io
+
+ 7. Play App Signing: acepta la inscripción en la primera subida. Tu
+    .jks queda como "upload key"; Google guarda la llave de firma de
+    distribución y no se puede perder.
+
+ 8. 16 KB page size (obligatorio con targetSdk 35+). La app empaqueta
+    libdartjni.so (plugin de impresora); Play Console lo marca en
+    "Versión > Detalles". Comprobación local con build-tools 35+:
+        zipalign -c -P 16 -v 4 app-release.aab
+    Si falla, actualiza el plugin flutter_thermal_printer_pos.
+
+ 9. Android 16 (API 36) fuerza edge-to-edge. Prueba en un teléfono con
+    Android 15/16 que la barra inferior y los botones no queden debajo
+    de la barra de gestos.
 
 
 ----------------------------------------------------------

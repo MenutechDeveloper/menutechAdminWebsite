@@ -402,6 +402,17 @@ drawer; status actions keep the drawer open instead of jumping tabs.
   `tools:node="remove"` (location, Bluetooth, storage) because the printer plugin declares them and
   the app only uses TCP/9100 plus `ACCESS_WIFI_STATE`. Check the merged result with
   `aapt2 dump badging build/app/outputs/flutter-apk/app-debug.apk`.
+- **Accounts are provisioned by Menutech** from `adminCustomer.html`; the app only has a login
+  screen (no sign-up), so Play's account-deletion requirement does not apply — answer "No" to
+  "does your app allow users to create accounts?". `docs/account-deletion.html` stays published and
+  linked from Settings as an erasure-request route, which is allowed but not mandatory.
+- Play "Data safety" must declare **in-app messages**: `ChatbotWidget` loads `chatbot.js` with
+  JavaScript enabled and forwards the user's text to `gemini-chat` (Google Gemini). Declaring more
+  than needed is safe; declaring less is a policy violation.
+- Before uploading: `jarsigner -verify -verbose -certs app-release.aab` (must not say
+  `CN=Android Debug`), 16 KB page alignment (`zipalign -c -P 16 -v 4 app-release.aab`, the printer
+  plugin ships `libdartjni.so`), and a visual check on Android 15/16 because `targetSdk 36` forces
+  edge-to-edge.
 
 ## Ticket printing
 - `lib/services/ticket_payload_builder.dart` builds the DantSu-tagged payload (`[C]`, `[L]`, `[R]`,
