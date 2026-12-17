@@ -134,6 +134,12 @@ En Play Console > Presencia en la tienda > Acceso a la app:
   IMPORTANTE: la cuenta demo debe seguir activa mientras la app esté publicada.
   Si cambias la contraseña, actualiza también este campo en Play Console.
 
+  La app NO tiene registro: las cuentas las crea Menutech desde el panel
+  web (adminCustomer.html). En Play Console > Contenido de la app >
+  Eliminación de cuenta responde "No" a "¿Tu app permite crear cuentas?".
+  Con esa respuesta no se exige la URL de eliminación; la página
+  https://menutech.io/account-deletion.html se queda publicada igual
+  porque es un derecho del usuario y no estorba.
 
 =================================================================
  4. SEGURIDAD DE LOS DATOS  (Data safety)
@@ -144,6 +150,8 @@ Responde así (coincide con https://menutech.io/privacy.html):
   ¿Los datos se cifran en tránsito?  -> SÍ
   ¿El usuario puede pedir que se borren? -> SÍ
   URL de eliminación de cuenta: https://menutech.io/account-deletion.html
+      (opcional: la app no permite crear cuentas, así que Play no la
+       exige; se deja publicada como vía de derecho de supresión)
 
   Datos recopilados:
     Información personal > Dirección de correo electrónico
@@ -160,9 +168,21 @@ Responde así (coincide con https://menutech.io/privacy.html):
         (pedidos, reservas y estado de cuenta) · Compartido: NO
     Información y rendimiento de la app > Registros de errores
         Recopilado · Finalidad: análisis · Compartido: NO
+    Mensajes > Otros mensajes dentro de la app
+        Recopilado · Finalidad: funcionamiento de la app (el asistente
+        responde tus mensajes) · Compartido: NO · Obligatorio: NO
+        -> Hay que declararlo igual: el asistente de la app envía el
+           texto del usuario a Google Gemini (privacy.html, sección 4).
+           "Obligatorio: NO" solo significa que el usuario puede no usar
+           el asistente y seguir usando la app.
+
+  Supabase, Stripe y Google actúan como proveedores de servicio por
+  cuenta nuestra (procesadores), no como terceros que reciben los datos
+  para su propio uso: por eso "Compartido: NO" es correcto.
 
   NO declares: ubicación, contactos, fotos, SMS, micrófono, cámara ni
-  identificador de publicidad. La app no los usa.
+  identificador de publicidad. La app no los usa. La impresora se busca
+  en la red local, no se pide permiso de ubicación.
 
   Anuncios: la app NO contiene anuncios.
 
