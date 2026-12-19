@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Promotions & Deals | Menutech</title>
+    <script src="authGuard.js"></script>
+    <link rel="icon" type="image/png" href="https://menutech.services/assets/img/logomt.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
+
+        :root {
+            --orange: #ff9533;
+            --orange-glow: rgba(255, 149, 51, 0.2);
+            --bg: #fffcf0;
+            --card: #ffffff;
+            --input: #fffef5;
+            --text: #1a1c1e;
+            --text-dim: #4a5568;
+            --border: #f8e8d8;
+            --success: #059669;
+            --error: #dc2626;
+            --info: #2563eb;
+            --warning: #d97706;
+        }
+
+        body.dark-mode {
+            --bg: #121418;
+            --card: #1c1f26;
+            --input: #242933;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --border: #2d333f;
+            --orange-glow: rgba(255, 149, 51, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+
+        .bg-mesh { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 0% 0%, rgba(255, 149, 51, 0.12) 0%, transparent 40%), radial-gradient(circle at 100% 100%, rgba(255, 149, 51, 0.08) 0%, transparent 40%); }
+
+        .container { width: 100%; max-width: 1320px; margin: 0 auto; padding: 90px 24px 60px 24px; animation: fadeIn 0.8s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .dashboard-layout { display: flex; min-height: calc(100vh - 160px); gap: 32px; }
+
+        .sidebar-container {
+            position: fixed; left: 0; top: 120px; z-index: 6000; pointer-events: none; display: flex; align-items: flex-start;
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sidebar-container > * { pointer-events: auto; }
+        .sidebar-container.collapsed { transform: translateX(-340px) !important; }
+
+        .sidebar { width: 340px; height: 620px; display: flex; flex-direction: column; gap: 20px; }
+        .main-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+
+        .search-box { background: var(--card); border: 1px solid var(--border); border-radius: 32px; padding: 24px; position: relative; cursor: default; transition: opacity 0.3s; user-select: none; z-index: 100; box-shadow: 0 20px 50px rgba(0,0,0,0.15); height: 100%; display: flex; flex-direction: column; }
+        .search-box label { display: block; font-size: 0.75rem; font-weight: 800; color: var(--orange); text-transform: uppercase; margin-bottom: 15px; margin-left: 5px; pointer-events: none; letter-spacing: 0.5px; }
+        .search-box input { width: 100%; margin-bottom: 15px; border-radius: 16px; padding: 14px; background: var(--input); border: 1px solid var(--border); color: var(--text); font-family: inherit; font-size: 0.85rem; outline: none; }
+        .search-box input:focus { border-color: var(--orange); }
+
+        .client-list { max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px; }
+        .client-list::-webkit-scrollbar { width: 4px; }
+        .client-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        .client-item { padding: 14px 18px; border-radius: 16px; background: var(--input); border: 1px solid var(--border); cursor: pointer; transition: 0.3s; }
+        .client-item:hover { border-color: var(--orange); }
+        .client-item.active { border-color: var(--orange); background: rgba(255,149,51,0.1); box-shadow: 0 4px 15px var(--orange-glow); }
+        .client-item .name { font-weight: 700; font-size: 0.85rem; display: block; color: var(--text); }
+        .client-item .domain { font-size: 0.7rem; color: var(--text-dim); margin-top: 2px; }
+
+        .sidebar-tab {
+            width: 45px; height: 160px; background: var(--orange); color: #fff; display: flex; align-items: center; justify-content: center; border-radius: 0 16px 16px 0; cursor: pointer; writing-mode: vertical-lr; text-orientation: mixed; font-weight: 800; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; box-shadow: 10px 0 30px rgba(255, 149, 51, 0.2); transition: 0.4s; margin-top: 40px; position: relative;
+        }
+        .sidebar-tab:hover { width: 55px; padding-left: 10px; }
+
+        /* Top navigation */
+        #top-nav { position: fixed; top: 24px; left: 24px; right: 24px; display: flex; align-items: center; justify-content: space-between; z-index: 5000; pointer-events: none; }
+        #top-nav > * { pointer-events: auto; }
+
+        #user-display-pill {
+            background: var(--card); backdrop-filter: blur(20px); padding: 8px 24px; border-radius: 40px; border: 1.5px solid var(--border);
+            display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); cursor: pointer; position: relative;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: auto; min-width: 220px; justify-content: flex-start;
+        }
+        #user-display-pill:hover { transform: translateY(-2px); border-color: var(--orange); box-shadow: 0 15px 45px rgba(255,149,51,0.15); }
+
+        #user-display-pill.admin-glow {
+            background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 20%, #b38728 40%, #fbf5b7 60%, #aa771c 80%, #bf953f 100%);
+            background-size: 400% 400%; animation: foil-shine 25s ease infinite; border: none !important;
+        }
+        #user-display-pill.admin-glow #user-name, #user-display-pill.admin-glow #user-role-label { color: #3e2b14 !important; }
+
+        #user-display-pill.dev-glow {
+            background: linear-gradient(135deg, #70706F 0%, #E9E9E7 20%, #70706F 40%, #E9E9E7 60%, #70706F 80%, #E9E9E7 100%);
+            background-size: 400% 400%; animation: foil-shine 25s ease infinite; border: none !important;
+        }
+        #user-display-pill.dev-glow #user-name, #user-display-pill.dev-glow #user-role-label { color: #1e293b !important; }
+
+        #user-display-pill #user-name, #user-display-pill #user-role-label { color: var(--text); transition: color 0.3s; }
+
+        @keyframes foil-shine { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .pill-info { display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
+        #user-name { font-weight: 800; font-size: 0.85rem; font-family: 'Outfit', sans-serif; }
+        #user-role-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .pill-menu {
+            position: absolute; top: calc(100% + 12px); right: 0; background: var(--card) !important; border: 1px solid var(--border);
+            border-radius: 24px; padding: 12px; min-width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            opacity: 0; transform: translateY(10px); pointer-events: none; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); z-index: 6000;
+        }
+        #user-display-pill.active .pill-menu { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+        .pill-menu-item {
+            padding: 12px 18px; border-radius: 14px; font-size: 0.85rem; font-weight: 600; color: var(--text);
+            display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s; text-decoration: none;
+        }
+        .pill-menu-item:hover { background: rgba(255, 149, 51, 0.1); color: var(--orange); }
+        .pill-menu-item.danger:hover { background: rgba(239, 68, 68, 0.1); color: var(--error); }
+
+        .theme-switch {
+            width: 50px; height: 50px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.4s; box-shadow: 0 8px 30px rgba(0,0,0,0.1); pointer-events: auto;
+        }
+        .theme-switch:hover { transform: translateY(-2px); border-color: var(--orange); }
+
+        .theme-switch svg { width: 24px; height: 24px; transition: 0.4s; }
+        .sun-icon { color: var(--orange); }
+        .moon-icon { color: #8b5cf6; display: none; }
+        body.dark-mode .sun-icon { display: none; }
+        body.dark-mode .moon-icon { display: block; }
+
+        .btn-panel-top { background: var(--orange); color: #fff; border: none; padding: 12px 28px; border-radius: 20px; font-size: 0.85rem; font-weight: 800; cursor: pointer; transition: 0.4s; letter-spacing: 1.5px; box-shadow: 0 8px 25px rgba(255, 149, 51, 0.3); text-transform: uppercase; pointer-events: auto; }
+        .btn-panel-top:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(255, 149, 51, 0.4); filter: brightness(1.1); }
+
+        /* Configuration card */
+        .config-card { background: var(--card); border: 1px solid var(--border); border-radius: 32px; padding: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.05); }
+
+        .account-banner {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;
+            background: linear-gradient(135deg, rgba(255,149,51,0.08) 0%, rgba(255,149,51,0.02) 100%);
+            border: 1px solid var(--border); border-radius: 24px; padding: 24px 30px; margin-bottom: 32px;
+        }
+        .account-title-box { display: flex; align-items: center; gap: 16px; }
+        .account-avatar {
+            width: 56px; height: 56px; border-radius: 18px; background: var(--orange); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.4rem;
+            box-shadow: 0 8px 20px rgba(255,149,51,0.3); font-family: 'Outfit';
+        }
+        .account-details h2 { font-family: 'Outfit'; font-size: 1.5rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+        .account-details p { font-size: 0.85rem; color: var(--text-dim); }
+
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        .section-header h3 { font-size: 1.25rem; font-family: 'Outfit'; font-weight: 700; color: var(--text); }
+
+        /* Table */
+        .table-responsive { width: 100%; overflow-x: auto; border-radius: 20px; border: 1px solid var(--border); background: var(--card); margin-bottom: 24px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+        th { background: var(--input); padding: 18px 20px; font-weight: 800; color: var(--orange); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.6px; border-bottom: 1px solid var(--border); }
+        td { padding: 18px 20px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,149,51,0.02); }
+
+        /* Status and toggle */
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .status-badge.active { background: rgba(5, 150, 105, 0.12); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.3); }
+        .status-badge.inactive { background: rgba(100, 116, 139, 0.12); color: #64748b; border: 1px solid rgba(100, 116, 139, 0.3); }
+
+        .switch-toggle { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch-toggle input { opacity: 0; width: 0; height: 0; }
+        .switch-slider {
+            position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
+            transition: .3s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 24px;
+        }
+        .switch-slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s cubic-bezier(0.16, 1, 0.3, 1); border-radius: 50%;
+        }
+        input:checked + .switch-slider { background-color: var(--orange); }
+        input:checked + .switch-slider:before { transform: translateX(20px); }
+
+        /* Buttons */
+        .btn-action {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: 18px; font-weight: 800; font-size: 0.85rem; text-transform: uppercase; cursor: pointer; transition: 0.3s; border: none; letter-spacing: 0.5px; text-decoration: none;
+        }
+        .btn-primary { background: var(--orange); color: #ffffff; box-shadow: 0 8px 25px rgba(255, 149, 51, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .btn-secondary { background: var(--input); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); transform: translateY(-2px); }
+        .btn-danger-outline { background: transparent; color: var(--error); border: 1px solid rgba(220, 38, 38, 0.3); padding: 8px 14px; font-size: 0.75rem; border-radius: 12px; }
+        .btn-danger-outline:hover { background: rgba(220, 38, 38, 0.1); }
+        .btn-secondary-sm { background: var(--input); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.75rem; border-radius: 12px; cursor: pointer; }
+        .btn-secondary-sm:hover { border-color: var(--orange); }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 0.75rem; font-weight: 800; color: var(--orange); text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 14px 18px; border-radius: 16px; background: var(--input); border: 1px solid var(--border); color: var(--text); font-size: 0.9rem; font-family: inherit; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--orange); }
+
+        .form-section-title {
+            font-size: 0.85rem; font-weight: 800; color: var(--text); text-transform: uppercase; letter-spacing: 0.8px;
+            margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: block;
+        }
+
+        /* Modals */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 24px; }
+        .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 32px; padding: 36px; max-width: 600px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
+        .modal-card-lg { max-width: 1080px; }
+
+        /* Promo type picker */
+        .type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 24px 0; }
+        .type-card {
+            background: var(--input); border: 1.5px solid var(--border); border-radius: 20px; padding: 20px 22px; cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: row !important; align-items: flex-start !important; gap: 16px !important; text-align: left;
+        }
+        .type-card-icon {
+            width: 48px; min-width: 48px; height: 36px; object-fit: contain; flex-shrink: 0; margin-top: 2px;
+        }
+        .type-card:hover { border-color: var(--orange); transform: translateY(-3px); box-shadow: 0 10px 30px var(--orange-glow); }
+        .type-card-title { font-size: 1rem; font-weight: 800; font-family: 'Outfit'; color: var(--text); }
+        .type-card-desc { font-size: 0.8rem; color: var(--text-dim); line-height: 1.4; }
+
+        /* Editor layout */
+        .editor-layout { display: flex; gap: 36px; align-items: flex-start; }
+        .editor-preview-col { width: 340px; flex-shrink: 0; position: sticky; top: 100px; }
+        .editor-form-col { flex: 1; min-width: 0; }
+
+        /* Preview card */
+        .preview-card-wrap {
+            background: #11141a; color: #fff; border-radius: 24px; padding: 24px; min-height: 220px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+            background-size: cover; background-position: center; position: relative; overflow: hidden; transition: background 0.3s;
+        }
+        .preview-card-wrap::before {
+            content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,12,16,0.92) 0%, rgba(10,12,16,0.45) 60%, rgba(10,12,16,0.25) 100%);
+            pointer-events: none;
+        }
+        .preview-card-wrap > * { position: relative; z-index: 1; }
+        .preview-img-box { display: none !important; }
+        .preview-headline { font-family: 'Outfit'; font-size: 1.45rem; font-weight: 800; color: #ff9533; line-height: 1.2; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
+        .preview-desc { font-size: 0.9rem; color: #f1f5f9; line-height: 1.4; text-shadow: 0 1px 6px rgba(0,0,0,0.85); font-weight: 500; }
+        .preview-badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+        .preview-pill { font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,0.12); color: #fff; text-transform: uppercase; }
+
+        /* Form sections */
+        .form-section-box {
+            background: var(--input); border: 1px solid var(--border); border-radius: 24px; padding: 24px; margin-bottom: 24px;
+        }
+
+        /* Items selector */
+        .item-selection-table { width: 100%; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 16px; margin-top: 10px; background: var(--card); }
+        .item-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+        .item-row:last-child { border-bottom: none; }
+
+        /* Image tabs */
+        .img-grid-selector { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; max-height: 220px; overflow-y: auto; padding: 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); margin-top: 10px; }
+        .img-thumb { height: 75px; border-radius: 12px; overflow: hidden; border: 2px solid transparent; cursor: pointer; }
+        .img-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .img-thumb.selected { border-color: var(--orange); }
+
+        .dropzone {
+            border: 2px dashed var(--border); border-radius: 18px; padding: 24px; text-align: center; cursor: pointer; transition: 0.3s; background: var(--card); margin-top: 10px;
+        }
+        .dropzone:hover { border-color: var(--orange); background: rgba(255,149,51,0.03); }
+
+        /* Toasts */
+        #toast-container { position: fixed; top: 24px; right: 24px; z-index: 20000; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+        .toast { min-width: 320px; max-width: 440px; padding: 18px 24px; border-radius: 24px; background: #1c1f26; border: 1px solid var(--border); color: #fff; font-size: 0.9rem; font-weight: 500; box-shadow: 0 12px 32px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 12px; pointer-events: auto; animation: toastSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1), toastFadeOut 0.5s 5.5s forwards; line-height: 1.4; }
+        .toast.success { border-left: 6px solid var(--success); }
+        .toast.error { border-left: 6px solid var(--error); }
+        .toast.warning { border-left: 6px solid var(--orange); }
+        @keyframes toastSlideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes toastFadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 992px) {
+            .editor-layout { flex-direction: column; }
+            .editor-preview-col { width: 100%; position: static; }
+        }
+        @media (max-width: 768px) {
+            .dashboard-layout { flex-direction: column; }
+            .sidebar-container { position: relative; top: 0; transform: none !important; width: 100%; margin-bottom: 20px; }
+            .sidebar { width: 100%; height: auto; }
+            .account-banner { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+    <script src="./cloudinary.js"></script>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div id="toast-container"></div>
+
+    <!-- Top navigation -->
+    <div id="top-nav" class="hidden">
+        <div><button class="btn-panel-top" onclick="location.href='index.html'" id="nav-btn-panel">PANEL</button></div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div class="theme-switch" id="theme-toggle">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </div>
+            <div id="user-display-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px; height:20px; color: inherit;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <div class="pill-info">
+                    <div id="user-name">&nbsp;</div>
+                    <div id="user-role-label">&nbsp;</div>
+                </div>
+                <div class="pill-menu">
+                    <a href="index.html" class="pill-menu-item" id="pill-link-home">Home</a>
+                    <div class="pill-menu-item danger" onclick="logout()" id="pill-link-logout">Logout</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main app -->
+    <div class="container hidden" id="main-app">
+        <div class="dashboard-layout">
+
+            <!-- Restaurant switcher -->
+            <div class="sidebar-container hidden" id="sidebar-container">
+                <div class="sidebar" id="sidebar">
+                    <div class="search-box">
+                        <label id="lbl-sidebar-search">BUSCAR PROYECTO</label>
+                        <input type="text" id="client-search" placeholder="Dominio o Nombre...">
+                        <div class="client-list" id="client-list"></div>
+                        <div id="project-info" class="switcher-box hidden" style="width: 100%; margin: 0; padding-top: 15px; border-top: 1px solid var(--border); margin-top: auto;">
+                            <label id="lbl-sidebar-selected">PROYECTO ACTIVO</label>
+                            <div id="active-project-name" style="font-weight: 700; padding: 12px; background: var(--input); border-radius: 14px; border: 1px solid var(--border); font-size: 0.8rem; margin-top: 8px;">Ninguno Seleccionado</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="sidebar-tab" id="sidebar-tab">BUSCAR PROYECTO</div>
+            </div>
+
+            <!-- Content -->
+            <div class="main-content">
+                <div class="config-card">
+
+                    <!-- Active account -->
+                    <div class="account-banner">
+                        <div class="account-title-box">
+                            <div class="account-avatar" id="acc-avatar">-</div>
+                            <div class="account-details">
+                                <h2 id="active-account-name">-</h2>
+                                <p id="active-account-sub">Dominio: - | Registro: -</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <button class="btn-action btn-secondary" onclick="openPublicPreviewModal()">Preview Menu</button>
+                            <button class="btn-action btn-primary" onclick="openTypeSelectionModal()">Add Promo Deal</button>
+                        </div>
+                    </div>
+
+                    <!-- Promotions list -->
+                    <div id="view-table-section">
+                        <div class="section-header">
+                            <div>
+                                <h3 id="lbl-promos-title">Promotions & Deals</h3>
+                                <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: 4px;">Active promotions are displayed directly on your public digital menu and checkout.</p>
+                            </div>
+                            <input type="text" id="promo-table-search" placeholder="Search promotions..." style="padding: 10px 16px; border-radius: 14px; background: var(--input); border: 1px solid var(--border); font-size: 0.85rem; color: var(--text);">
+                        </div>
+
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Name / Deal</th>
+                                        <th>Type</th>
+                                        <th>Benefit</th>
+                                        <th>Conditions</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="promotions-table-body">
+                                    <tr><td colspan="7" style="text-align:center; padding: 32px; color: var(--text-dim);">Loading promotions...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="display: flex; gap: 14px; margin-top: 10px;">
+                            <button class="btn-action btn-primary" onclick="openTypeSelectionModal()">Add Promo Deal</button>
+                            <button class="btn-action btn-secondary" onclick="openPublicPreviewModal()">Preview</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Type picker -->
+    <div id="modal-type-selection" class="modal-overlay hidden">
+        <div class="modal-card modal-card-lg">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <div>
+                    <h3 style="font-size: 1.35rem; font-family:'Outfit'; font-weight:800; color: var(--text);">Select menu promo deal type</h3>
+                </div>
+                <button class="btn-action btn-secondary-sm" onclick="closeTypeSelectionModal()">Close</button>
+            </div>
+
+            <div class="type-grid">
+                <div class="type-card" onclick="selectPromoType('cart_percent')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAkCAYAAADl9UilAAAFIklEQVR4nO2Xf2wTZRjHv/XYMTOiuWR6RFswxWjBsKbZlZiFpE3NFrK2k4ryw9gRMgxjmgEywYyIHXEsMhxiQjIT2R+DCkzpgLULbIKrgUHWw9op4/zRJtBFuLnsonDbUtKcf9BfGx30OpzG+CSX3Pe97/P00/fee+49xdioiH9jPPJPA0wV0wYT/c2vVttXSLbXqyTHUc43cf7DOPaWVTJXtEjBKB6dObBhj3Knw/NlMKqElh6B7/C7TP0Z4VTiur+97Pg1QLPc1rOAwNiMgQkXe97mooCqrOZnx95qRRGAwEXWGgEARNDT0d0m0jZUlVKlcmtPC+y2KD4NACql6iwIFZ6dD+B3ATygQOgY09qH2Rqr7bzc2QKAWYmzwe7nHHXNP/luRKY0U7pKNDjMpIrAHQAgc3JuAcCIICwEeFwfBDA/ByQgBTyeFp5gUL6MWicXCkiZsfD59vfvBwUAgr8Zn3QI5+Ka1jEtNACu220MeHs+9EUBulA7RA+3z2s9Iy6mX7EPGXPx67TAVIsKnHkZJHC9vUuFuFDb2boNzD56sA21jd4dpK4SdW+olUGP5wBHaPCKWf0aAGA8gvv/5XtDkdpg+fOHNh5lhT2TTfyV7jmBG3HFYNNXHywqycXVtBXHe2c3rm0Y9y2tR1sVpXDVbJYO/hIBCAra9fXndltVL6VLi/wp5N4hqfG83NjA2Kj4wOOPU9u2mEwmKX7sOis2TeX97YuqvSbTGumzH8Xyu+dWaXvLiR+a1pskk6lKcl4XTRNzOJzcbI3VtkpNl8RtY6NiZk8lWcgc0aRon79/S1pjNARXB7cVS+xYrRZaL/RyW0EwMK8uNmxcWbQO4ND/fWT9hBx/e9nn/fG7JiIwEK4AMm0XVMHNJfOTUuxjEQRyJtvEbw7VuPg8WJYbtpO4DVEEoJyHuYAAIicCADeH+cJkRqzXJXQeFj6vcmYOBhUYhjqdkMMs2EGYJ3pCOH6EbYRmFVYXYA9Ag3oCwLXrCAP54WDoZQCYm09fTtbxzOvow+wklxFGHfbJAAMWFBbtTz61YfT5hU0TDH53mZsH9KVmJwUAIKEv1HwEsDha3zDU2BleCYKBcSm5M54S9HgOcCkl6NKSIS1wSxYYXig4rSeSkrvMGpMtQIDL2X1SpFfCbiITDZUqrX3PYaUvjXBXMfIYg/KGmspEX4v2w93JW5IVNbCY1WviSpH5fiyCLscKaT8bk4QBO1w1TxURuHHftKmqnaurtjWx+xMDiypxeI9ZQcWkjHdl/NbEIsoicAX2bKAAAe7OFCgA+mXFTipFy3qJUzp9qyqhRFy4HKrNiivkZtypiyuvGDYDWZ1qkbe7UDID+vykFFj28TCgkMsV8Hha+FQugxFaAiPZg0ENZknedwl5zYeAgBdllRj35rZ/LS5ODtCwLCtYO9k2a/LAg0KrYz5Gp9d5V3FwNX7aG3wStzMuMNQ/xxdN0RozrGq0ThsMOu0JPbzwxSTf340uYI7sOnEug7GHSjMufweby4wWFWSLMSkIBtZi6s10l7LYWlMo2VT9jJEmpwdFqmBx1OycaiMpo8HObPx3P3j/rsgaTBxoK3ZUrJDMFqtkq6iTjg2IGzLxuUKRVZnUz26NDXuUWyuaw1xqPyI02Hiw0WDJx7eyfWkiqxnjvV21E34MAKIcurx8Uza+hwY2E5EVGG0o2a0hJg0SGpQY6Hey8T00MOSbB3c12Ev0sSZL0gzKGxyV96ybTH1p4v8GKzf+AhefQKVfj3NkAAAAAElFTkSuQmCC" class="type-card-icon" alt="% discount on cart">
+                    <div>
+                        <div class="type-card-title">% discount on cart</div>
+                        <div class="type-card-desc">% discount on your total cart value, usually combined with a minimum order amount.</div>
+                    </div>
+                </div>
+
+                <div class="type-card" onclick="selectPromoType('items_percent')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAAAeCAYAAACrI9dtAAAE2klEQVR4nM2YYUwTZxjH/4x5YbmO5EjxIKN+aBdDcaFDWzaqAxYFJ4IKHyxkQJQyR8ikuMEczEyMQYxMFBYlxoEb1SkkUA1CTGEKEcuyogM2oYtr43JEuK3hEsYNvK1hH5CqbQ8igen/W9/n/7z9ve+9z9P36jf1N48XTS89bwBfenl5pxfA2QZjrf19nw6PCXEA9a9Mqzm+PjK8kg7AQ7Esv+V6fNxg0/bKSuPlAc5XlIBsUwEO5ccRNIF//gcoHrZzpe2fNDu2LGgNVMNw4mBsIo2bzwQlOG30QI/1sOU+lyHukrg0GTkJWhpWptlwNu+cIxehcdBnak4EcQMhlxo6Mhhh1qlIKhCSBdNYdSezahYsDmX1Ras0AWDmZhM/Uy4Wlq8O/VrZyawWFlpxeA6yaVjhbAs72eDIBcKhryjaqBk0rhuOKuioCeR+SK3qq0bgVug/VMvs+2tYd+5EN2ovpt3R7JYHzw2JVB8PS5VhpPwpIBkS92a1aUhPLwltSvw3FAB7m6nW5gIQFgmNlLs5cK3pWEsvc5JYreyUAQjP0HWpBo1vX7I9PQN72Sjtmsbr80IJ178sKO/mX/MKTI1T49Oeg0po3qKOASwGbrPJAIBRFmOgXg0KxhhJSh7A9ZBA4FZkJ0HXcqHjiteBcfXBOog980BxuNreV+09zsD8dZvW7vK1DACww+54/CXmbu641tAcWpFEvGtp6mglRXbJne1gtotDjXREmN2JMuhOnc7RhXl4ootg+iLufQIAQEISAOfTBh6WyuxdqbtyZ3J06TPlP2nDZnfJciVib3XreWNDcP3h1EyFv29ALyjBNrzZXQZgYD5WUW8e9TDdNqKgvveC8MgzNgo1EIIgqcdcExy46SfOkkSP0s3CtpaSuj/typxbhh3UNffyw2Tfi0KxTnbtk5+53xlwno/MxYIZmSsBB+z3kQDIoV5H/uy17Edn6erFjisIlc0QGMf4iAOME28Sr0ge7XA4VGtgFIUiVqz4y2viBWTtG9wHAKr3EvNoj1j4Tl2P6m7j2oYhgOfG/YAgSCgatBS/CFOTs3sbnYxECr1zOUvc0XlYKvUj7solE3DkuyyaKclma4cA+MuRVlZ2ICuKKsc9U0zJgXqLbVoO/anqbWlhaF0mKAAuBo378mcaHAtbARLxn9fVFMeQhidHH0O5GLSUFM7UDS3Yv0WlyDw9VJMuWwMXC/PR4snqXs6r1bpFRSK7pDRPF0Ge8Qy5objW4qOZZ2z7F00EACChyj3SU7ZD/g4BQBi1KEyNpt4b/Wzw5CQPQUIiaKUS2o26symb5HsokZbghhKuHypIrfLVNJ9dVFQWij/euVpF4Z64iwfnXLGSkhJ/iEIBPAa+LWuvvcFumVwKMkhAR8YgJXb9R0oF1UJg9t4kTHAy+92redYH6g3pu7Vv0P6YmQfqxZH31UXgwfGC1Id3SUWQlJMkfMe8oJiWYmPeeSZz2aE2HYSpUO3nK+bV0WkpfWe5gQBArlB0icW8f2Y2JJyOF+8uSyN/NVISqA/Ewt5XlwDtw/zCOP3ycZGI/6yoJj4Av4k5RKuPH2pKKK8wmn2/Ii1SVCSyi4sMukiqZj7bAi1BAO+wqW79aCmffZlcnIgQZb82WntAKSe7RQruWaCej17I/xL+A69I9YRLom7yAAAAAElFTkSuQmCC" class="type-card-icon" alt="% discount on selected items">
+                    <div>
+                        <div class="type-card-title">% discount on selected items</div>
+                        <div class="type-card-desc">For example: 30% off on any dessert or drink.</div>
+                    </div>
+                </div>
+
+                <div class="type-card" onclick="selectPromoType('free_delivery')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAAAWCAYAAABHcFUAAAADAElEQVR4nM2WbUhTURjH/za9WHe93KFMyyFh1EqaiSkU1pbo+qDELLJRzkAtMNCsJmKBGTQMSiILLQKFucRvqzY/OF/aohaoIZNqQ1GyG4W0OmTOxUTsS9PdqSlupn+4H855Xs7vPuc1xD3hwlrTutUGmE+hnNZwa8K950OvAk8b584qzdwWB0wGDjVqjzd1WPiBQ3n4yaWZW+KAb4FDhfEnmAhm6dFTLhDiWc64/xQXSqJ6ev/uqcglRZLenXXXa19bF3HzjJFwF+gwZhP1a3lQb+tP52osT5YavLhY6CsuuLUj3jYFOoIGBQY79sVBKMl+XJQmOu8f9Z93nwcuJwFxDqOnox3GR/pztikI/L24lUoqatY1FZjmJhsPteuqO2+3sXsCWkEpJdAV748E2PAW9TXWONoOrUH1rEbBHFoYqr9JUfzAqp+TzOMCGQvCgl5Pg2EYJ8AgK0OkM+rYXIfBmDqkUIX5Hh/c6Zsc30CcBHO+YAD5SZQqqxYBwGgrjH2o8LVxoYS738vTM8bl6dIJcUTQObiKyfggFwOACyaD5Ybvb3OhtspseWdV25WJqGSdKwwFBkdSxTUAgG4jjE6keS2cNdVTp/xY1YXYFeNwu0AImZ0DsaRTBMcVFg6YOtj640rRLj8oFvaBFQQCgO5a5KoWv3pmp4/0R9k++1h4QsgK1eayQmmLkBdcNjpFhbKy/GpZ9Pz22UoN2g87fC3RUigV0jQRpNPUoEWmsSAqOEginMjPyZbF4KmM5xgw37I2gkdBQFOs1yNk5pH32wXi9kQAgL2xqFfThdiEkwWf5JttVm2jRTma5D34liJqmmbo7xT+3n1T4AMkzKS5+EXrAGhJDgqP8u/YdA1q81cAKWroK6Uh1BwoX43o95ZcaugfmtmnFJIva5ur0ugzyyrOTN7W+KsVD9/Zxnz6GAmKbmqOZcXC4O2aHwoAyPBGc5tJa/spSEzOVOQdjKFeBgTklYfA8aa9/EXfj3JBoqxBfkCsZiiuy8JQq6g1+Ub/A5vnHJbaxQovAAAAAElFTkSuQmCC" class="type-card-icon" alt="Free delivery">
+                    <div>
+                        <div class="type-card-title">Free delivery</div>
+                        <div class="type-card-desc">Free delivery (discounted delivery) for orders over a certain amount.</div>
+                    </div>
+                </div>
+
+                <div class="type-card" onclick="selectPromoType('bogo')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAAAaCAYAAAAwspV7AAAEWklEQVR4nM2XfUxbVRjGH8a81pRgLmFpmN6xtEM7P1qRyxKhgWKgYFo+m7UoFE1j3JgJ1UExjoSxKTCzmQiJg+johDEFDKVS5qAkBkwGETuRErWRUdPdZFsTQzPkCt6F4B/Id1sKsmzPf+fc95zzO/e973PODZn9m8XDpl0PGsCXdt+XWecYDFlaLW29v2VPIQwHMo7+ZDgsiSNDgxsesmPp47xwDve/12kxn7FPsODWPyclKDKWGbQSsv7+Qs1z8EwMKsym9j7br56NID5ExupgPK55SkpiYgehOHidwyk2i/nbzhEXjw2GZL1CSUhfLXMYD0ukvlIaJBQH1mWP6+nuutr3vXOPZzsg/4kfo0R+RkQz02t+3TYjR80nR/dJ+WCChuI8zicGetvbzFa7jJnbPsiyIpWoqVc8i1FGxe0hb3oHLlUO7S27VZUjSF0dtqH6ONb1mN3a09rZP5jnDPaVhAuhyNJek941hZ+1ep73G7dfBParumbbrIiGewhjDAVVJfHF+rAVKNbBayg/Ndvj3mpu+FAY604aYnEarkm6xdrxo8dfqL0J14wNP59I5sezo9LMsWlPou1s1UftH9b9oY3G10thy+nzdBrO6y+6irdIBETr0PipZhcFLABemMuKFpqcWxj7zkz2yTOPfFPRpCNEwD1glaOTj0f4LdE14gkgCF9pxqtzLlNgFhg3ngNIpMjEHwe7H5Km71Ixud0q8gpsDry71L8MRcjkDfGbOi6JvNoLb53KoloX2wLw77l4nuGu4tLmwXEOAJksPycOComPxDhhDUAi/oWIjhtu7ysboMBLnlPIcCfwRF709Ts+o1K15apM/Y2aen0mTEa1vrr/PHt9AENzOAAy7U46HQyTHAkSNAAAdoNj2Zm9G6EAJKSmHeH7nYUARWvwZhqlQWTy7aK0sIKxllbr0JJVzNth7fd+DhCQJ9GGTZlkCZACfwHA1NTUM6Jo6opPKEjk3Yl+qYRIyZZWzHxXf7rFgRLOYdO02xlw8ysRzsEBuRcA9h/8QRQQiYI6V5K7uBkX7NepFw+KfVTfkiYvFl0t6fRmBNxlejU6CpmoUl3j7bWFRoAfDrDTAWyFR0FVXl1bfIg8AQBMm6Hl/Vs6nek4HUL4g4LrEq0vCeA1AMAXgArzggnWXAkBxEkKqBWSgghSOC6OIsYxx2CgsXay7heJsGrdUePjmGHQ/vaxhRZ3cOv5VSgBKjYHefmKQnmM4DIRysJpqW8832E/MjnNAQQfoqRiVBxLJgTEoj8FgAK8FuO5wgvO0q2TEODH0FBrtB+o4oSVfGLzEb7k+0D+s2tf6Rsmd7DGTESJoVDqrKoMyWsUDzPbQ1mR7+twpPJm5iHTP84RPOoXJFwIOitvVJ36Ur44kvj9/4JsDgUCCTK6HCP2urXdAojTlWyRUvmy9EliZCdBVsv/fWqeQU9VxUKDg4Xg6TTk67UFcjH55TY/kx2CeoB6KP/7/gXgvq0vmCPXUwAAAABJRU5ErkJggg==" class="type-card-icon" alt="Buy one, get one free">
+                    <div>
+                        <div class="type-card-title">Buy one, get one free</div>
+                        <div class="type-card-desc">For example: Buy a main dish and get the second for free.</div>
+                    </div>
+                </div>
+
+                <div class="type-card" onclick="selectPromoType('cart_fixed')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAkCAYAAADl9UilAAAEgElEQVR4nO2Xb0wbZRzHv9h5azzUXEJ2MVmd6cwsLCtpuBKZxnbJaBbbGtlezD8Dk6HZeEOB0ZhAdGWGEVccA2OCZu4FDAWyALGUjEIM1ckSerNpk2Gn0mQput1GuES9DUua+kJob+W69U4UE/296vd5vs/3Pn1697uneXfvCPg31kMbDZCt/h6wy+2vWW32pPsyTiuNWHcwbrK96bDb3wcAU+43612e2LiSnPUF4ye2dH7ob+XiAEGRIOIcAh+3WHqiqNpYsEhobygBgKnFQG9/XtchzXmAAxvkauVGbUp9mp/Y4Wrpvha4Ec9qpgxH0eayEhoVlu+bSpIgAGhKre2Wm3MvUxriC7lgqR2LXRp+535QAMAHu3HGw3+Z1UDT39MAwPoxLeBpaK0hR13to1Wl1AnFYJoifR+Zw4LI9PTzfLZJ7X72FQaAMI3Wuu4fAjwK5QKtVp64wXKXemv6Wf5Upom7OpEfurGqGDguHC+yqPGdZGI8ip5GR3IgCuAxBo6O4y9YaHz9IJD4L7x6maCWSLUEWNZFky31FWfYVE8yN3s6nGVoyLogwcHX6vi9c0YgQFeg65PDj2xX4a60OQZfkzPZGRYAkLCd7H+7Ro9TOT2VRAnzuU6kA8FwvaRxSQDP8wXCMg1Ls3vzwW0AuGEMzaA1a3hw+KWz4dXNERCajVUDubYLSn+zdFtaCjMs5oCHM22xEWfvocqq28dGYteg0mBPmWYQAOaux6zSwXFMeSYG078ZicJnNH25g0EDhqEupuQCC3Yeay6WT5I/AcDibX4HACzyi4UAQJL5P0vGLnif9Mxgc5rLDLMBHTLAgO0luzvTT20MM0Hekemhduov0ACE8WZYbfZk07iwC9DhuTLqPanMOa/3o4hI0y9abhUDv8oCw079RaMqLSNXWPOarqetZFuOMB00saIJGua6xvP7C7C29yXCGB3jbOkBHWxW7aurKncwFYNig0gHQ2ATeCLTprEfbzjnNL0OAGbn2Q7nXrpSKi7uH671iRtCkRl7RF9AxruSgLFE935KJliErkLyoihr/Mw76snL3lJ4jI6xneIR477yPkqkZb3EKYOxR5NSAr65Em2Ssz5V0VFmVHxzkeWoMBH3vOjlnS62MrPGgrTkWfbxGJAnlyvk9Z7jxFwmM4pVWFQOBi2YUvLblLweQIjHs7Iilvzq4UlhV3qAhm2f/o1M26bMgQdVsYH5AGN/nlCBCIbcXdNzW/BbzgG3wvmBhEjrrLBr0fOXwWAoHjHCj8CK5MIT8AH5snNWuUzmKUpiXP4JVs3c2a1XipFRKgb2cuotqSkFR2sKFkftU+ZUF1VYhAY2V+O7ZjV+lJrO6dizEfUf+8O7DqUYTJgdLHdVH0habfZkRXVLcmBWOJKLbygaP5hLvrJ7bMG79Vh1dywi7kcqHWo+dZtsBfhKtk+iFO0Y5/c13XMxAEhE4PNzp5X41g3snyhFYLTJclKnyhhU6WAx0Q1KfOsGhgLr/Im2SotxpckSNIOqNtfRNfdNrj6J+r/Byq0/AC6uq3VkSrKBAAAAAElFTkSuQmCC" class="type-card-icon" alt="Fixed discount amount on cart">
+                    <div>
+                        <div class="type-card-title">Fixed discount amount on cart</div>
+                        <div class="type-card-desc">Fixed discount amount on the total cart value, usually combined with a minimum order.</div>
+                    </div>
+                </div>
+
+                <div class="type-card" onclick="selectPromoType('payment_method')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAAAcCAYAAADm63ZmAAAFLElEQVR4nM2Xe0xTVxzHv9hxhrlKPASpJHS6MrKi20WWqpOQFXXgH9ZkY1thiXVx4lYwWhfoXMUH+JpafBQScGFoVljkEcWNsgwlTJYNEmUh7TbXzFEfdTPXVa9Rro/bdN0fUCnysK0s8/vXvb9zz+987vn9zjm/E3HvroCnTZP+b4DR9EzYPb0iXPZuTd9tvBS2j8nSGylzFWZKhpsjggufCN5hf83GYdGMOewxxWTnpRqj4cEJZ9g4Q5JIoS4xb81PZXYED8Xbp1m2l/INF8RBA4ViNoHjPDcBRH4wBfJrTCp1LL4HHhM+4XztUuPmxm/7xACj4k2sSes6Unge76v3VRbmzyYHwoa5XDtXt7ax1+V14LtuvlS9nC4Cxpkprr10y7pDPdsFAJBQpBWUnCxgxY3n7NzaRJatjomyC5aPapznwiYCACXyDmrnpwAXOb5/jkIu6wRGnSkBji82tRibnGoRAKJZrN65LTdbThoAINnLHJHF01+ASIhuHvwTQYkglF6igLtf6L/ltw6H8vLoMusv7urgZwEA4pehZJ9u9jyK355o7BA1BCU60bDR4LMMJjRJ0qJsryY6keDOsB6iMIXn+VjAM5XEUtDAtn4B4hQGj6zwcUQg8vwsHvAJIqaNgOJazJV+IGb+elQUZ06SSuAb4edsuW5FnWsFoEKx1RKnv+/6u+tk8/HjpzuzHfdFwMPghbxdHbuXy5Y8HqoLJvVKnwmAbEXl74fleHEYlOjxTB14UmHD1sw4KUYBChT1wHao4E9TuysycHHCy8P2mWFx1cz6j/NZ7Hs82EiFfsxEyW5krTM17F8VufNcABCZqUTW66xHKgEAAdYTp/eK47gZT8EfM14etqbyRksf886zDgMKB5cdTdWgoCAnLS2edMNrh7nb7jslALgrQgBCyK8woPrqDC2bmji1/50kZEK/WbckI4F0+KG7Duy+ekoAAAYZb2eW0TF8TRhUTAz9FeDURKpErn69Poel5Q8bvS5Ytxh8VXYBhFLQpBzkJgnlPC/Eju1RnHSltflz/+Y7I076cB8OGoouN33SrBK2IZp5MCwkD7cSIHFVZW+ZsntN0frDPTrt4SvB+oZci9Uqssr/GlKik0eBBHtU1Vq9z3IhEikfms6ULrCvMRXW9vR5AUgoFOksBhIfQDyLrFTpyJ9N1WL/p5p4mQQevy38ekpwkBpj8T3rNQASoP9sVUZhI9cjpheh7j12OtdedmBnK6edZ7BUrJzTV1ZvLL/8419KFNdqX0kGXABAGOpmRlkJ4VWefE9M1Yahekq6tOif7DjXRY4nWLRM9QH1dkVV19m1/D0WGQtpCdPb+ob1Kg+SrnanUdpLKXVTOjpQyFCiwBFHW/ke3erSG9ZrAzZGZUSFxqVoaROehzIHuUmoth2r/cbhBRTvan9IkThv1n/ZY4ZEiVyNfHEw44wSvk7sUndeD6Yzk27EUUNaxB+VuT85wECdnbmRcTc/Z2kTXgZkmK+k+131JZYGDpC+pXVnMfg5JCgSGXlnvA+HiRAQUYQs1uNuO1RwvbZdmI4EDdQsTLaKBpsDAOBCvTG3uZ4XgGgV8jTyhcG6HyryRA5njjWctvF4dQwS34zk5Cb5TMXXKUniV9aiDb6aCwEHCaOEeoHLZ+3gIiCVQca74BIxUIPvqDTms2RP6FBhSLzNR3kIvX+zVV+tO+rMAwBI5FhZbtbkJIhNwm1hGhh6a6yE/k+gAvAGbztElbiAPSiLQv+TeJsgqInVU3lD/hf0TxVpKkXlIgAAAABJRU5ErkJggg==" class="type-card-icon" alt="Payment method reward">
+                    <div>
+                        <div class="type-card-title">Payment method reward</div>
+                        <div class="type-card-desc">% discount on your total cart value if you pay with a specific payment method.</div>
+                    </div>
+                </div>
+
+                <div class="type-card" onclick="selectPromoType('free_item')" style="display:flex; align-items:center; gap:16px;">
+                    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACUAAAAaCAYAAAAwspV7AAAFs0lEQVR4nM2XfUxTZxTGH1a5aXKVrRtZJfNKAhYLKsRRXVadLQ5rZosTEIobMANEqouo0Zo5osBAiAPiYFuFCGSh+IEKVWlxUD8uG+kMqyPUzdxZ2wRrxC6k3Qd34nUd+0NRxkfsnEafP9/3npNfzj33nOcG3P6TxfOmF541wGSa9jSScjdsc4wmfbvRzIjcwwRIkQybdmpk8hDiG3/iA57U6+MGGaHlrKG+9bRV6fidm+QJAlR8Hoo2yQghgbtPD2rYDabLUHbwmPkjxj0ZyGRsFBRbCmo3yoQa4olB+Ti4bKb3jEdMhzqvuOEnygSR0RnI16ZGxAhgf0woDqzTGms81tzd0uPks/4WJVSKtNXCIz06wzrGNwqTipyVs8uGLuk19V2kILO6KlUdiuN+Q3Fu5jX6ZP2Zo2ZmgXvYPxCAhDg5b2DrOmkExccQfCw6i9NGqqwAyBXQlkjTcZOdiyDqBuU1ztQ55Rsrc6JDxmaY+PUNu9D3tammsc2c63+fCCFepkDyWtnbQ3U55yyUhKb4GPKeLdqV9bm1FIEEAA4QCOC5ZMp13RIsxK/N06t+BBQ7M8rGp3tYqWHbtPpdpXeNdvY/9Ul4uu5KRRo1j8C9UWCoK7U3DqnRVJEYIOBYsH+TIIcMs7evb+hnAIQn7x3IX0PFgjGvMg4i8daRViWxtbFCu5jQjuZ8MDy9Zn1Jqx9ARKgEipSsn7ITxHYBD3BcdUYBAK7ULNfsrLH3vBQJijGhzYlMECS4Xv36woKmfuZ+vKMlPyQrI/Nm1l59XWuTR6kqUyY5apt3OIDACVACceRp4VQkPIBYqEHNibYZhi8LArZ8kDg/Kbc8onazRIseGvQwIhGlOd9wWBdQuTkvQBXlBv2tsxwAwHqDA9/a/kN1sXLD+PzkUiliQtWGJMr8F23H+glQEMkt8jFRRFAYpOk7eiu/aplrKlzxbuBNDzg+7sDeIE1XbRlpHcA7pCjsLAUrOsxeHQCw58u2pqZkjhz4GXC3d77aB8wQxOdV5KdJYme+GN4XHvRvqEWS6P0Agcg501td/Vzc6PmYRg9DQoK4srmO2Q5SicLDmqAYeP9gOk5+cqDbtpt1D6HTlrFtY7T606IKZTwVgnOuo9/pXQDQRcu9CYkQRCgNm/Zp+uWU7Uyh+sDtznbpIYdLL763bsZXX4Yli1F+n4Lz/OaNBITjKgVAsFRaLQYAlgbdi20AcKWrc/e1VxRQRbG40GXbB5AIDyPOeb0IplL2ZpSmhHUQjAUXBrEcs6L7pUHuHvqk5cR1sKB1+Qn1bZMAAUDsIkh4GAAAj8cTRVHC86NX4+YUh87C5HszRbYLJq00YPTG264tSa+dnq9tLhDJAy3XylOaR14uKd2aHUVWcc5jb1Q1Oi7eclnh3xgRIml/3YZsEQ7CZ0NVhmEkpqFAJOfj2oRKAQTkyyRbAADdZtDDmAM40fxh8ki6jsmHzwrawhWCJ4Uizn25dWfmZ5ptm0bU2/QXaavFPyA+BdWe8rJsEQ4CHBxNNaf6VmQMjgJNUikAPgvKk8pGaB8gzm2kKxMEcX26tEsft7OvAwBCZVBTLp+xx8nzd92AEEK8UskmzxOWIDjcLhEJWzBoowxfVFxv86lRVqwkKN5D5zBxovOkUMSTl+kOdgHTRcu9CUrMCY88AVjvQfV3obkfvEeC8AhQC9cgKU31vlwsOEyAg5fpWn60oeic7pchgC/EksRCfe3KsExyXOjku6+3enXqbvMpFgQIPgfO771HgBRJkJyqLlbFhu0hp/Imj9DkznOh/HQcaYaR9Q+ICBFDsTa7KUkmzhHycefxUB4FhWgoVgmNxuNu1ZSRfArStere5Pg308TBxNX/CzJWU1sXp16SlXfse/fYswduYI1MOss/v/1kocCir1bbXWj2LKHmK6FKU6TLRcJDxKNb/GlCPTs9l/99/wBfZW7hbnmBYwAAAABJRU5ErkJggg==" class="type-card-icon" alt="Get a FREE item">
+                    <div>
+                        <div class="type-card-title">Get a FREE item</div>
+                        <div class="type-card-desc">For example: Free drink on any order 0+.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promotion editor -->
+    <div id="modal-editor" class="modal-overlay hidden">
+        <div class="modal-card modal-card-lg" style="max-height: 92vh;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);">
+                <div>
+                    <h3 style="font-size: 1.35rem; font-family:'Outfit'; font-weight:800; color: var(--text);" id="editor-title">Configure Promotion</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-dim); margin-top: 4px;" id="editor-subtitle">Adjust benefit conditions and diner card details.</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-action btn-secondary-sm" onclick="backToTypeSelection()">Change Type</button>
+                    <button class="btn-action btn-secondary-sm" onclick="closeEditorModal()">Close</button>
+                </div>
+            </div>
+
+            <div class="editor-layout">
+                <!-- Live preview -->
+                <div class="editor-preview-col">
+                    <span class="form-section-title">Live Diner Card Preview</span>
+                    <div class="preview-card-wrap">
+                        <div class="preview-img-box" id="prev-img-container">
+                            <span style="font-size: 0.75rem; color: #94a3b8;" id="prev-img-placeholder">No Image Selected</span>
+                            <img src="" id="prev-img" class="hidden" alt="Promo preview">
+                        </div>
+                        <div class="preview-headline" id="prev-headline">20% OFF</div>
+                        <div class="preview-desc" id="prev-desc">Enjoy discount on your delicious order.</div>
+                        <div class="preview-badge-row">
+                            <span class="preview-pill" id="prev-pill-rule">Min: $0</span>
+                            <span class="preview-pill" id="prev-pill-client">All Clients</span>
+                        </div>
+                    </div>
+
+
+                </div>
+
+                <!-- Form -->
+                <div class="editor-form-col">
+                    <input type="hidden" id="edit-promo-id">
+                    <input type="hidden" id="edit-promo-type">
+
+                    <div class="form-section-box">
+                        <span class="form-section-title">1. General Information</span>
+                        <div class="form-group" style="margin-bottom: 16px;">
+                            <label>Internal Name (for your dashboard) *</label>
+                            <input type="text" id="input-promo-name" placeholder="E.g., Weekend Summer Deal">
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Headline (Customer Facing) *</label>
+                                <input type="text" id="input-headline" placeholder="E.g., 20% OFF">
+                            </div>
+                            <div class="form-group">
+                                <label>Description (Optional)</label>
+                                <input type="text" id="input-description" placeholder="E.g., On selected burgers">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section-box">
+                        <span class="form-section-title">2. Promotion Image</span>
+                        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                            <button class="btn-action btn-secondary-sm" type="button" onclick="showGalleryPicker()">Select from Gallery</button>
+                            <button class="btn-action btn-secondary-sm" type="button" onclick="showUploadZone()">Upload New Image</button>
+                            <button class="btn-action btn-danger-outline" type="button" onclick="clearSelectedImage()" style="margin-left:auto;">Remove</button>
+                        </div>
+                        <input type="hidden" id="input-image-url">
+
+                        <!-- Gallery picker -->
+                        <div id="sub-panel-gallery" class="hidden">
+                            <span style="font-size: 0.75rem; font-weight:700; color: var(--text-dim); text-transform:uppercase;">Account Gallery Images</span>
+                            <div class="img-grid-selector" id="gallery-grid">
+                                <span style="font-size:0.75rem; color:var(--text-dim); padding:10px;">Loading images...</span>
+                            </div>
+                        </div>
+
+                        <!-- Upload -->
+                        <div id="sub-panel-upload" class="hidden">
+                            <div class="dropzone" id="img-dropzone">
+                                <span style="font-size:0.85rem; font-weight:700; color:var(--text);">Drag and drop image here or click to browse</span>
+                                <input type="file" id="file-img-input" accept="image/*" class="hidden">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section-box">
+                        <span class="form-section-title">3. Benefit Configuration</span>
+
+                        <div id="form-type-cart_percent" class="promo-form-panel hidden">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Discount Percentage (%) *</label>
+                                    <input type="number" id="f-cart-pct" min="1" max="100" placeholder="E.g., 20">
+                                </div>
+                                <div class="form-group">
+                                    <label>Max Discount Amount ($) (Optional)</label>
+                                    <input type="number" id="f-cart-max" min="0" step="0.5" placeholder="No limit">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="form-type-items_percent" class="promo-form-panel hidden">
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Default Discount Percentage (%) *</label>
+                                <input type="number" id="f-items-default-pct" min="1" max="100" placeholder="E.g., 15">
+                            </div>
+                            <span style="font-size: 0.75rem; font-weight:800; color:var(--orange); text-transform:uppercase;">Select Menu Products</span>
+                            <div class="item-selection-table" id="items-selection-list">
+                                <span style="padding:15px; font-size:0.8rem; color:var(--text-dim); display:block;">Loading menu products...</span>
+                            </div>
+                        </div>
+
+                        <div id="form-type-free_delivery" class="promo-form-panel hidden">
+                            <p style="font-size: 0.85rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 14px;">
+                                100% discount on the customer's delivery fee. Delivery costs and provider fees remain preserved without modifying food subtotals.
+                            </p>
+                            <div class="form-group">
+                                <label>Applicable Delivery Zone (Optional)</label>
+                                <input type="text" id="f-deliv-zone" placeholder="All zones or specific zone">
+                            </div>
+                        </div>
+
+                        <div id="form-type-bogo" class="promo-form-panel hidden">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Buy This Item *</label>
+                                    <select id="f-bogo-buy-item"><option value="">-- Select Product --</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Get This Item Free *</label>
+                                    <select id="f-bogo-free-item"><option value="">-- Select Product --</option></select>
+                                </div>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Buy Quantity Required</label>
+                                    <input type="number" id="f-bogo-buy-qty" value="1" min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label>Repeat Multiple Times Per Cart</label>
+                                    <select id="f-bogo-repeat">
+                                        <option value="true">Yes (e.g. buy 2 get 2)</option>
+                                        <option value="false">No (maximum 1 reward)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="form-type-cart_fixed" class="promo-form-panel hidden">
+                            <div class="form-group">
+                                <label>Fixed Discount Amount ($) *</label>
+                                <input type="number" id="f-fixed-amount" min="1" step="0.5" placeholder="E.g., 50.00">
+                            </div>
+                        </div>
+
+                        <div id="form-type-payment_method" class="promo-form-panel hidden">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Eligible Payment Method *</label>
+                                    <select id="f-pay-method">
+                                        <option value="cash">Cash on Delivery / Pickup</option>
+                                        <option value="online">Online Card (Stripe)</option>
+                                        <option value="transfer">Bank Transfer / SPEI</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Reward Discount Amount ($) *</label>
+                                    <input type="number" id="f-pay-discount" min="1" step="0.5" placeholder="E.g., 25.00">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="form-type-free_item" class="promo-form-panel hidden">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Select Free Gift Product *</label>
+                                    <select id="f-freeitem-select"><option value="">-- Select Product --</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Max Free Units Per Order</label>
+                                    <input type="number" id="f-freeitem-max" value="1" min="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section-box">
+                        <span class="form-section-title">4. Conditions & Eligibility</span>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Minimum Order Amount ($) (Optional)</label>
+                                <input type="number" id="cond-min-amount" min="0" step="1" placeholder="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label>Client Type Requirement</label>
+                                <select id="cond-client-type">
+                                    <option value="any">Any client</option>
+                                    <option value="new_customers">New customers (no order history)</option>
+                                    <option value="first_order">First order (uncompleted history)</option>
+                                    <option value="returning_customers">Returning customers (at least 1 previous order)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Order Type Allowed</label>
+                                <select id="cond-order-type">
+                                    <option value="all">All (Delivery & Pickup)</option>
+                                    <option value="delivery">Delivery only</option>
+                                    <option value="pickup">Pickup only</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <label style="margin-bottom: 0;">Custom Coupon Code (Auto-Generated)</label>
+                                    <button type="button" onclick="generateAutoCoupon()" style="background: none; border: none; color: var(--orange); font-size: 0.75rem; font-weight: 700; cursor: pointer; text-decoration: underline;">Auto-Generate</button>
+                                </div>
+                                <input type="text" id="cond-coupon-code" placeholder="E.g., PROMO7482" style="margin-top: 6px;">
+                            </div>
+                        </div>
+
+
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 14px; margin-top: 20px;">
+                        <button class="btn-action btn-secondary" type="button" onclick="closeEditorModal()">Cancel</button>
+                        <button class="btn-action btn-primary" type="button" onclick="savePromotion()">Save Promotion</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Public preview -->
+    <div id="modal-public-preview" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 500px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-size: 1.25rem; font-family:'Outfit'; font-weight:800; color:var(--text);">Digital Menu Preview</h3>
+                <button class="btn-action btn-secondary-sm" onclick="closePublicPreviewModal()">Close</button>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 20px; line-height: 1.4;">
+                This shows how promotions will be visible to diners on your live digital menu link or embedded widget.
+            </p>
+            <div id="menu-promos-container" style="display: flex; flex-direction: column; gap: 14px;">
+            </div>
+            <div style="margin-top: 24px; text-align: right;">
+                <button class="btn-action btn-secondary" onclick="closePublicPreviewModal()">Close Preview</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { MT_CONFIG } from './config.js';
+        import { supabase as sb } from './supabase.js';
+
+        let user = null, userRole = 'OWNER', activeOwnerId = null, activeOwnerProfile = null;
+        let allOwners = [];
+        let allPromotions = [];
+        let currentMenuProducts = [];
+        let galleryImages = [];
+
+        window.showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const msg = document.createElement('div');
+            msg.textContent = message;
+            toast.appendChild(msg);
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 6000);
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            initLivePreviewListeners();
+            initUploadHandlers();
+            await checkSession();
+        });
+
+        async function checkSession() {
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session) {
+                location.href = 'index.html';
+                return;
+            }
+            user = session.user;
+
+            const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
+            userRole = (profile?.role || '').trim().toUpperCase();
+
+            if (userRole !== 'DEVELOPER') {
+                await sb.auth.signOut({ scope: "local" });
+                location.href = 'index.html';
+                return;
+            }
+
+            document.getElementById('sidebar-container').classList.remove('hidden');
+            document.getElementById('sidebar-container').classList.add('collapsed');
+            await setupContextSwitcher();
+
+            showApp(profile);
+
+            if (allOwners.length > 0 && !activeOwnerId) {
+                switchContext(allOwners[0].id);
+            } else {
+                await loadPromotionsForActiveOwner();
+                await loadMenuProducts();
+                await loadGalleryImages();
+            }
+        }
+
+        function showApp(profile) {
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('top-nav').classList.remove('hidden');
+            const pill = document.getElementById('user-display-pill');
+
+            if (profile) {
+                document.getElementById('user-name').textContent = profile.username || user?.email?.split('@')[0] || 'User';
+                document.getElementById('user-role-label').textContent = profile.role || 'OWNER';
+                const role = (profile.role || 'OWNER').trim().toUpperCase();
+                if (role === 'ADMIN') pill.classList.add('admin-glow');
+                else if (role === 'DEVELOPER') pill.classList.add('dev-glow');
+            }
+
+            renderActiveAccountBanner();
+        }
+
+        async function setupContextSwitcher() {
+            const search = document.getElementById('client-search');
+            const { data } = await sb.from('profiles').select('*');
+            allOwners = data || [];
+
+            renderOwners(allOwners);
+            search.oninput = () => {
+                const term = search.value.toLowerCase();
+                const filtered = allOwners.filter(o => (o.username || '').toLowerCase().includes(term) || (o.domain || '').toLowerCase().includes(term));
+                renderOwners(filtered);
+            };
+        }
+
+        function renderOwners(owners) {
+            const list = document.getElementById('client-list');
+            list.innerHTML = owners.map(o => `
+                <div class="client-item ${activeOwnerId === o.id ? 'active' : ''}" onclick="switchContext('${o.id}')">
+                    <span class="name">${o.username || 'User'}</span>
+                    <span class="domain">${o.domain || o.id.substring(0,8)}</span>
+                </div>
+            `).join('');
+        }
+
+        window.switchContext = async (ownerId) => {
+            const owner = allOwners.find(o => o.id === ownerId);
+            if (!owner) return;
+            activeOwnerId = ownerId;
+            activeOwnerProfile = owner;
+            window.MTActivity?.setContext({ id: ownerId, name: owner.username || owner.domain || owner.email, domain: owner.domain });
+
+            document.getElementById('active-project-name').textContent = owner.username || owner.email;
+            document.getElementById('project-info').classList.remove('hidden');
+            renderOwners(allOwners);
+            renderActiveAccountBanner();
+
+            await loadPromotionsForActiveOwner();
+            await loadMenuProducts();
+            await loadGalleryImages();
+        };
+
+        function renderActiveAccountBanner() {
+            const bannerName = activeOwnerProfile?.username || activeOwnerProfile?.email?.split('@')[0] || 'Restaurant';
+            const bannerDomain = activeOwnerProfile?.domain || '-';
+            const bannerReg = activeOwnerProfile?.created_at ? new Date(activeOwnerProfile.created_at).toLocaleDateString('es-MX') : '-';
+
+            document.getElementById('active-account-name').textContent = bannerName;
+            document.getElementById('acc-avatar').textContent = bannerName.charAt(0).toUpperCase();
+            document.getElementById('active-account-sub').textContent = `Dominio: ${bannerDomain} | Registro: ${bannerReg}`;
+        }
+
+        async function loadPromotionsForActiveOwner() {
+            if (!activeOwnerId) return;
+            const { data, error } = await sb.from('menutech_promotions')
+                .select('*')
+                .eq('user_id', activeOwnerId)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Error fetching promotions:', error);
+                document.getElementById('promotions-table-body').innerHTML = `<tr><td colspan="7" style="text-align:center; color: var(--error);">Error loading promotions: ${error.message}</td></tr>`;
+                return;
+            }
+
+            allPromotions = data || [];
+            renderPromotionsTable(allPromotions);
+        }
+
+        function renderPromotionsTable(promos) {
+            const tbody = document.getElementById('promotions-table-body');
+            if (!promos || promos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 36px; color: var(--text-dim);">No promotions created yet. Click "Add Promo Deal" to create one.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = promos.map(p => {
+                const typeLabel = formatPromoTypeLabel(p.type);
+                const benefitLabel = formatPromoBenefit(p);
+                const conditionsLabel = formatPromoConditions(p);
+                const createdDate = p.created_at ? new Date(p.created_at).toLocaleDateString('es-MX') : '-';
+
+                return `
+                    <tr>
+                        <td>
+                            <strong>${p.name}</strong>
+                            <div style="font-size: 0.75rem; color: var(--orange); font-weight: 700;">${p.headline}</div>
+                        </td>
+                        <td><span style="font-size:0.8rem; font-weight:600;">${typeLabel}</span></td>
+                        <td>${benefitLabel}</td>
+                        <td style="font-size:0.8rem; color: var(--text-dim);">${conditionsLabel}</td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap: 8px;">
+                                <label class="switch-toggle">
+                                    <input type="checkbox" ${p.is_active ? 'checked' : ''} onchange="togglePromoStatus('${p.id}', this.checked)">
+                                    <span class="switch-slider"></span>
+                                </label>
+                                <span class="status-badge ${p.is_active ? 'active' : 'inactive'}">${p.is_active ? 'Active' : 'Inactive'}</span>
+                            </div>
+                        </td>
+                        <td>${createdDate}</td>
+                        <td>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-action btn-secondary-sm" onclick="editPromotion('${p.id}')">Edit</button>
+                                <button class="btn-action btn-danger-outline" onclick="deletePromotion('${p.id}')">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function formatPromoTypeLabel(type) {
+            const types = {
+                'cart_percent': '% discount on cart',
+                'items_percent': '% discount on selected items',
+                'free_delivery': 'Free delivery',
+                'bogo': 'Buy one, get one free',
+                'cart_fixed': 'Fixed discount amount on cart',
+                'payment_method': 'Payment method reward',
+                'free_item': 'Get a FREE item'
+            };
+            return types[type] || type;
+        }
+
+        function formatPromoBenefit(p) {
+            const cfg = p.config || {};
+            switch(p.type) {
+                case 'cart_percent': return `<strong>${cfg.percentage || 0}% OFF</strong>`;
+                case 'items_percent': return `<strong>${cfg.default_percentage || 0}% OFF</strong> on items`;
+                case 'free_delivery': return `<strong>100% Free Delivery</strong>`;
+                case 'bogo': return `<strong>BOGO</strong> (Buy ${cfg.buy_quantity || 1})`;
+                case 'cart_fixed': return `<strong>$${parseFloat(cfg.discount_amount || cfg.amount || 0).toFixed(2)} OFF</strong>`;
+                case 'payment_method': return `<strong>$${parseFloat(cfg.discount_amount || cfg.reward_amount || 0).toFixed(2)}</strong> via ${(cfg.payment_methods && cfg.payment_methods[0]) || cfg.payment_method || 'method'}`;
+                case 'free_item': return `<strong>Free Item</strong>: ${cfg.free_item_name || cfg.item_name || 'Gift'}`;
+                default: return '-';
+            }
+        }
+
+        function formatPromoConditions(p) {
+            const cond = p.conditions || {};
+            const parts = [];
+            if (cond.min_amount) parts.push(`Min: $${cond.min_amount}`);
+            if (cond.client_type && cond.client_type !== 'any') parts.push(cond.client_type.replace('_', ' '));
+            if (cond.order_type && cond.order_type !== 'all') parts.push(cond.order_type);
+            if (cond.coupon_code) parts.push(`Code: ${cond.coupon_code}`);
+            return parts.length ? parts.join(' | ') : 'None';
+        }
+
+        async function syncPromotionsServiceState() {
+            if (!activeOwnerId) return;
+            try {
+                const { data: activeList } = await sb.from('menutech_promotions')
+                    .select('id')
+                    .eq('user_id', activeOwnerId)
+                    .eq('is_active', true)
+                    .limit(1);
+                const hasActive = Boolean(activeList && activeList.length > 0);
+                const { data: prof } = await sb.from('profiles').select('services_enabled').eq('id', activeOwnerId).maybeSingle();
+                const svcs = (prof && prof.services_enabled) ? { ...prof.services_enabled } : {};
+                svcs.promotions = hasActive;
+                await sb.from('profiles').update({ services_enabled: svcs }).eq('id', activeOwnerId);
+            } catch(e) {
+                console.warn("Could not sync promotions in services_enabled:", e);
+            }
+        }
+
+        window.togglePromoStatus = async (id, isActive) => {
+            const { error } = await sb.from('menutech_promotions').update({ is_active: isActive }).eq('id', id);
+            if (error) {
+                showToast("Error toggling promotion status: " + error.message, "error");
+                await loadPromotionsForActiveOwner();
+            } else {
+                await syncPromotionsServiceState();
+                showToast(isActive ? "Promotion activated for public menu." : "Promotion deactivated.", "success");
+                await loadPromotionsForActiveOwner();
+            }
+        };
+
+        window.deletePromotion = async (id) => {
+            if (!confirm("Are you sure you want to delete this promotion?")) return;
+            const { error } = await sb.from('menutech_promotions').delete().eq('id', id);
+            if (error) {
+                showToast("Error deleting promotion: " + error.message, "error");
+            } else {
+                await syncPromotionsServiceState();
+                showToast("Promotion deleted successfully.", "success");
+                await loadPromotionsForActiveOwner();
+            }
+        };
+
+        async function loadMenuProducts() {
+            if (!activeOwnerId) return;
+            try {
+                const { data } = await sb.from('menutech_menus').select('categories').eq('user_id', activeOwnerId).maybeSingle();
+                currentMenuProducts = [];
+                if (data && Array.isArray(data.categories)) {
+                    data.categories.forEach(cat => {
+                        const dishes = cat.dishes || cat.items;
+                        if (Array.isArray(dishes)) {
+                            dishes.forEach(item => {
+                                currentMenuProducts.push({
+                                    id: item.id || item.name,
+                                    name: item.name,
+                                    price: parseFloat(item.price) || 0,
+                                    category: cat.name
+                                });
+                            });
+                        }
+                    });
+                }
+                populateProductDropdowns();
+            } catch(e) {
+                console.error("Error loading menu products:", e);
+            }
+        }
+
+        function populateProductDropdowns() {
+            const bogoBuy = document.getElementById('f-bogo-buy-item');
+            const bogoFree = document.getElementById('f-bogo-free-item');
+            const freeItem = document.getElementById('f-freeitem-select');
+
+            const options = '<option value="">-- Select Product --</option>' + currentMenuProducts.map(p =>
+                `<option value="${p.id}">${p.name} ($${p.price.toFixed(2)})</option>`
+            ).join('');
+
+            bogoBuy.innerHTML = options;
+            bogoFree.innerHTML = options;
+            freeItem.innerHTML = options;
+
+            // Item selector used by items_percent.
+            const list = document.getElementById('items-selection-list');
+            if (!currentMenuProducts.length) {
+                list.innerHTML = `<span style="padding:15px; font-size:0.8rem; color:var(--text-dim); display:block;">No products found in active menu.</span>`;
+                return;
+            }
+
+            list.innerHTML = currentMenuProducts.map(p => `
+                <div class="item-row">
+                    <label style="display:flex; align-items:center; gap: 10px; cursor:pointer; flex: 1;">
+                        <input type="checkbox" class="product-item-chk" value="${p.id}" data-name="${p.name}" data-price="${p.price}">
+                        <span><strong>${p.name}</strong> <span style="color:var(--text-dim); font-size:0.75rem;">($${p.price.toFixed(2)})</span></span>
+                    </label>
+                    <input type="number" class="product-item-pct" data-id="${p.id}" placeholder="%" style="width: 70px; padding: 6px 10px; border-radius: 10px; font-size: 0.8rem; border: 1px solid var(--border);" min="1" max="100">
+                </div>
+            `).join('');
+        }
+
+        async function loadGalleryImages() {
+            if (!activeOwnerId) return;
+            try {
+                const { data } = await sb.from('galeria').select('image_url').eq('user_id', activeOwnerId).order('created_at', { ascending: false });
+                galleryImages = (data || []).map(g => g.image_url).filter(Boolean);
+                renderGalleryGrid();
+            } catch(e) {
+                console.error("Error loading gallery images:", e);
+            }
+        }
+
+        function renderGalleryGrid() {
+            const grid = document.getElementById('gallery-grid');
+            if (!galleryImages.length) {
+                grid.innerHTML = `<span style="font-size:0.75rem; color:var(--text-dim); padding:10px;">No images found in your gallery.</span>`;
+                return;
+            }
+            grid.innerHTML = galleryImages.map(url => {
+                const thumbSrc = window.optimizeCloudinaryUrl(url, { width: 200, height: 200, crop: 'fill' });
+                const thumbSrcSet = window.buildCloudinarySrcSet(url, [120, 200, 320], { height: 200, crop: 'fill' });
+                return `
+                <div class="img-thumb" onclick="selectGalleryImage('${url}')">
+                    <img src="${thumbSrc}" ${thumbSrcSet ? `srcset="${thumbSrcSet}" sizes="100px"` : ''} alt="Gallery item" loading="lazy" decoding="async">
+                </div>
+            `;
+            }).join('');
+        }
+
+        window.selectGalleryImage = (url) => {
+            document.getElementById('input-image-url').value = url;
+            updateImagePreview(url);
+            document.querySelectorAll('.img-thumb').forEach(el => el.classList.remove('selected'));
+        };
+
+        window.showGalleryPicker = () => {
+            document.getElementById('sub-panel-gallery').classList.remove('hidden');
+            document.getElementById('sub-panel-upload').classList.add('hidden');
+        };
+
+        window.showUploadZone = () => {
+            document.getElementById('sub-panel-upload').classList.remove('hidden');
+            document.getElementById('sub-panel-gallery').classList.add('hidden');
+        };
+
+        window.clearSelectedImage = () => {
+            document.getElementById('input-image-url').value = '';
+            updateImagePreview('');
+        };
+
+        function updateImagePreview(url) {
+            const prevImg = document.getElementById('prev-img');
+            const prevPlace = document.getElementById('prev-img-placeholder');
+            if (url) {
+                prevImg.src = window.optimizeCloudinaryUrl(url, { width: 600, quality: 'auto:good' });
+                prevImg.classList.remove('hidden');
+                prevPlace.classList.add('hidden');
+            } else {
+                prevImg.src = '';
+                prevImg.classList.add('hidden');
+                prevPlace.classList.remove('hidden');
+            }
+        }
+
+        window.openTypeSelectionModal = () => {
+            document.getElementById('modal-type-selection').classList.remove('hidden');
+        };
+
+        window.closeTypeSelectionModal = () => {
+            document.getElementById('modal-type-selection').classList.add('hidden');
+        };
+
+        window.selectPromoType = (type) => {
+            closeTypeSelectionModal();
+            openEditorForType(type);
+        };
+
+        window.backToTypeSelection = () => {
+            closeEditorModal();
+            openTypeSelectionModal();
+        };
+
+        window.closeEditorModal = () => {
+            document.getElementById('modal-editor').classList.add('hidden');
+        };
+
+        function openEditorForType(type, existingData = null) {
+            document.getElementById('modal-editor').classList.remove('hidden');
+            document.getElementById('edit-promo-id').value = existingData ? existingData.id : '';
+            document.getElementById('edit-promo-type').value = type;
+
+            document.getElementById('editor-title').textContent = existingData ? "Edit Promotion" : `Configure: ${formatPromoTypeLabel(type)}`;
+            document.getElementById('editor-subtitle').textContent = `Set discount conditions for ${formatPromoTypeLabel(type)}.`;
+
+            document.querySelectorAll('.promo-form-panel').forEach(el => el.classList.add('hidden'));
+
+            const targetPanel = document.getElementById(`form-type-${type}`);
+            if (targetPanel) targetPanel.classList.remove('hidden');
+
+            if (existingData) {
+                populateEditorWithData(existingData);
+            } else {
+                setDefaultValuesForType(type);
+            }
+
+            syncLiveCardPreview();
+        }
+
+        function setDefaultValuesForType(type) {
+            document.getElementById('input-promo-name').value = formatPromoTypeLabel(type);
+            document.getElementById('input-headline').value = getDefaultHeadline(type);
+            document.getElementById('input-description').value = '';
+            document.getElementById('input-image-url').value = '';
+            updateImagePreview('');
+
+            document.getElementById('cond-min-amount').value = '';
+            document.getElementById('cond-client-type').value = 'any';
+            document.getElementById('cond-order-type').value = 'all';
+            generateAutoCoupon();
+
+            if (type === 'cart_percent') {
+                document.getElementById('f-cart-pct').value = '20';
+                document.getElementById('f-cart-max').value = '';
+            } else if (type === 'items_percent') {
+                document.getElementById('f-items-default-pct').value = '15';
+            } else if (type === 'cart_fixed') {
+                document.getElementById('f-fixed-amount').value = '50';
+            } else if (type === 'payment_method') {
+                document.getElementById('f-pay-method').value = 'cash';
+                document.getElementById('f-pay-discount').value = '20';
+            }
+        }
+
+        function getDefaultHeadline(type) {
+            switch(type) {
+                case 'cart_percent': return '20% OFF';
+                case 'items_percent': return '15% OFF SELECTED';
+                case 'free_delivery': return 'FREE DELIVERY';
+                case 'bogo': return 'BUY 1 GET 1 FREE';
+                case 'cart_fixed': return '$50 OFF';
+                case 'payment_method': return 'SPECIAL PAYMENT REWARD';
+                case 'free_item': return 'GET A FREE GIFT';
+                default: return 'SPECIAL DEAL';
+            }
+        }
+
+        function populateEditorWithData(p) {
+            document.getElementById('input-promo-name').value = p.name || '';
+            document.getElementById('input-headline').value = p.headline || '';
+            document.getElementById('input-description').value = p.description || '';
+            document.getElementById('input-image-url').value = p.image_url || '';
+            updateImagePreview(p.image_url || '');
+
+            const cond = p.conditions || {};
+            document.getElementById('cond-min-amount').value = cond.min_order_amount ?? cond.min_amount ?? '';
+            document.getElementById('cond-client-type').value = cond.client_type || 'any';
+
+            // Stored as a string or a single-item array.
+            let otVal = 'all';
+            if (Array.isArray(cond.order_types) && cond.order_types.length === 1) {
+                otVal = cond.order_types[0];
+            } else if (cond.order_type) {
+                otVal = cond.order_type;
+            }
+            document.getElementById('cond-order-type').value = otVal;
+
+            document.getElementById('cond-coupon-code').value = cond.custom_coupon || cond.coupon_code || '';
+
+            const cfg = p.config || {};
+            if (p.type === 'cart_percent') {
+                document.getElementById('f-cart-pct').value = cfg.discount_percent ?? cfg.percentage ?? 20;
+                document.getElementById('f-cart-max').value = cfg.max_discount || '';
+            } else if (p.type === 'items_percent') {
+                document.getElementById('f-items-default-pct').value = cfg.default_percentage || 15;
+                if (Array.isArray(cfg.items)) {
+                    document.querySelectorAll('.product-item-chk').forEach(chk => {
+                        const itemMatch = cfg.items.find(i => String(i.item_id) === String(chk.value) || (i.name && i.name.toLowerCase() === (chk.dataset.name || '').toLowerCase()));
+                        chk.checked = !!itemMatch;
+                        const pctInput = document.querySelector(`.product-item-pct[data-id="${chk.value}"]`);
+                        if (pctInput && itemMatch) pctInput.value = itemMatch.discount_percent ?? itemMatch.discount_percentage ?? '';
+                    });
+                }
+            } else if (p.type === 'free_delivery') {
+                document.getElementById('f-deliv-zone').value = cfg.allowed_zone || '';
+            } else if (p.type === 'bogo') {
+                document.getElementById('f-bogo-buy-item').value = cfg.buy_item || cfg.buy_item_id || '';
+                document.getElementById('f-bogo-free-item').value = cfg.get_item || cfg.free_item_id || '';
+                document.getElementById('f-bogo-buy-qty').value = cfg.min_qty || cfg.buy_quantity || 1;
+                document.getElementById('f-bogo-repeat').value = String(cfg.repeatable ?? true);
+            } else if (p.type === 'cart_fixed') {
+                document.getElementById('f-fixed-amount').value = cfg.discount_amount ?? cfg.amount ?? 50;
+            } else if (p.type === 'payment_method') {
+                document.getElementById('f-pay-method').value = (cfg.payment_methods && cfg.payment_methods[0]) || cfg.payment_method || 'cash';
+                document.getElementById('f-pay-discount').value = cfg.discount_amount ?? cfg.reward_amount ?? 20;
+            } else if (p.type === 'free_item') {
+                document.getElementById('f-freeitem-select').value = cfg.free_item_name || cfg.free_item_id || '';
+                document.getElementById('f-freeitem-max').value = cfg.max_free_items || 1;
+            }
+        }
+
+        window.editPromotion = (id) => {
+            const promo = allPromotions.find(p => p.id === id);
+            if (!promo) return;
+            openEditorForType(promo.type, promo);
+        };
+
+        function initLivePreviewListeners() {
+            const headlineInput = document.getElementById('input-headline');
+            const descInput = document.getElementById('input-description');
+            const minAmountInput = document.getElementById('cond-min-amount');
+            const clientTypeSelect = document.getElementById('cond-client-type');
+
+            [headlineInput, descInput, minAmountInput, clientTypeSelect].forEach(input => {
+                input?.addEventListener('input', syncLiveCardPreview);
+            });
+        }
+
+        function syncLiveCardPreview() {
+            const headline = document.getElementById('input-headline').value || 'SPECIAL DEAL';
+            const desc = document.getElementById('input-description').value || 'Special offer on your order.';
+            const minAmount = document.getElementById('cond-min-amount').value;
+            const clientType = document.getElementById('cond-client-type').value;
+
+            document.getElementById('prev-headline').textContent = headline;
+            document.getElementById('prev-desc').textContent = desc;
+
+            document.getElementById('prev-pill-rule').textContent = minAmount ? `Min: $${minAmount}` : 'No Min Order';
+
+            const clientLabels = {
+                'any': 'All Clients',
+                'new_customers': 'New Customers',
+                'first_order': 'First Order',
+                'returning_customers': 'Returning Clients'
+            };
+            document.getElementById('prev-pill-client').textContent = clientLabels[clientType] || 'All Clients';
+        }
+
+        window.savePromotion = async () => {
+            if (!activeOwnerId) {
+                showToast("No active restaurant selected.", "error");
+                return;
+            }
+
+            const id = document.getElementById('edit-promo-id').value;
+            const type = document.getElementById('edit-promo-type').value;
+            const name = document.getElementById('input-promo-name').value.trim();
+            const headline = document.getElementById('input-headline').value.trim();
+            const description = document.getElementById('input-description').value.trim();
+            const imageUrl = document.getElementById('input-image-url').value.trim();
+
+            if (!name || !headline) {
+                showToast("Please fill in Internal Name and Headline.", "error");
+                return;
+            }
+
+            let config = {};
+            if (type === 'cart_percent') {
+                const pct = parseFloat(document.getElementById('f-cart-pct').value);
+                const max = parseFloat(document.getElementById('f-cart-max').value);
+                if (!pct || pct <= 0) { showToast("Enter a valid discount percentage.", "error"); return; }
+                config = {
+                    discount_percent: pct,
+                    percentage: pct,
+                    max_discount: isNaN(max) ? null : max
+                };
+            } else if (type === 'items_percent') {
+                const defaultPct = parseFloat(document.getElementById('f-items-default-pct').value) || 15;
+                const selectedItems = [];
+                document.querySelectorAll('.product-item-chk:checked').forEach(chk => {
+                    const pctVal = parseFloat(document.querySelector(`.product-item-pct[data-id="${chk.value}"]`)?.value) || defaultPct;
+                    selectedItems.push({
+                        item_id: chk.value,
+                        id: chk.value,
+                        name: chk.dataset.name,
+                        item_name: chk.dataset.name,
+                        discount_percent: pctVal,
+                        discount_percentage: pctVal
+                    });
+                });
+                if (selectedItems.length === 0) {
+                    showToast("Please select at least one menu item for this promotion.", "error");
+                    return;
+                }
+                config = { default_percentage: defaultPct, items: selectedItems };
+            } else if (type === 'free_delivery') {
+                config = { allowed_zone: document.getElementById('f-deliv-zone').value.trim() || null };
+            } else if (type === 'bogo') {
+                const buyItemId = document.getElementById('f-bogo-buy-item').value;
+                const freeItemId = document.getElementById('f-bogo-free-item').value;
+                const buyQty = parseInt(document.getElementById('f-bogo-buy-qty').value) || 1;
+                const repeat = document.getElementById('f-bogo-repeat').value === 'true';
+
+                if (!buyItemId || !freeItemId) {
+                    showToast("Select both qualifying product and free product.", "error");
+                    return;
+                }
+
+                // The menu engine matches on both name and id.
+                const buyItemObj = currentMenuProducts.find(p => String(p.id) === String(buyItemId) || p.name === buyItemId);
+                const freeItemObj = currentMenuProducts.find(p => String(p.id) === String(freeItemId) || p.name === freeItemId);
+
+                config = {
+                    buy_item: buyItemObj?.name || buyItemId,
+                    get_item: freeItemObj?.name || freeItemId,
+                    buy_item_id: buyItemId,
+                    free_item_id: freeItemId,
+                    min_qty: buyQty,
+                    buy_quantity: buyQty,
+                    repeatable: repeat
+                };
+            } else if (type === 'cart_fixed') {
+                const amount = parseFloat(document.getElementById('f-fixed-amount').value);
+                if (!amount || amount <= 0) { showToast("Enter a valid discount amount.", "error"); return; }
+                config = {
+                    discount_amount: amount,
+                    amount: amount
+                };
+            } else if (type === 'payment_method') {
+                const method = document.getElementById('f-pay-method').value;
+                const reward = parseFloat(document.getElementById('f-pay-discount').value);
+                if (!reward || reward <= 0) { showToast("Enter a valid reward discount amount.", "error"); return; }
+                config = {
+                    payment_methods: [method],
+                    payment_method: method,
+                    discount_amount: reward,
+                    reward_amount: reward
+                };
+            } else if (type === 'free_item') {
+                const itemId = document.getElementById('f-freeitem-select').value;
+                const maxFree = parseInt(document.getElementById('f-freeitem-max').value) || 1;
+                if (!itemId) { showToast("Select a free gift item.", "error"); return; }
+                const foundItem = currentMenuProducts.find(p => String(p.id) === String(itemId) || p.name === itemId);
+                const giftName = foundItem?.name || itemId;
+                config = {
+                    free_item_name: giftName,
+                    free_item_id: itemId,
+                    item_name: giftName,
+                    max_free_items: maxFree
+                };
+            }
+
+            const minAmount = parseFloat(document.getElementById('cond-min-amount').value);
+            const clientType = document.getElementById('cond-client-type').value;
+            const orderType = document.getElementById('cond-order-type').value;
+            const couponCode = document.getElementById('cond-coupon-code').value.trim().toUpperCase();
+            const startDate = null;
+            const endDate = null;
+
+            const conditions = {
+                min_order_amount: isNaN(minAmount) ? null : minAmount,
+                min_amount: isNaN(minAmount) ? null : minAmount,
+                client_type: clientType,
+                order_types: orderType === 'all' ? ['pickup', 'delivery'] : [orderType],
+                order_type: orderType,
+                custom_coupon: couponCode || null,
+                coupon_code: couponCode || null,
+                start_date: startDate,
+                end_date: endDate
+            };
+
+            const payload = {
+                user_id: activeOwnerId,
+                name,
+                headline,
+                description,
+                image_url: imageUrl || null,
+                type,
+                config,
+                conditions,
+                is_active: false // New promotions start inactive.
+            };
+
+            let res;
+            if (id) {
+                const existing = allPromotions.find(p => p.id === id);
+                if (existing) payload.is_active = existing.is_active;
+                res = await sb.from('menutech_promotions').update(payload).eq('id', id);
+            } else {
+                res = await sb.from('menutech_promotions').insert(payload);
+            }
+
+            if (res.error) {
+                showToast("Error saving promotion: " + res.error.message, "error");
+            } else {
+                showToast("Promotion saved successfully (set to Inactive by default).", "success");
+                window.MTActivity?.log('promotion_saved', `${id ? 'Updated' : 'Created'} promotion ${name || ''}`.trim(), {
+                    restaurantId: activeOwnerId,
+                    restaurantName: activeOwnerProfile?.username || null
+                });
+                closeEditorModal();
+                await loadPromotionsForActiveOwner();
+            }
+        };
+
+        window.openPublicPreviewModal = () => {
+            const modal = document.getElementById('modal-public-preview');
+            const container = document.getElementById('menu-promos-container');
+            modal.classList.remove('hidden');
+
+            const activePromos = allPromotions.filter(p => p.is_active);
+            if (!activePromos.length) {
+                container.innerHTML = `
+                    <div style="padding: 24px; text-align: center; background: var(--input); border: 1px solid var(--border); border-radius: 18px; color: var(--text-dim); font-size: 0.85rem;">
+                        No active promotions currently. Turn on the toggle switch on any promotion in your dashboard to display it to diners.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = activePromos.map(p => `
+                <div style="background: #11141a; color: #fff; border-radius: 18px; padding: 18px; display: flex; gap: 16px; align-items: center; border: 1px solid rgba(255,255,255,0.1);">
+                    ${p.image_url ? `<img src="${window.optimizeCloudinaryUrl(p.image_url, { width: 160, height: 160, crop: 'fill' })}" ${window.buildCloudinarySrcSet(p.image_url, [64, 128, 192], { height: 160, crop: 'fill' }) ? `srcset="${window.buildCloudinarySrcSet(p.image_url, [64, 128, 192], { height: 160, crop: 'fill' })}" sizes="64px"` : ''} style="width: 64px; height: 64px; border-radius: 12px; object-fit: cover;" loading="lazy" decoding="async">` : ''}
+                    <div>
+                        <div style="font-family:'Outfit'; font-weight:800; font-size: 1.15rem; color: var(--orange);">${p.headline}</div>
+                        <div style="font-size: 0.8rem; color: #cbd5e1; margin-top: 2px;">${p.description || formatPromoBenefit(p)}</div>
+                        <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 4px;">${formatPromoConditions(p)}</div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        window.closePublicPreviewModal = () => {
+            document.getElementById('modal-public-preview').classList.add('hidden');
+        };
+
+        function initUploadHandlers() {
+            const dropzone = document.getElementById('img-dropzone');
+            const fileInput = document.getElementById('file-img-input');
+
+            dropzone.onclick = () => fileInput.click();
+            fileInput.onchange = (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    uploadImageToCloudinary(e.target.files[0]);
+                }
+            };
+
+            dropzone.ondragover = (e) => { e.preventDefault(); dropzone.style.borderColor = 'var(--orange)'; };
+            dropzone.ondragleave = () => { dropzone.style.borderColor = 'var(--border)'; };
+            dropzone.ondrop = (e) => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--border)';
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    uploadImageToCloudinary(e.dataTransfer.files[0]);
+                }
+            };
+        }
+
+        async function uploadImageToCloudinary(file) {
+            showToast("Uploading image...", "info");
+            try {
+                const data = await window.MTCloudinary.upload(file, {
+                    cloudName: MT_CONFIG.CLOUDINARY.CLOUD_NAME,
+                    uploadPreset: MT_CONFIG.CLOUDINARY.UPLOAD_PRESET,
+                    maxDimension: 1920,
+                    quality: 0.82
+                });
+                if (data.secure_url) {
+                    document.getElementById('input-image-url').value = data.secure_url;
+                    updateImagePreview(data.secure_url);
+
+                    // Mirror the upload into the gallery table.
+                    if (activeOwnerId) {
+                        await sb.from('galeria').insert({
+                            user_id: activeOwnerId,
+                            domain: activeOwnerProfile?.domain || null,
+                            image_url: data.secure_url
+                        });
+                        await loadGalleryImages();
+                    }
+
+                    showToast("Image uploaded successfully.", "success");
+                } else {
+                    showToast("Upload failed: " + (data.error?.message || "Unknown error"), "error");
+                }
+            } catch(e) {
+                showToast("Upload failed: " + e.message, "error");
+            }
+        }
+
+        function initTheme() {
+            if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+            document.getElementById('theme-toggle').onclick = () => {
+                document.body.classList.toggle('dark-mode');
+                localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+            };
+
+            document.getElementById('sidebar-tab')?.addEventListener('click', () => {
+                document.getElementById('sidebar-container').classList.toggle('collapsed');
+            });
+
+            const pill = document.getElementById('user-display-pill');
+            pill.onclick = (e) => { e.stopPropagation(); pill.classList.toggle('active'); };
+            document.addEventListener('click', () => pill.classList.remove('active'));
+
+            window.logout = async () => { await sb.auth.signOut({ scope: "local" }); location.href = "index.html"; };
+        }
+    </script>
+    <script src="i18n.js"></script>
+</body>
+</html>
