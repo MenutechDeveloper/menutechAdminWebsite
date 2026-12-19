@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menutech Promotions</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --orange: #ea580c;
+      --red: #b91c1c;
+      --green: #15803d;
+      --amber: #92400e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(1200px 600px at 15% 0%, #1e293b 0%, #0f172a 55%, #020617 100%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 32px 28px 26px;
+      box-shadow: 0 30px 60px -20px rgba(2, 6, 23, 0.7);
+    }
+    .brand {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      color: var(--orange);
+      margin-bottom: 22px;
+    }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .field { margin-bottom: 14px; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12); background: #fff; }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--orange);
+      color: #fff;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.15s, opacity 0.15s;
+    }
+    button:hover { filter: brightness(1.06); }
+    button:disabled { opacity: 0.6; cursor: default; }
+    button.secondary { background: #f1f5f9; color: var(--text); margin-top: 10px; }
+    .msg { font-size: 0.82rem; line-height: 1.45; margin-top: 14px; min-height: 1em; }
+    .msg.err { color: var(--red); }
+    .msg.ok { color: var(--green); }
+    .msg.warn { color: var(--amber); }
+    .session { display: none; }
+    .session p { font-size: 0.86rem; line-height: 1.5; color: var(--muted); margin-bottom: 18px; }
+    .session strong { color: var(--text); }
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: -2px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">Menutech Promotions</div>
+
+    <form id="login-form" hidden>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="pass">Contraseña</label>
+        <input id="pass" type="password" autocomplete="current-password" required>
+      </div>
+      <button id="btn" type="submit">Entrar</button>
+    </form>
+
+    <div id="session-box" class="session">
+      <p>Sesión iniciada como <strong id="session-user"></strong><br><span id="session-role"></span></p>
+      <button id="open-btn" type="button">Abrir Promotions</button>
+      <button id="logout-btn" type="button" class="secondary">Cerrar sesión</button>
+    </div>
+
+    <p id="msg" class="msg"></p>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js";
+    import { MT_CONFIG } from "./config.js";
+
+    const sb = createClient(MT_CONFIG.SUPABASE_URL, MT_CONFIG.SUPABASE_KEY);
+    const ALLOWED_ROLES = ["DEVELOPER"];
+
+    const msgEl = document.getElementById("msg");
+    const form = document.getElementById("login-form");
+    const btn = document.getElementById("btn");
+    const sessionBox = document.getElementById("session-box");
+
+    function show(text, kind = "err") {
+      msgEl.className = `msg ${kind}`;
+      msgEl.textContent = text;
+    }
+
+    async function readProfile() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return null;
+
+      const { data: profile, error } = await sb
+        .from("profiles")
+        .select("username, role")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (error) throw error;
+
+      return {
+        email: session.user.email,
+        username: profile?.username || session.user.email,
+        role: (profile?.role || "").trim().toUpperCase()
+      };
+    }
+
+    function showSession(profile) {
+      form.hidden = true;
+      sessionBox.style.display = "block";
+      document.getElementById("session-user").textContent = profile.username;
+      document.getElementById("session-role").textContent = `Rol: ${profile.role || "sin perfil"}`;
+    }
+
+    async function enter() {
+      const profile = await readProfile();
+      if (!profile) return false;
+
+      if (!ALLOWED_ROLES.includes(profile.role)) {
+        await sb.auth.signOut({ scope: "local" });
+        show("Esta sección es solo para desarrolladores.", "warn");
+        return false;
+      }
+
+      location.replace("promotions.html");
+      return true;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("pass").value;
+      if (!email || !password) {
+        show("Escribe tu email y contraseña.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Entrando…';
+      show("");
+
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+        show(error.message);
+        return;
+      }
+
+      try {
+        if (!(await enter())) {
+          btn.disabled = false;
+          btn.textContent = "Entrar";
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Entrar";
+        show("No se pudo verificar tu perfil: " + (err.message || err));
+      }
+    });
+
+    document.getElementById("open-btn").addEventListener("click", () => {
+      location.href = "promotions.html";
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await sb.auth.signOut({ scope: "local" });
+      sessionBox.style.display = "none";
+      form.hidden = false;
+      show("Sesión cerrada.", "ok");
+    });
+
+    (async () => {
+      try {
+        const profile = await readProfile();
+        if (profile && ALLOWED_ROLES.includes(profile.role)) {
+          showSession(profile);
+          if (new URLSearchParams(location.search).get("session_closed") === "1") {
+            show("Tu sesión se cerró. Vuelve a entrar.", "warn");
+          }
+          return;
+        }
+        if (profile) {
+          await sb.auth.signOut({ scope: "local" });
+          show("Esta sección es solo para desarrolladores.", "warn");
+        }
+      } catch (err) {
+        show("No se pudo verificar tu sesión: " + (err.message || err));
+      }
+
+      form.hidden = false;
+      if (new URLSearchParams(location.search).get("session_closed") === "1") {
+        show("Tu sesión se cerró. Vuelve a entrar.", "warn");
+      }
+    })();
+  </script>
+</body>
+</html>
