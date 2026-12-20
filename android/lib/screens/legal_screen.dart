@@ -103,6 +103,17 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
     }
   }
 
+  String get _assetPath {
+    switch (widget.document) {
+      case LegalDocument.privacy:
+        return 'assets/legal/privacy.html';
+      case LegalDocument.terms:
+        return 'assets/legal/terms.html';
+      case LegalDocument.accountDeletion:
+        return 'assets/legal/account-deletion.html';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -132,14 +143,21 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
           onNavigationRequest: (request) {
             final target = Uri.tryParse(request.url);
             if (target == null) return NavigationDecision.prevent;
-            final isSameDocument = target.host.endsWith('menutech.io');
-            if (isSameDocument) return NavigationDecision.navigate;
+            // Bundled pages and their internal links stay inside the WebView.
+            if (target.scheme == 'file' ||
+                target.scheme == 'about' ||
+                target.scheme == 'data') {
+              return NavigationDecision.navigate;
+            }
+            if (target.host.endsWith('menutech.io')) {
+              return NavigationDecision.navigate;
+            }
             launchUrl(target, mode: LaunchMode.externalApplication);
             return NavigationDecision.prevent;
           },
         ),
       )
-      ..loadRequest(Uri.parse(_url));
+      ..loadFlutterAsset(_assetPath);
   }
 
   void _reload() {
@@ -147,7 +165,7 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
       _hasError = false;
       _isLoading = true;
     });
-    _controller.loadRequest(Uri.parse(_url));
+    _controller.loadFlutterAsset(_assetPath);
   }
 
   Future<void> _openInBrowser() async {
@@ -256,8 +274,8 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
           const SizedBox(height: 8),
           Text(
             isEs
-                ? 'No pudimos cargar la versión completa. Este es un resumen. Necesitas conexión a internet para ver el documento completo.'
-                : 'We could not load the full version. This is a summary. An internet connection is needed to read the full document.',
+                ? 'No pudimos cargar la versión completa. Este es un resumen. Puedes abrir el documento completo en el navegador.'
+                : 'We could not load the full version. This is a summary. You can open the full document in the browser.',
             style: TextStyle(color: Colors.grey.shade700, height: 1.4),
           ),
           const SizedBox(height: 20),
