@@ -18,95 +18,40 @@ class LegalScreen extends StatefulWidget {
 
 class _LegalScreenState extends State<LegalScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-
   static const List<LegalDocument> _documents = LegalDocument.values;
+
+  late final TabController _tabController;
+  late final WebViewController _controller;
+
+  int _index = 0;
+  String _lang = 'en';
+  bool _isLoading = true;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
+    _index = _documents.indexOf(widget.initialDocument);
+    _lang = LanguageService.instance.currentLanguage.value;
+    LanguageService.instance.currentLanguage.addListener(_onLanguageChanged);
     _tabController = TabController(
       length: _documents.length,
       vsync: this,
-      initialIndex: _documents.indexOf(widget.initialDocument),
-    );
+      initialIndex: _index,
+    )..addListener(_onTabChanged);
+    _controller = _buildController();
+    _controller.loadRequest(Uri.parse(_urlFor(_documents[_index])));
   }
 
   @override
   void dispose() {
+    LanguageService.instance.currentLanguage.removeListener(_onLanguageChanged);
     _tabController.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: LanguageService.instance.currentLanguage,
-      builder: (context, lang, child) {
-        final isEs = lang == 'es';
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              isEs ? 'Legal y Privacidad' : 'Legal & Privacy',
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, fontFamily: 'Outfit'),
-            ),
-            centerTitle: true,
-            bottom: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              labelColor: const Color(0xFFFF9533),
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: const Color(0xFFFF9533),
-              tabs: [
-                Tab(text: isEs ? 'Privacidad' : 'Privacy'),
-                Tab(text: isEs ? 'Términos' : 'Terms'),
-                Tab(text: isEs ? 'Eliminar cuenta' : 'Delete account'),
-              ],
-            ),
-          ),
-          body: TabBarView(
-            controller: _tabController,
-            children: _documents
-                .map((doc) => _LegalDocumentView(document: doc, isSpanish: isEs))
-                .toList(),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _LegalDocumentView extends StatefulWidget {
-  const _LegalDocumentView({required this.document, required this.isSpanish});
-
-  final LegalDocument document;
-  final bool isSpanish;
-
-  @override
-  State<_LegalDocumentView> createState() => _LegalDocumentViewState();
-}
-
-class _LegalDocumentViewState extends State<_LegalDocumentView> {
-  late final WebViewController _controller;
-  bool _isLoading = true;
-  bool _hasError = false;
-
-  String get _url {
-    switch (widget.document) {
-      case LegalDocument.privacy:
-        return AppConfig.privacyPolicyUrl;
-      case LegalDocument.terms:
-        return AppConfig.termsOfServiceUrl;
-      case LegalDocument.accountDeletion:
-        return AppConfig.accountDeletionUrl;
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
+  WebViewController _buildController() {
+    return WebViewController()
       ..setJavaScriptMode(JavaScriptMode.disabled)
       ..setBackgroundColor(const Color(0xFFFFFCF0))
       ..setNavigationDelegate(
@@ -138,24 +83,46 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
             return NavigationDecision.prevent;
           },
         ),
-      )
-      ..loadRequest(Uri.parse(_url));
+      );
   }
 
-  void _reload() {
+  String _urlFor(LegalDocument document) {
+    switch (document) {
+      case LegalDocument.privacy:
+        return AppConfig.privacyPolicyUrl;
+      case LegalDocument.terms:
+        return AppConfig.termsOfServiceUrl;
+      case LegalDocument.accountDeletion:
+        return AppConfig.accountDeletionUrl;
+    }
+  }
+
+  void _onTabChanged() {
+    if (_tabController.index == _index) return;
+    _index = _tabController.index;
+    _loadDocument();
+  }
+
+  void _onLanguageChanged() {
+    final next = LanguageService.instance.currentLanguage.value;
+    if (next == _lang) return;
+    setState(() => _lang = next);
+  }
+
+  void _loadDocument() {
     setState(() {
-      _hasError = false;
       _isLoading = true;
+      _hasError = false;
     });
-    _controller.loadRequest(Uri.parse(_url));
+    _controller.loadRequest(Uri.parse(_urlFor(_documents[_index])));
   }
 
   Future<void> _openInBrowser() async {
-    final uri = Uri.parse(_url);
+    final uri = Uri.parse(_urlFor(_documents[_index]));
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.isSpanish
+        SnackBar(content: Text(_lang == 'es'
             ? 'No se pudo abrir el navegador.'
             : 'Could not open the browser.')),
       );
@@ -163,7 +130,7 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
   }
 
   Future<void> _contactSupport() async {
-    final isEs = widget.isSpanish;
+    final isEs = _lang == 'es';
     final subject = Uri.encodeComponent(isEs
         ? 'Solicitud de privacidad - App Menutech'
         : 'Privacy request - Menutech app');
@@ -177,30 +144,50 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_hasError) {
-      return _buildFallback();
-    }
-
-    return Stack(
-      children: [
-        WebViewWidget(controller: _controller),
-        if (_isLoading)
-          const Center(
-            child: CircularProgressIndicator(color: Color(0xFFFF9533)),
-          ),
-      ],
+    final isEs = _lang == 'es';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          isEs ? 'Legal y Privacidad' : 'Legal & Privacy',
+          style: const TextStyle(
+              fontWeight: FontWeight.bold, fontFamily: 'Outfit'),
+        ),
+        centerTitle: true,
+        bottom: TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          labelColor: const Color(0xFFFF9533),
+          unselectedLabelColor: Colors.grey,
+          indicatorColor: const Color(0xFFFF9533),
+          tabs: [
+            Tab(text: isEs ? 'Privacidad' : 'Privacy'),
+            Tab(text: isEs ? 'Términos' : 'Terms'),
+            Tab(text: isEs ? 'Eliminar cuenta' : 'Delete account'),
+          ],
+        ),
+      ),
+      body: _hasError
+          ? _buildFallback(isEs)
+          : Stack(
+              children: [
+                WebViewWidget(controller: _controller),
+                if (_isLoading)
+                  const Center(
+                    child: CircularProgressIndicator(color: Color(0xFFFF9533)),
+                  ),
+              ],
+            ),
     );
   }
 
-  Widget _buildFallback() {
-    final isEs = widget.isSpanish;
-    final title = switch (widget.document) {
+  Widget _buildFallback(bool isEs) {
+    final title = switch (_documents[_index]) {
       LegalDocument.privacy => isEs ? 'Política de Privacidad' : 'Privacy Policy',
       LegalDocument.terms => isEs ? 'Términos del Servicio' : 'Terms of Service',
       LegalDocument.accountDeletion =>
         isEs ? 'Eliminación de cuenta' : 'Account deletion',
     };
-    final points = switch (widget.document) {
+    final points = switch (_documents[_index]) {
       LegalDocument.privacy => isEs
           ? const [
               'Recopilamos los datos de tu cuenta (nombre, correo), los pedidos y reservas del restaurante, y la dirección IP de la impresora que configures.',
@@ -279,7 +266,7 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
           ),
           const SizedBox(height: 8),
           SelectableText(
-            _url,
+            _urlFor(_documents[_index]),
             style: TextStyle(
               color: Colors.grey.shade600,
               fontSize: 12,
@@ -290,7 +277,7 @@ class _LegalDocumentViewState extends State<_LegalDocumentView> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: _reload,
+              onPressed: _loadDocument,
               icon: const Icon(Icons.refresh_rounded),
               label: Text(isEs ? 'REINTENTAR' : 'RETRY'),
               style: ElevatedButton.styleFrom(
