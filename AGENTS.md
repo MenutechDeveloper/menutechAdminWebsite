@@ -436,4 +436,7 @@ drawer; status actions keep the drawer open instead of jumping tabs.
   `lib/core/config.dart` and must match the Play Console entries. Do not put the WebView back inside a
   `TabBarView`/`PageView`: its horizontal drag recognizer took the gestures and the page would not
   scroll vertically, so only lateral tab swipes worked. Tabs now load the selected document in the
-  same WebView, and the page's language button is a plain link (JS is disabled).
+  same WebView, and the page's language button is a plain link (JS is disabled). Keep the `TabBar`
+  non-scrollable (`isScrollable: false`) and the page CSS with `overflow-x: hidden`; with the three
+  short labels there is then no horizontal scrollable anywhere in the legal screen, so a sideways
+  swipe can never move to another document.
