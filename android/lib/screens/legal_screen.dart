@@ -155,14 +155,15 @@ class _LegalScreenState extends State<LegalScreen>
         centerTitle: true,
         bottom: TabBar(
           controller: _tabController,
-          isScrollable: true,
+          isScrollable: false,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 8),
           labelColor: const Color(0xFFFF9533),
           unselectedLabelColor: Colors.grey,
           indicatorColor: const Color(0xFFFF9533),
           tabs: [
             Tab(text: isEs ? 'Privacidad' : 'Privacy'),
             Tab(text: isEs ? 'Términos' : 'Terms'),
-            Tab(text: isEs ? 'Eliminar cuenta' : 'Delete account'),
+            Tab(text: isEs ? 'Eliminar' : 'Delete'),
           ],
         ),
       ),
