@@ -190,6 +190,12 @@ to their bank is automatic afterwards. `stripe-webhook` stores `payment_mode`, `
   land hours in the past and every 10-minute timeout check cancelled online orders instantly.
   As a safety net, `docs/fix_order_accepted_at_timezone.sql` clamps `accepted_at >= created_at`
   with a DB trigger, and the web/admin/app timeout checks ignore `accepted_at < created_at`.
+- `docs/adminMenus.html` is the menu editor shown inside the Android WebView ("My Menu"), so it
+  must work at 360–430 px. A flex child holding inputs needs `min-width: 0`; without it the
+  input's intrinsic width pushes the row's icons outside the card (the dish delete icon used to
+  spill out). The `@media (max-width: 640px)` block trims the container/category/dish padding and
+  removes the 40 px `.dishes-container` indent so the three dish icons fit; the name, price and
+  description text must not be resized.
 
 ## Agents control: presence + activity history (`docs/control.html`)
 `control.html` ("Agents Control") is a read-only monitoring panel for **ADMIN / SUPERADMIN**
@@ -417,6 +423,17 @@ drawer; status actions keep the drawer open instead of jumping tabs.
 - Published from `docs/`: `privacy.html`, `terms.html`, `account-deletion.html`
   (`https://menutech.io/privacy.html`, `/terms.html`, `/account-deletion.html`), shared styles in
   `docs/assets/legal.css`. They must stay reachable without login: Play checks them at review time.
-- `lib/screens/legal_screen.dart` shows them in a WebView (JavaScript off, non-menutech.io links open
-  in the browser) with an offline summary fallback; URLs live in `lib/core/config.dart` and must
-  match the Play Console entries.
+- English is the canonical version and the one registered in Play Console. Each page links to a full
+  Spanish translation (`privacy-es.html`, `terms-es.html`, `account-deletion-es.html`) through the
+  globe button in the sticky top bar; the Spanish pages carry a "the English version prevails" note.
+  Do not add a Spanish summary block to the English pages.
+- Long documents use a sticky slim top bar, a "Contents" table of contents with in-page anchors, and
+  a "Back to top" link. Tables stack into labelled cards under 640 px (`data-label` on each `td`), so
+  the pages never scroll horizontally at 320-430 px. `html { scroll-behavior: smooth }` and
+  `scroll-margin-top` keep anchors below the sticky bar.
+- `lib/screens/legal_screen.dart` shows them in a single WebView with a `TabBar` (JavaScript off,
+  non-menutech.io links open in the browser) and an offline summary fallback; URLs live in
+  `lib/core/config.dart` and must match the Play Console entries. Do not put the WebView back inside a
+  `TabBarView`/`PageView`: its horizontal drag recognizer took the gestures and the page would not
+  scroll vertically, so only lateral tab swipes worked. Tabs now load the selected document in the
+  same WebView, and the page's language button is a plain link (JS is disabled).
