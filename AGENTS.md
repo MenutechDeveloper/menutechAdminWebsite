@@ -274,6 +274,31 @@ reactivated later.
   the app needs the same check in Flutter or a Supabase Auth ban (`ban_duration`) from an Edge
   Function using the service role.
 
+## Permanent account deletion (Google Play requirement)
+`docs/account-deletion.html` offers two choices: **suspend** (block access, keep the data) and
+**delete** (permanent). Both open a pre-written email; the admin replies and acts from
+`adminCustomer.html`.
+
+`docs/add_account_deletion.sql` adds `mt_purge_account_content(target)` and
+`mt_purge_account_profile(target)`. Both are SECURITY DEFINER, accept a service-role caller or an
+ADMIN/SUPERADMIN, and guard every table with `to_regclass` / `mt_has_column`, so a table that was
+never created does not break the run. The content purge deletes the restaurant rows (menus,
+templates, footers, tickets, physical menus, promotions, delivery, locations, forms, gallery,
+payment configs, Stripe links, activity) and **anonymizes** the customer data in orders and
+reservations (`customer_name` becomes "Deleted customer"; phone, email, address, notes and comments
+become NULL). Order and billing rows stay for accounting, as the legal page explains.
+
+`supabase/functions/account-deletion` is the only entry point. It validates the caller's JWT and
+role, refuses self-deletion and an ADMIN deleting a SUPERADMIN, runs the content purge, deletes the
+Auth user with `auth.admin.deleteUser` (removes email, password and sessions) and then removes the
+profile row. Deploy with JWT verification on (`supabase functions deploy account-deletion`); no extra
+secret is needed because Supabase injects the service-role key.
+
+`adminCustomer.html` has the **ELIMINAR** button; the admin must type the username to confirm. Keep
+the two actions separate: **DESACTIVAR** for "stops using it, keep the data", **ELIMINAR** only when
+the owner asked for deletion. Cloudinary images are not deleted by the function (their rows are), so
+purge them from the Cloudinary console if a full wipe is needed.
+
 ## Cloudinary images (`docs/cloudinary.js`)
 - Shared helpers: `optimizeCloudinaryUrl(url, {width,height,crop,quality})`,
   `buildCloudinarySrcSet(url, widths, options)`, `cloudinaryVideoPoster(url, {width})`, and

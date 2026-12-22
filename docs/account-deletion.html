@@ -42,21 +42,67 @@
 
 <main class="wrap" id="main">
 <section class="action-card" id="start" aria-labelledby="start-title">
-  <h2 id="start-title">Start your request now</h2>
-  <p>Deletion requests are handled by email so we can verify that the request comes from the account owner.
-  Tap the button: your email app opens with the request already written. Send it from the email address
+  <h2 id="start-title">Choose what happens to your account</h2>
+  <p>Requests are handled by email so we can verify that the request comes from the account owner.
+  Pick one option: your email app opens with the request already written. Send it from the email address
   registered on your Menutech account.</p>
-  <p><a class="btn-primary" href="mailto:development@menutech.info?subject=Account%20deletion%20request&body=Hello%20Menutech%20team%2C%0A%0AI%20request%20the%20deletion%20of%20my%20Menutech%20account%20and%20the%20data%20associated%20with%20it.%0A%0AAccount%20email%3A%0ARestaurant%20name%3A%0AAlso%20delete%20the%20restaurant%20data%20%28yes%2Fno%29%3A%0A%0AI%20understand%20that%20deleting%20the%20account%20is%20permanent%2C%20that%20menus%2C%20images%20and%20settings%20cannot%20be%20recovered%2C%20and%20that%20order%20and%20billing%20records%20required%20by%20law%20are%20kept%20in%20read-only%20form.%0A%0AThank%20you.">Email us to delete my account</a></p>
-  <p class="meta">If the button does not open your email app, write to
+  <div class="choice-grid">
+    <div class="choice choice-primary">
+      <h3>Delete my account and my data</h3>
+      <p>Permanent. We delete your profile, menus, images, templates and settings. Order and billing
+      records are kept without personal data, as explained below.</p>
+      <p><a class="btn-primary" href="mailto:development@menutech.info?subject=Account%20deletion%20request&body=Hello%20Menutech%20team%2C%0A%0AI%20request%20the%20deletion%20of%20my%20Menutech%20account%20and%20the%20data%20associated%20with%20it.%0A%0AAccount%20email%3A%0ARestaurant%20name%3A%0AAlso%20delete%20the%20restaurant%20data%20%28yes/no%29%3A%0A%0AI%20understand%20that%20deleting%20the%20account%20is%20permanent%2C%20that%20menus%2C%20images%20and%20settings%20cannot%20be%20recovered%2C%20and%20that%20order%20and%20billing%20records%20required%20by%20law%20are%20kept%20in%20read-only%20form.%0A%0AThank%20you.">Request permanent deletion</a></p>
+    </div>
+    <div class="choice">
+      <h3>Suspend my account and keep my data</h3>
+      <p>Your access is blocked and your data is kept, so you can come back later. We can reactivate the
+      account when you ask.</p>
+      <p><a class="btn-secondary" href="mailto:development@menutech.info?subject=Account%20deactivation%20request&body=Hello%20Menutech%20team%2C%0A%0AI%20want%20to%20stop%20using%20Menutech.%20Please%20deactivate%20my%20account%20and%20keep%20my%20data%20in%20case%20I%20come%20back.%0A%0AAccount%20email%3A%0ARestaurant%20name%3A%0A%0AI%20understand%20that%20my%20access%20will%20be%20blocked%2C%20that%20my%20menus%2C%20images%20and%20settings%20are%20kept%2C%20and%20that%20I%20can%20ask%20you%20to%20reactivate%20the%20account%20later.%0A%0AThank%20you.">Request suspension</a></p>
+    </div>
+  </div>
+  <p class="meta">If a button does not open your email app, write to
   <a href="mailto:development@menutech.info">development@menutech.info</a> with the subject
-  “Account deletion request”. We answer every request within 5 business days and complete the deletion
-  within 30 days.</p>
+  “Account deletion request” or “Account deactivation request”. We answer every request within
+  5 business days and complete it within 30 days.</p>
+</section>
+
+<section class="action-card" id="suspend-or-delete" aria-labelledby="suspend-or-delete-title">
+  <h2 id="suspend-or-delete-title">Suspend or delete: what is the difference</h2>
+  <table>
+    <tr class="table-head"><th>What happens</th><th>Suspend my account</th><th>Delete my account</th></tr>
+    <tr>
+      <td data-label="What happens">Access to Menutech</td>
+      <td data-label="Suspend my account">Blocked</td>
+      <td data-label="Delete my account">Removed, the account no longer exists</td>
+    </tr>
+    <tr>
+      <td data-label="What happens">Menus, images, templates and settings</td>
+      <td data-label="Suspend my account">Kept</td>
+      <td data-label="Delete my account">Deleted</td>
+    </tr>
+    <tr>
+      <td data-label="What happens">Can the account be reactivated?</td>
+      <td data-label="Suspend my account">Yes, ask us</td>
+      <td data-label="Delete my account">No</td>
+    </tr>
+    <tr>
+      <td data-label="What happens">Orders and billing records</td>
+      <td data-label="Suspend my account">Kept</td>
+      <td data-label="Delete my account">Kept without personal data</td>
+    </tr>
+    <tr>
+      <td data-label="What happens">Time to process</td>
+      <td data-label="Suspend my account">Up to 30 days</td>
+      <td data-label="Delete my account">Up to 30 days</td>
+    </tr>
+  </table>
 </section>
 
 <nav class="toc" id="contents" aria-label="Contents">
   <h2>Contents</h2>
   <ol>
-    <li><a href="#start">Start your request now</a></li>
+    <li><a href="#start">Choose what happens to your account</a></li>
+    <li><a href="#suspend-or-delete">Suspend or delete</a></li>
     <li><a href="#option-1-app">Option 1 — From the app</a></li>
     <li><a href="#option-2-email">Option 2 — By email</a></li>
     <li><a href="#what-we-delete">What we delete</a></li>
@@ -81,13 +127,13 @@
 
   <h2 id="option-2-email">Option 2 — By email</h2>
   <p>Send a message to
-  <a href="mailto:development@menutech.info?subject=Account%20deletion%20request&body=Hello%20Menutech%20team%2C%0A%0AI%20request%20the%20deletion%20of%20my%20Menutech%20account%20and%20the%20data%20associated%20with%20it.%0A%0AAccount%20email%3A%0ARestaurant%20name%3A%0AAlso%20delete%20the%20restaurant%20data%20%28yes%2Fno%29%3A%0A%0AI%20understand%20that%20deleting%20the%20account%20is%20permanent%2C%20that%20menus%2C%20images%20and%20settings%20cannot%20be%20recovered%2C%20and%20that%20order%20and%20billing%20records%20required%20by%20law%20are%20kept%20in%20read-only%20form.%0A%0AThank%20you.">development@menutech.info</a>
-  with the subject <em>“Account deletion request”</em>, from the email address registered on the account, and
-  include:</p>
+  <a href="mailto:development@menutech.info?subject=Account%20deletion%20request&body=Hello%20Menutech%20team%2C%0A%0AI%20request%20the%20deletion%20of%20my%20Menutech%20account%20and%20the%20data%20associated%20with%20it.%0A%0AAccount%20email%3A%0ARestaurant%20name%3A%0AAlso%20delete%20the%20restaurant%20data%20%28yes/no%29%3A%0A%0AI%20understand%20that%20deleting%20the%20account%20is%20permanent%2C%20that%20menus%2C%20images%20and%20settings%20cannot%20be%20recovered%2C%20and%20that%20order%20and%20billing%20records%20required%20by%20law%20are%20kept%20in%20read-only%20form.%0A%0AThank%20you.">development@menutech.info</a>
+  with the subject <em>“Account deletion request”</em> (or <em>“Account deactivation request”</em> if you only
+  want to suspend the account), from the email address registered on the account, and include:</p>
   <ul>
     <li>the name of the restaurant,</li>
     <li>the email address of the account, and</li>
-    <li>whether you also want the restaurant data deleted.</li>
+    <li>whether you want to delete the account or only suspend it.</li>
   </ul>
   <p>If you are not the account owner, we will ask the owner to confirm before deleting the account. This protects
   restaurants from unauthorized deletion.</p>
@@ -105,8 +151,20 @@ Also delete the restaurant data (yes/no):
 I understand that deleting the account is permanent, that menus, images and settings cannot be recovered, and that order and billing records required by law are kept in read-only form.
 
 Thank you.</pre>
+  <p>If you only want to suspend the account, use this text instead:</p>
+  <pre class="template">Hello Menutech team,
+
+I want to stop using Menutech. Please deactivate my account and keep my data in case I come back.
+
+Account email:
+Restaurant name:
+
+I understand that my access will be blocked, that my menus, images and settings are kept, and that I can ask you to reactivate the account later.
+
+Thank you.</pre>
 
   <h2 id="what-we-delete">What we delete</h2>
+  <p>These points apply to the deletion option. Suspension deletes nothing.</p>
   <ul>
     <li>Your user profile: name, email address, password hash, role and preferences.</li>
     <li>Your access to the restaurant, staff invitations you created and your in-app settings.</li>
@@ -129,14 +187,16 @@ Thank you.</pre>
     5 business days.</li>
     <li>We check that the message comes from the email address registered on the account. If it does not, we ask
     the account owner to confirm.</li>
-    <li>We delete the account and its data, and send you a confirmation, within 30 days from the day you sent
-    the request.</li>
+    <li><strong>If you chose suspension:</strong> we deactivate the account, your access is blocked and your data
+    is kept. We send you a confirmation and you can ask us to reactivate the account later.</li>
+    <li><strong>If you chose deletion:</strong> we delete the account and its data, and send you a confirmation,
+    within 30 days from the day you sent the request.</li>
   </ol>
 
   <h2 id="how-long">How long it takes</h2>
-  <p>We confirm your request within 5 business days and complete the deletion within 30 days from the day you
-  send it. If we need information from you, the 30 days start again when you reply. Data stored in encrypted
-  backups is removed when the backup cycle completes, within 90 days.</p>
+  <p>We confirm your request within 5 business days and complete it within 30 days from the day you send it.
+  If we need information from you, the 30 days start again when you reply. Data stored in encrypted backups is
+  removed when the backup cycle completes, within 90 days.</p>
 
   <h2 id="before-you-delete">Before you delete</h2>
   <ul>

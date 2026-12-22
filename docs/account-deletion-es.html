@@ -46,21 +46,67 @@
 </div>
 
 <section class="action-card" id="start" aria-labelledby="start-title">
-  <h2 id="start-title">Inicia tu solicitud ahora</h2>
-  <p>Las solicitudes de eliminación se tramitan por correo electrónico para poder verificar que la petición
-  procede del titular de la cuenta. Toca el botón: tu app de correo se abre con la solicitud ya escrita. Envíala
-  desde la dirección de correo registrada en tu cuenta de Menutech.</p>
-  <p><a class="btn-primary" href="mailto:development@menutech.info?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta&body=Hola%20equipo%20de%20Menutech%3A%0A%0ASolicito%20la%20eliminaci%C3%B3n%20de%20mi%20cuenta%20de%20Menutech%20y%20de%20los%20datos%20asociados.%0A%0ACorreo%20de%20la%20cuenta%3A%0ANombre%20del%20restaurante%3A%0AEliminar%20tambi%C3%A9n%20los%20datos%20del%20restaurante%20%28s%C3%AD%2Fno%29%3A%0A%0AEntiendo%20que%20la%20eliminaci%C3%B3n%20es%20permanente%2C%20que%20los%20men%C3%BAs%2C%20im%C3%A1genes%20y%20ajustes%20no%20se%20pueden%20recuperar%2C%20y%20que%20los%20registros%20de%20pedidos%20y%20facturaci%C3%B3n%20que%20exige%20la%20ley%20se%20conservan%20en%20modo%20de%20solo%20lectura.%0A%0AGracias.">Enviar correo para eliminar mi cuenta</a></p>
-  <p class="meta">Si el botón no abre tu app de correo, escribe a
+  <h2 id="start-title">Elige qué pasa con tu cuenta</h2>
+  <p>Las solicitudes se tramitan por correo electrónico para poder verificar que la petición procede del titular
+  de la cuenta. Elige una opción: tu app de correo se abre con la solicitud ya escrita. Envíala desde la
+  dirección de correo registrada en tu cuenta de Menutech.</p>
+  <div class="choice-grid">
+    <div class="choice choice-primary">
+      <h3>Eliminar mi cuenta y mis datos</h3>
+      <p>Permanente. Eliminamos tu perfil, menús, imágenes, plantillas y ajustes. Los registros de pedidos y
+      facturación se conservan sin datos personales, como se explica más abajo.</p>
+      <p><a class="btn-primary" href="mailto:development@menutech.info?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta&body=Hola%20equipo%20de%20Menutech%3A%0A%0ASolicito%20la%20eliminaci%C3%B3n%20de%20mi%20cuenta%20de%20Menutech%20y%20de%20los%20datos%20asociados.%0A%0ACorreo%20de%20la%20cuenta%3A%0ANombre%20del%20restaurante%3A%0AEliminar%20tambi%C3%A9n%20los%20datos%20del%20restaurante%20%28s%C3%AD%2Fno%29%3A%0A%0AEntiendo%20que%20la%20eliminaci%C3%B3n%20es%20permanente%2C%20que%20los%20men%C3%BAs%2C%20im%C3%A1genes%20y%20ajustes%20no%20se%20pueden%20recuperar%2C%20y%20que%20los%20registros%20de%20pedidos%20y%20facturaci%C3%B3n%20que%20exige%20la%20ley%20se%20conservan%20en%20modo%20de%20solo%20lectura.%0A%0AGracias.">Solicitar eliminación permanente</a></p>
+    </div>
+    <div class="choice">
+      <h3>Suspender mi cuenta y conservar mis datos</h3>
+      <p>Tu acceso se bloquea y tus datos se conservan, para que puedas volver más adelante. Podemos reactivar
+      la cuenta cuando lo pidas.</p>
+      <p><a class="btn-secondary" href="mailto:development@menutech.info?subject=Solicitud%20de%20desactivaci%C3%B3n%20de%20cuenta&body=Hola%20equipo%20de%20Menutech%3A%0A%0AQuiero%20dejar%20de%20usar%20Menutech.%20Por%20favor%2C%20desactiven%20mi%20cuenta%20y%20conserven%20mis%20datos%20por%20si%20vuelvo.%0A%0ACorreo%20de%20la%20cuenta%3A%0ANombre%20del%20restaurante%3A%0A%0AEntiendo%20que%20se%20bloquear%C3%A1%20mi%20acceso%2C%20que%20mis%20men%C3%BAs%2C%20im%C3%A1genes%20y%20configuraci%C3%B3n%20se%20conservan%2C%20y%20que%20puedo%20pedirles%20que%20reactiven%20la%20cuenta%20m%C3%A1s%20adelante.%0A%0AGracias.">Solicitar suspensión</a></p>
+    </div>
+  </div>
+  <p class="meta">Si un botón no abre tu app de correo, escribe a
   <a href="mailto:development@menutech.info">development@menutech.info</a> con el asunto
-  “Solicitud de eliminación de cuenta”. Respondemos todas las solicitudes en un plazo de 5 días hábiles y
-  completamos la eliminación en un plazo de 30 días.</p>
+  “Solicitud de eliminación de cuenta” o “Solicitud de desactivación de cuenta”. Respondemos todas las
+  solicitudes en un plazo de 5 días hábiles y las completamos en un plazo de 30 días.</p>
+</section>
+
+<section class="action-card" id="suspend-or-delete" aria-labelledby="suspend-or-delete-title">
+  <h2 id="suspend-or-delete-title">Suspender o eliminar: cuál es la diferencia</h2>
+  <table>
+    <tr class="table-head"><th>Qué pasa</th><th>Suspender mi cuenta</th><th>Eliminar mi cuenta</th></tr>
+    <tr>
+      <td data-label="Qué pasa">Acceso a Menutech</td>
+      <td data-label="Suspender mi cuenta">Bloqueado</td>
+      <td data-label="Eliminar mi cuenta">Eliminado, la cuenta deja de existir</td>
+    </tr>
+    <tr>
+      <td data-label="Qué pasa">Menús, imágenes, plantillas y ajustes</td>
+      <td data-label="Suspender mi cuenta">Se conservan</td>
+      <td data-label="Eliminar mi cuenta">Se eliminan</td>
+    </tr>
+    <tr>
+      <td data-label="Qué pasa">¿Se puede reactivar la cuenta?</td>
+      <td data-label="Suspender mi cuenta">Sí, pídenoslo</td>
+      <td data-label="Eliminar mi cuenta">No</td>
+    </tr>
+    <tr>
+      <td data-label="Qué pasa">Pedidos y registros de facturación</td>
+      <td data-label="Suspender mi cuenta">Se conservan</td>
+      <td data-label="Eliminar mi cuenta">Se conservan sin datos personales</td>
+    </tr>
+    <tr>
+      <td data-label="Qué pasa">Tiempo de tramitación</td>
+      <td data-label="Suspender mi cuenta">Hasta 30 días</td>
+      <td data-label="Eliminar mi cuenta">Hasta 30 días</td>
+    </tr>
+  </table>
 </section>
 
 <nav class="toc" id="contents" aria-label="Contenido">
   <h2>Contenido</h2>
   <ol>
-    <li><a href="#start">Inicia tu solicitud ahora</a></li>
+    <li><a href="#start">Elige qué pasa con tu cuenta</a></li>
+    <li><a href="#suspend-or-delete">Suspender o eliminar</a></li>
     <li><a href="#option-1-app">Opción 1 — Desde la app</a></li>
     <li><a href="#option-2-email">Opción 2 — Por correo electrónico</a></li>
     <li><a href="#what-we-delete">Qué eliminamos</a></li>
@@ -86,12 +132,13 @@
   <h2 id="option-2-email">Opción 2 — Por correo electrónico</h2>
   <p>Envía un mensaje a
   <a href="mailto:development@menutech.info?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta&body=Hola%20equipo%20de%20Menutech%3A%0A%0ASolicito%20la%20eliminaci%C3%B3n%20de%20mi%20cuenta%20de%20Menutech%20y%20de%20los%20datos%20asociados.%0A%0ACorreo%20de%20la%20cuenta%3A%0ANombre%20del%20restaurante%3A%0AEliminar%20tambi%C3%A9n%20los%20datos%20del%20restaurante%20%28s%C3%AD%2Fno%29%3A%0A%0AEntiendo%20que%20la%20eliminaci%C3%B3n%20es%20permanente%2C%20que%20los%20men%C3%BAs%2C%20im%C3%A1genes%20y%20ajustes%20no%20se%20pueden%20recuperar%2C%20y%20que%20los%20registros%20de%20pedidos%20y%20facturaci%C3%B3n%20que%20exige%20la%20ley%20se%20conservan%20en%20modo%20de%20solo%20lectura.%0A%0AGracias.">development@menutech.info</a>
-  con el asunto <em>“Solicitud de eliminación de cuenta”</em>, desde la dirección de correo registrada en la cuenta,
+  con el asunto <em>“Solicitud de eliminación de cuenta”</em> (o <em>“Solicitud de desactivación de cuenta”</em>
+  si solo quieres suspender la cuenta), desde la dirección de correo registrada en la cuenta,
   e incluye:</p>
   <ul>
     <li>el nombre del restaurante,</li>
     <li>la dirección de correo de la cuenta, y</li>
-    <li>si quieres que eliminemos también los datos del restaurante.</li>
+    <li>si quieres eliminar la cuenta o solo suspenderla.</li>
   </ul>
   <p>Si no eres el titular de la cuenta, pediremos al titular que confirme antes de eliminarla. Esto protege a los
   restaurantes frente a eliminaciones no autorizadas.</p>
@@ -109,8 +156,20 @@ Eliminar también los datos del restaurante (sí/no):
 Entiendo que la eliminación es permanente, que los menús, imágenes y ajustes no se pueden recuperar, y que los registros de pedidos y facturación que exige la ley se conservan en modo de solo lectura.
 
 Gracias.</pre>
+  <p>Si solo quieres suspender la cuenta, usa este texto:</p>
+  <pre class="template">Hola equipo de Menutech:
+
+Quiero dejar de usar Menutech. Por favor, desactiven mi cuenta y conserven mis datos por si vuelvo.
+
+Correo de la cuenta:
+Nombre del restaurante:
+
+Entiendo que se bloqueará mi acceso, que mis menús, imágenes y configuración se conservan, y que puedo pedirles que reactiven la cuenta más adelante.
+
+Gracias.</pre>
 
   <h2 id="what-we-delete">Qué eliminamos</h2>
+  <p>Estos puntos se aplican a la opción de eliminar. La suspensión no elimina nada.</p>
   <ul>
     <li>Tu perfil de usuario: nombre, dirección de correo, hash de la contraseña, rol y preferencias.</li>
     <li>Tu acceso al restaurante, las invitaciones de personal que creaste y tus ajustes en la app.</li>
@@ -134,14 +193,16 @@ Gracias.</pre>
     un plazo de 5 días hábiles.</li>
     <li>Comprobamos que el mensaje procede de la dirección de correo registrada en la cuenta. Si no es así, pedimos
     al titular que lo confirme.</li>
-    <li>Eliminamos la cuenta y sus datos, y te enviamos una confirmación, en un plazo de 30 días desde el día en
-    que enviaste la solicitud.</li>
+    <li><strong>Si elegiste suspender:</strong> desactivamos la cuenta, tu acceso queda bloqueado y tus datos se
+    conservan. Te enviamos una confirmación y puedes pedirnos que reactivemos la cuenta más adelante.</li>
+    <li><strong>Si elegiste eliminar:</strong> eliminamos la cuenta y sus datos, y te enviamos una confirmación,
+    en un plazo de 30 días desde el día en que enviaste la solicitud.</li>
   </ol>
 
   <h2 id="how-long">Cuánto tarda</h2>
-  <p>Confirmamos tu solicitud en un plazo de 5 días hábiles y completamos la eliminación en un plazo de 30 días
-  desde el día en que la envías. Si necesitamos información tuya, los 30 días vuelven a contar cuando respondas.
-  Los datos almacenados en copias de seguridad cifradas se eliminan cuando finaliza el ciclo de copias, en un plazo
+  <p>Confirmamos tu solicitud en un plazo de 5 días hábiles y la completamos en un plazo de 30 días desde el día en
+  que la envías. Si necesitamos información tuya, los 30 días vuelven a contar cuando respondas. Los datos
+  almacenados en copias de seguridad cifradas se eliminan cuando finaliza el ciclo de copias, en un plazo
   de 90 días.</p>
 
   <h2 id="before-you-delete">Antes de eliminar</h2>

@@ -125,6 +125,8 @@
         .btn-del { background: rgba(239, 68, 68, 0.1); color: var(--error); }
         .btn-reactivate { background: rgba(5, 150, 105, 0.12); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.3); }
         .btn-reactivate:hover { background: var(--success); color: #fff; }
+        .btn-purge { background: #b91c1c; color: #fff; }
+        .btn-purge:hover { background: #991b1b; }
         .badge-suspended { background: rgba(239, 68, 68, 0.12); color: var(--error); border: 1px solid rgba(239, 68, 68, 0.3); margin-left: 8px; }
         .btn-access { background: rgba(139, 92, 246, 0.1); color: var(--dev); }
         .btn-pass { background: rgba(255, 149, 51, 0.12); color: var(--orange); border: 1px solid rgba(255, 149, 51, 0.3); }
@@ -363,7 +365,7 @@
                             </select>
                         ` : `<span class="badge badge-${u.role}">${u.role}</span>`}
                     </div>
-                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button>${canEdit && !isSelf ? `<button class="btn ${isDeactivated ? 'btn-reactivate' : 'btn-del'}" onclick="toggleUserDeactivation('${u.id}', ${isDeactivated})">${isDeactivated ? 'REACTIVAR' : 'DESACTIVAR'}</button>` : ''}</div>
+                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button>${canEdit && !isSelf ? `<button class="btn ${isDeactivated ? 'btn-reactivate' : 'btn-del'}" onclick="toggleUserDeactivation('${u.id}', ${isDeactivated})">${isDeactivated ? 'REACTIVAR' : 'DESACTIVAR'}</button><button class="btn btn-purge" onclick="deleteUserAccount('${u.id}')">ELIMINAR</button>` : ''}</div>
                 </div>`;
             }).join('');
         }
@@ -480,6 +482,45 @@
                 `${isDeactivated ? 'Reactivated' : 'Deactivated'} ${target}`,
                 { restaurantId: null, restaurantName: null }
             );
+            loadAllUsers();
+        };
+
+        window.deleteUserAccount = async (id) => {
+            const username = (document.getElementById(`user-${id}`)?.value || '').trim();
+
+            const typed = prompt(
+                `Esto elimina la cuenta de "${username}" y sus datos de forma permanente. No se puede deshacer.\n\n` +
+                `Se borran el menú, la web, el footer, los tickets, las promociones, la galería y la cuenta. ` +
+                `Los pedidos y la facturación se conservan sin datos personales.\n\n` +
+                `Escribe el nombre del usuario para confirmar:`
+            );
+            if (typed === null) return;
+            if (typed.trim() !== username) {
+                window.showToast("El nombre no coincide. No se eliminó nada.", "error");
+                return;
+            }
+
+            const { data, error } = await sb.functions.invoke('account-deletion', {
+                body: { target_user_id: id }
+            });
+
+            if (error) {
+                let message = error.message || "No se pudo eliminar la cuenta";
+                try {
+                    const body = await error.context.json();
+                    if (body?.error) message = body.error;
+                } catch { /* keep the generic message */ }
+                window.showToast(message, "error");
+                return;
+            }
+
+            if (data?.error) {
+                window.showToast(data.error, "error");
+                return;
+            }
+
+            window.showToast("Cuenta eliminada", "success");
+            window.MTActivity?.log('account_deleted', `Deleted ${data?.username || username}`, { restaurantId: null, restaurantName: null });
             loadAllUsers();
         };
 
