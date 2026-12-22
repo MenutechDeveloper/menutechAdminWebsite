@@ -119,10 +119,13 @@
         .controls input, .controls select { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-size: 0.8rem; }
         .controls input:focus { border-color: var(--orange); outline: none; }
 
-        .actions { display: flex; gap: 10px; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
         .btn { padding: 12px 18px; border-radius: 14px; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: 0.3s; border: none; text-transform: uppercase; }
         .btn-save { background: var(--orange); color: #000; }
         .btn-del { background: rgba(239, 68, 68, 0.1); color: var(--error); }
+        .btn-reactivate { background: rgba(5, 150, 105, 0.12); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.3); }
+        .btn-reactivate:hover { background: var(--success); color: #fff; }
+        .badge-suspended { background: rgba(239, 68, 68, 0.12); color: var(--error); border: 1px solid rgba(239, 68, 68, 0.3); margin-left: 8px; }
         .btn-access { background: rgba(139, 92, 246, 0.1); color: var(--dev); }
         .btn-pass { background: rgba(255, 149, 51, 0.12); color: var(--orange); border: 1px solid rgba(255, 149, 51, 0.3); }
         .btn-pass:hover { background: var(--orange); color: #000; }
@@ -334,10 +337,13 @@
         function renderList(users, targetId, isAdminView) {
             const list = document.getElementById(targetId);
             const canEdit = isAdminView;
-            list.innerHTML = (users || []).map(u => `
+            list.innerHTML = (users || []).map(u => {
+                const isDeactivated = u.is_deactivated === true;
+                const isSelf = user && u.id === user.id;
+                return `
                 <div class="user-card">
                     <div class="user-info">
-                        <h3>${u.username || 'No Name'}</h3>
+                        <h3>${u.username || 'No Name'}${isDeactivated ? '<span class="badge badge-suspended">Suspendida</span>' : ''}</h3>
                         <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 500; margin-top: 2px;">${u.email || ''}</div>
                         ${u.domain ? `<div style="font-size: 0.75rem; color: var(--orange); font-weight: 600;">${u.domain}</div>` : ''}
                     </div>
@@ -357,8 +363,9 @@
                             </select>
                         ` : `<span class="badge badge-${u.role}">${u.role}</span>`}
                     </div>
-                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button></div>
-                </div>`).join('');
+                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button>${canEdit && !isSelf ? `<button class="btn ${isDeactivated ? 'btn-reactivate' : 'btn-del'}" onclick="toggleUserDeactivation('${u.id}', ${isDeactivated})">${isDeactivated ? 'REACTIVAR' : 'DESACTIVAR'}</button>` : ''}</div>
+                </div>`;
+            }).join('');
         }
 
         window.openCreateUserModal = () => {
@@ -448,6 +455,32 @@
                 window.showToast("User updated successfully", "success");
                 window.MTActivity?.log('user_updated', `Updated ${u || id} (${r})`, { restaurantId: null, restaurantName: null });
             }
+        };
+
+        window.toggleUserDeactivation = async (id, isDeactivated) => {
+            const target = (document.getElementById(`user-${id}`)?.value || '').trim() || id;
+            const message = isDeactivated
+                ? `¿Reactivar la cuenta de "${target}"?\n\nEl usuario podrá volver a entrar a la plataforma.`
+                : `¿Desactivar la cuenta de "${target}"?\n\nEl usuario no podrá entrar a la plataforma ni abrir sus módulos. La cuenta y sus datos se conservan, y puedes reactivarla cuando quieras.`;
+            if (!confirm(message)) return;
+
+            const { error } = await sb.rpc('mt_set_account_deactivation', {
+                target_user_id: id,
+                deactivate: !isDeactivated
+            });
+
+            if (error) {
+                window.showToast(error.message, "error");
+                return;
+            }
+
+            window.showToast(isDeactivated ? "Cuenta reactivada" : "Cuenta desactivada", "success");
+            window.MTActivity?.log(
+                isDeactivated ? 'account_reactivated' : 'account_deactivated',
+                `${isDeactivated ? 'Reactivated' : 'Deactivated'} ${target}`,
+                { restaurantId: null, restaurantName: null }
+            );
+            loadAllUsers();
         };
 
         window.manageGallery = (ownerId) => {

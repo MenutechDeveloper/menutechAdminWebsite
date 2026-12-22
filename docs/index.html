@@ -37,6 +37,15 @@
         .bg-mesh { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 0% 0%, rgba(255, 149, 51, 0.1) 0%, transparent 40%), radial-gradient(circle at 100% 100%, rgba(255, 149, 51, 0.05) 0%, transparent 40%); }
 
         #auth-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 4000; padding: 24px; }
+        #deactivated-modal { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); }
+        #deactivated-modal.hidden { display: none; }
+        .deactivated-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 32px; width: 100%; max-width: 460px; padding: 40px 32px; text-align: center; box-shadow: 0 24px 64px -12px rgba(0,0,0,0.5); animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        .deactivated-card .icon { font-size: 3rem; line-height: 1; margin-bottom: 16px; }
+        .deactivated-card h2 { font-family: 'Outfit', sans-serif; font-size: 1.7rem; margin-bottom: 12px; color: var(--text); }
+        .deactivated-card p { color: var(--text-dim); font-size: 0.95rem; font-weight: 500; line-height: 1.6; margin-bottom: 24px; }
+        .deactivated-card a { display: block; padding: 16px; border-radius: 20px; background: var(--orange); color: #000; font-weight: 700; text-decoration: none; word-break: break-all; }
+        .deactivated-close { margin-top: 16px; background: none; border: none; color: var(--text-dim); font-family: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .deactivated-close:hover { color: var(--orange); }
         .auth-card { background: var(--card); width: 100%; max-width: 440px; padding: 60px 45px; border-radius: 40px; border: 1.5px solid var(--border); box-shadow: 0 24px 64px -12px rgba(0,0,0,0.5); position: relative; text-align: center; animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         .auth-card h2 { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 700; margin-bottom: 12px; color: var(--text); }
@@ -200,6 +209,21 @@
             <div class="group"><label>New Password</label><input type="password" id="new-password"></div>
             <button id="btn-update-pass" class="btn-orange" onclick="updatePassword()">Update Password</button>
             <div id="update-pass-msg" style="margin-top:20px; font-size: 0.85rem;"></div>
+        </div>
+    </div>
+
+    <div id="deactivated-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="deactivated-title">
+        <div class="deactivated-card">
+            <div class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:56px;height:56px;color:var(--orange);">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <h2 id="deactivated-title"></h2>
+            <p id="deactivated-text"></p>
+            <a href="mailto:development@menutech.info">development@menutech.info</a>
+            <button type="button" class="deactivated-close" id="deactivated-close"></button>
         </div>
     </div>
 
@@ -379,6 +403,32 @@
             setTimeout(() => toast.remove(), 6000);
         };
 
+        const DEACTIVATED_COPY = {
+            en: {
+                title: 'Account suspended',
+                text: 'This account has been deactivated and cannot access the platform. Your data is still saved. If you want to use Menutech again, write to us and we will review it.',
+                close: 'Close'
+            },
+            es: {
+                title: 'Cuenta suspendida',
+                text: 'Esta cuenta ha sido desactivada y no puede acceder a la plataforma. Tus datos siguen guardados. Si quieres volver a usar Menutech, escríbenos y lo revisamos.',
+                close: 'Cerrar'
+            }
+        };
+
+        function showDeactivatedNotice() {
+            const lang = (window.MenutechI18n?.getLanguage?.() || localStorage.getItem('menutech_restaurant_language') || 'en').toLowerCase();
+            const copy = DEACTIVATED_COPY[lang] || DEACTIVATED_COPY.en;
+            const closeBtn = document.getElementById('deactivated-close');
+            document.getElementById('deactivated-title').textContent = copy.title;
+            document.getElementById('deactivated-text').textContent = copy.text;
+            closeBtn.textContent = copy.close;
+            closeBtn.onclick = () => document.getElementById('deactivated-modal').classList.add('hidden');
+            document.getElementById('auth-overlay').style.display = 'flex';
+            document.getElementById('deactivated-modal').classList.remove('hidden');
+        }
+        window.showDeactivatedNotice = showDeactivatedNotice;
+
         document.addEventListener('DOMContentLoaded', async () => {
             initTheme(); initEvents();
             checkSession().catch((error) => {
@@ -399,6 +449,10 @@
                 showToast('Your session was closed by an administrator.', 'warning');
                 window.history.replaceState(null, '', window.location.pathname);
             }
+            if (params.get('deactivated') === '1') {
+                showDeactivatedNotice();
+                window.history.replaceState(null, '', window.location.pathname);
+            }
 
             const { data: { session } } = await sb.auth.getSession();
             if (session) {
@@ -411,6 +465,12 @@
                 }
 
                 const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
+                if (profile && profile.is_deactivated === true) {
+                    await sb.auth.signOut();
+                    showDeactivatedNotice();
+                    if (window.revealPage) window.revealPage();
+                    return;
+                }
                 const pill = document.getElementById('user-display-pill');
                 const nameEl = document.getElementById('user-name'), roleEl = document.getElementById('user-role-label');
 
@@ -614,8 +674,18 @@
             const e = document.getElementById('login-email').value.trim(), p = document.getElementById('login-pass').value, m = document.getElementById('login-msg');
             if (!e || !p) { showToast("Please fill all fields.", "error"); return; }
             m.innerHTML = '<div class="loader"></div>';
-            const { error } = await sb.auth.signInWithPassword({ email: e, password: p });
-            if (error) { m.textContent = ""; showToast(error.message, "error"); } else location.reload();
+            const { data: authData, error } = await sb.auth.signInWithPassword({ email: e, password: p });
+            if (error) { m.textContent = ""; showToast(error.message, "error"); return; }
+
+            const { data: profile } = await sb.from('profiles').select('is_deactivated').eq('id', authData.user.id).maybeSingle();
+            if (profile && profile.is_deactivated === true) {
+                await sb.auth.signOut();
+                m.textContent = '';
+                showDeactivatedNotice();
+                return;
+            }
+
+            location.reload();
         }
 
         async function sendPasswordReset() {

@@ -249,6 +249,31 @@ per page load plus one tiny `session_revoked_at` read per visible minute (the fo
 check), and presence adds no database traffic. Do not add per-second polling or store full
 page payloads in `detail`; that is what the caps and retention are for.
 
+## Account deactivation (platform access)
+`docs/add_account_deactivation.sql` (idempotent) adds `profiles.is_deactivated` / `deactivated_at`,
+the `mt_set_account_deactivation(target_user_id, deactivate)` RPC (ADMIN/SUPERADMIN only, cannot
+target yourself, an ADMIN cannot deactivate a SUPERADMIN) and a trigger that stops a user from
+clearing the flag on their own row. Without the migration the UI and the guard fail open.
+
+This is **not** `profiles.is_suspended` (billing: hides the public menu/ordering widget while the
+owner can still enter) and **not** `session_revoked_at` (closes the current session only). A
+deactivated account still exists — menus, orders and billing are untouched — so it can be
+reactivated later.
+
+- `adminCustomer.html` shows a **DESACTIVAR / REACTIVAR** button per user (hidden on your own card)
+  and a red "Suspendida" badge. It calls the RPC and logs `account_deactivated` /
+  `account_reactivated` in the activity feed.
+- `docs/deactivationGuard.js` is loaded by `supabase.js`, so every page is covered without extra
+  tags. On load and once a minute while the tab is visible it reads the flag; when set it signs out
+  and sends the browser to `index.html?deactivated=1`.
+- `index.html` checks the flag on login and when restoring a session, signs out and shows the
+  "Account suspended" notice (EN/ES) with the contact email.
+- The RPC also sets `session_revoked_at` when that column exists, so non-owners are kicked out
+  immediately; owners are covered by the guard's minute check.
+- **The Android app does not check the flag.** Deactivation blocks the web platform only. Blocking
+  the app needs the same check in Flutter or a Supabase Auth ban (`ban_duration`) from an Edge
+  Function using the service role.
+
 ## Cloudinary images (`docs/cloudinary.js`)
 - Shared helpers: `optimizeCloudinaryUrl(url, {width,height,crop,quality})`,
   `buildCloudinarySrcSet(url, widths, options)`, `cloudinaryVideoPoster(url, {width})`, and
