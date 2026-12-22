@@ -125,6 +125,26 @@ article { background: #fff; border: 1px solid var(--line); border-radius: 12px; 
   box-shadow: 0 6px 18px rgba(255, 149, 51, 0.35);
 }
 .btn-primary:hover { background: #ff8614; }
+.btn-secondary {
+  display: inline-block;
+  max-width: 100%;
+  background: #fff;
+  color: #1f2328;
+  font-weight: 800;
+  text-decoration: none;
+  text-align: center;
+  padding: 13px 22px;
+  border: 2px solid var(--brand);
+  border-radius: 999px;
+  line-height: 1.25;
+}
+.btn-secondary:hover { background: var(--soft); }
+.choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0 6px; }
+.choice { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: #fff; }
+.choice-primary { border-color: var(--brand); background: var(--soft); }
+.choice h3 { margin-top: 0; }
+.choice p:last-child { margin-bottom: 0; }
+@media (max-width: 640px) { .choice-grid { grid-template-columns: 1fr; } }
 .template {
   background: #fafafa;
   border: 1px solid var(--line);

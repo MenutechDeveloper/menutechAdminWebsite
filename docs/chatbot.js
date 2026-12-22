@@ -681,7 +681,7 @@
                 <button class="mt-bot-btn-action" id="mt-btn-mic" title="Voice Input (Speech to Text)">
                     <i class="fa-solid fa-microphone"></i>
                 </button>
-                <input type="text" class="mt-bot-input" id="mt-bot-input" placeholder="Escribe un mensaje o habla..." autocomplete="off">
+                <input type="text" class="mt-bot-input" id="mt-bot-input" placeholder="Type a message or speak..." autocomplete="off">
                 <button class="mt-bot-btn-action mt-bot-btn-send" id="mt-btn-send" title="Send">
                     <i class="fa-solid fa-paper-plane"></i>
                 </button>

@@ -119,10 +119,15 @@
         .controls input, .controls select { width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-size: 0.8rem; }
         .controls input:focus { border-color: var(--orange); outline: none; }
 
-        .actions { display: flex; gap: 10px; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
         .btn { padding: 12px 18px; border-radius: 14px; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: 0.3s; border: none; text-transform: uppercase; }
         .btn-save { background: var(--orange); color: #000; }
         .btn-del { background: rgba(239, 68, 68, 0.1); color: var(--error); }
+        .btn-reactivate { background: rgba(5, 150, 105, 0.12); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.3); }
+        .btn-reactivate:hover { background: var(--success); color: #fff; }
+        .btn-purge { background: #b91c1c; color: #fff; }
+        .btn-purge:hover { background: #991b1b; }
+        .badge-suspended { background: rgba(239, 68, 68, 0.12); color: var(--error); border: 1px solid rgba(239, 68, 68, 0.3); margin-left: 8px; }
         .btn-access { background: rgba(139, 92, 246, 0.1); color: var(--dev); }
         .btn-pass { background: rgba(255, 149, 51, 0.12); color: var(--orange); border: 1px solid rgba(255, 149, 51, 0.3); }
         .btn-pass:hover { background: var(--orange); color: #000; }
@@ -198,48 +203,48 @@
 
     <div id="reset-modal" class="modal-overlay">
         <div class="modal-box">
-            <div class="modal-header">Restablecer Contraseña</div>
-            <div id="modal-user-info" class="modal-subtitle">Usuario</div>
+            <div class="modal-header">Reset Password</div>
+            <div id="modal-user-info" class="modal-subtitle">User</div>
             <div class="modal-body">
                 <div>
-                    <label for="modal-new-pass">Nueva Contraseña</label>
-                    <input type="password" id="modal-new-pass" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+                    <label for="modal-new-pass">New Password</label>
+                    <input type="password" id="modal-new-pass" placeholder="At least 6 characters" autocomplete="new-password">
                 </div>
                 <div>
-                    <label for="modal-confirm-pass">Confirmar Contraseña</label>
-                    <input type="password" id="modal-confirm-pass" placeholder="Repite la nueva contraseña" autocomplete="new-password">
+                    <label for="modal-confirm-pass">Confirm Password</label>
+                    <input type="password" id="modal-confirm-pass" placeholder="Repeat the new password" autocomplete="new-password">
                 </div>
             </div>
             <div class="modal-actions">
-                <button class="btn btn-cancel" onclick="closeResetModal()">CANCELAR</button>
-                <button class="btn btn-save" id="btn-submit-reset" onclick="submitResetPassword()">GUARDAR</button>
+                <button class="btn btn-cancel" onclick="closeResetModal()">CANCEL</button>
+                <button class="btn btn-save" id="btn-submit-reset" onclick="submitResetPassword()">SAVE</button>
             </div>
         </div>
     </div>
 
     <div id="create-user-modal" class="modal-overlay">
         <div class="modal-box">
-            <div class="modal-header">Nuevo Usuario</div>
-            <div class="modal-subtitle">Crear cuenta de acceso para la plataforma</div>
+            <div class="modal-header">New User</div>
+            <div class="modal-subtitle">Create a sign-in account for the platform</div>
             <div class="modal-body">
                 <div>
-                    <label for="new-user-username">Nombre / Restaurante</label>
-                    <input type="text" id="new-user-username" placeholder="Nombre visible">
+                    <label for="new-user-username">Name / Restaurant</label>
+                    <input type="text" id="new-user-username" placeholder="Display name">
                 </div>
                 <div>
-                    <label for="new-user-email">Correo Electrónico</label>
-                    <input type="email" id="new-user-email" placeholder="usuario@correo.com" autocomplete="off">
+                    <label for="new-user-email">Email</label>
+                    <input type="email" id="new-user-email" placeholder="user@example.com" autocomplete="off">
                 </div>
                 <div>
-                    <label for="new-user-pass">Contraseña (Mínimo 6 caracteres)</label>
+                    <label for="new-user-pass">Password (at least 6 characters)</label>
                     <input type="password" id="new-user-pass" placeholder="••••••••" autocomplete="new-password">
                 </div>
                 <div>
-                    <label for="new-user-domain">Dominio (opcional)</label>
-                    <input type="text" id="new-user-domain" placeholder="mirestaurante.com">
+                    <label for="new-user-domain">Domain (optional)</label>
+                    <input type="text" id="new-user-domain" placeholder="myrestaurant.com">
                 </div>
                 <div>
-                    <label for="new-user-role">Rol</label>
+                    <label for="new-user-role">Role</label>
                     <select id="new-user-role" style="width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text); font-weight: 700;">
                         <option value="owner">Owner</option>
                         <option value="admin">Admin</option>
@@ -252,8 +257,8 @@
                 </div>
             </div>
             <div class="modal-actions">
-                <button class="btn btn-cancel" onclick="closeCreateUserModal()">CANCELAR</button>
-                <button class="btn btn-save" id="btn-submit-create-user" onclick="submitCreateUser()">CREAR USUARIO</button>
+                <button class="btn btn-cancel" onclick="closeCreateUserModal()">CANCEL</button>
+                <button class="btn btn-save" id="btn-submit-create-user" onclick="submitCreateUser()">CREATE USER</button>
             </div>
         </div>
     </div>
@@ -334,10 +339,13 @@
         function renderList(users, targetId, isAdminView) {
             const list = document.getElementById(targetId);
             const canEdit = isAdminView;
-            list.innerHTML = (users || []).map(u => `
+            list.innerHTML = (users || []).map(u => {
+                const isDeactivated = u.is_deactivated === true;
+                const isSelf = user && u.id === user.id;
+                return `
                 <div class="user-card">
                     <div class="user-info">
-                        <h3>${u.username || 'No Name'}</h3>
+                        <h3>${u.username || 'No Name'}${isDeactivated ? '<span class="badge badge-suspended">Suspended</span>' : ''}</h3>
                         <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 500; margin-top: 2px;">${u.email || ''}</div>
                         ${u.domain ? `<div style="font-size: 0.75rem; color: var(--orange); font-weight: 600;">${u.domain}</div>` : ''}
                     </div>
@@ -357,8 +365,9 @@
                             </select>
                         ` : `<span class="badge badge-${u.role}">${u.role}</span>`}
                     </div>
-                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'Usuario').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button></div>
-                </div>`).join('');
+                    <div class="actions">${canEdit ? `<button class="btn btn-save" onclick="updateUser('${u.id}')">SAVE</button><button class="btn btn-pass" onclick="openResetModal('${u.id}', '${(u.username || u.domain || u.id || 'User').replace(/'/g, "\\'")}')">PASS</button>` : ''}<button class="btn btn-access" onclick="manageGallery('${u.id}')">GALLERY</button>${canEdit && !isSelf ? `<button class="btn ${isDeactivated ? 'btn-reactivate' : 'btn-del'}" onclick="toggleUserDeactivation('${u.id}', ${isDeactivated})">${isDeactivated ? 'REACTIVATE' : 'DEACTIVATE'}</button><button class="btn btn-purge" onclick="deleteUserAccount('${u.id}')">DELETE</button>` : ''}</div>
+                </div>`;
+            }).join('');
         }
 
         window.openCreateUserModal = () => {
@@ -383,7 +392,7 @@
             const btn = document.getElementById('btn-submit-create-user');
 
             if (!email || !password) {
-                window.showToast("Correo y contraseña son requeridos", "error");
+                window.showToast("Email and password are required", "error");
                 return;
             }
             if (password.length < 6) {
@@ -424,12 +433,12 @@
                     });
                 }
 
-                window.showToast("Usuario creado exitosamente", "success");
+                window.showToast("User created", "success");
                 window.MTActivity?.log('user_created', `Created ${role} ${username || email}`, { restaurantId: null, restaurantName: null });
                 closeCreateUserModal();
                 loadAllUsers();
             } catch (err) {
-                window.showToast(err.message || "Error al crear usuario", "error");
+                window.showToast(err.message || "Could not create the user", "error");
             } finally {
                 btn.disabled = false;
                 btn.textContent = "CREAR USUARIO";
@@ -450,6 +459,71 @@
             }
         };
 
+        window.toggleUserDeactivation = async (id, isDeactivated) => {
+            const target = (document.getElementById(`user-${id}`)?.value || '').trim() || id;
+            const message = isDeactivated
+                ? `Reactivate the account "${target}"?\n\nThe user will be able to sign in to the platform again.`
+                : `Deactivate the account "${target}"?\n\nThe user will not be able to sign in or open their modules. The account and its data are kept, and you can reactivate it at any time.`;
+            if (!confirm(message)) return;
+
+            const { error } = await sb.rpc('mt_set_account_deactivation', {
+                target_user_id: id,
+                deactivate: !isDeactivated
+            });
+
+            if (error) {
+                window.showToast(error.message, "error");
+                return;
+            }
+
+            window.showToast(isDeactivated ? "Account reactivated" : "Account deactivated", "success");
+            window.MTActivity?.log(
+                isDeactivated ? 'account_reactivated' : 'account_deactivated',
+                `${isDeactivated ? 'Reactivated' : 'Deactivated'} ${target}`,
+                { restaurantId: null, restaurantName: null }
+            );
+            loadAllUsers();
+        };
+
+        window.deleteUserAccount = async (id) => {
+            const username = (document.getElementById(`user-${id}`)?.value || '').trim();
+
+            const typed = prompt(
+                `This permanently deletes the account "${username}" and its data. It cannot be undone.\n\n` +
+                `The menu, website, footer, tickets, promotions, gallery and the account are deleted. ` +
+                `Orders and billing records are kept without personal data.\n\n` +
+                `Type the username to confirm:`
+            );
+            if (typed === null) return;
+            if (typed.trim() !== username) {
+                window.showToast("The name does not match. Nothing was deleted.", "error");
+                return;
+            }
+
+            const { data, error } = await sb.functions.invoke('account-deletion', {
+                body: { target_user_id: id }
+            });
+
+            if (error) {
+                let message = error.message || "Could not delete the account";
+                try {
+                    const body = await error.context.json();
+                    if (body?.error) message = body.error;
+                } catch { /* keep the generic message */ }
+                window.showToast(message, "error");
+                return;
+            }
+
+            if (data?.error) {
+                window.showToast(data.error, "error");
+                return;
+            }
+
+            window.showToast("Account deleted", "success");
+            window.MTActivity?.log('account_deleted', `Deleted ${data?.username || username}`, { restaurantId: null, restaurantName: null });
+            loadAllUsers();
+        };
+
         window.manageGallery = (ownerId) => {
             sessionStorage.setItem('mt_edit_owner_id', ownerId);
             location.href = 'adminWeb.html';
@@ -459,7 +533,7 @@
 
         window.openResetModal = (id, displayName) => {
             currentResetUserId = id;
-            document.getElementById('modal-user-info').textContent = displayName || 'Usuario';
+            document.getElementById('modal-user-info').textContent = displayName || 'User';
             document.getElementById('modal-new-pass').value = '';
             document.getElementById('modal-confirm-pass').value = '';
             document.getElementById('reset-modal').classList.add('active');
@@ -495,11 +569,11 @@
                 });
 
                 if (error) {
-                    window.showToast(error.message || "Error al comunicarse con el servidor", "error");
+                    window.showToast(error.message || "Could not reach the server", "error");
                 } else if (data && data.error) {
                     window.showToast(data.error, "error");
                 } else if (data && data.success) {
-                    window.showToast("Contraseña restablecida exitosamente", "success");
+                    window.showToast("Password reset", "success");
                     window.MTActivity?.log('password_reset', `Reset password for user ${currentResetUserId}`, { restaurantId: null, restaurantName: null });
                     window.closeResetModal();
                 } else {
