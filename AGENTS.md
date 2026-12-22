@@ -260,24 +260,38 @@ owner can still enter) and **not** `session_revoked_at` (closes the current sess
 deactivated account still exists — menus, orders and billing are untouched — so it can be
 reactivated later.
 
-- `adminCustomer.html` shows a **DESACTIVAR / REACTIVAR** button per user (hidden on your own card)
-  and a red "Suspendida" badge. It calls the RPC and logs `account_deactivated` /
-  `account_reactivated` in the activity feed.
+- `adminCustomer.html` shows a **DEACTIVATE / REACTIVATE** button per user (hidden on your own card)
+  and a red "Suspended" badge. It calls the RPC and logs `account_deactivated` /
+  `account_reactivated` in the activity feed. The admin panel is English-only.
 - `docs/deactivationGuard.js` is loaded by `supabase.js`, so every page is covered without extra
   tags. On load and once a minute while the tab is visible it reads the flag; when set it signs out
   and sends the browser to `index.html?deactivated=1`.
 - `index.html` checks the flag on login and when restoring a session, signs out and shows the
-  "Account suspended" notice (EN/ES) with the contact email.
+  English "Account suspended" notice with the contact email. Keep that notice in English: the
+  platform UI is English-only even though the legal pages have a Spanish translation.
 - The RPC also sets `session_revoked_at` when that column exists, so non-owners are kicked out
   immediately; owners are covered by the guard's minute check.
 - **The Android app does not check the flag.** Deactivation blocks the web platform only. Blocking
   the app needs the same check in Flutter or a Supabase Auth ban (`ban_duration`) from an Edge
   Function using the service role.
 
-## Permanent account deletion (Google Play requirement)
-`docs/account-deletion.html` offers two choices: **suspend** (block access, keep the data) and
-**delete** (permanent). Both open a pre-written email; the admin replies and acts from
-`adminCustomer.html`.
+## Account page and the Google Play deletion requirement
+Menutech accounts are created by administrators in `adminCustomer.html`; neither the web app nor the
+Android app has a sign-up flow. Google Play's account-deletion requirement applies when "your app
+allows users to create an account from within the app" (or directs users to an account-creation
+flow), so answer **No** to that question in the Data safety form. The requirement's only exemption
+(passive/enterprise device-management apps) does not apply, so keep the public page anyway.
+
+`docs/account-deletion.html` (and `-es.html`) is that public page. It explains that accounts are
+created and managed by Menutech, offers **cancel my service** (deactivation, data kept) as the
+normal path and **request deletion of my data** (permanent, by email) for erasure requests. Both
+open a pre-written email; the admin replies and acts from `adminCustomer.html`. Keep the
+`account-deletion.html` URL: the app's Settings -> Delete my account opens it and Play Console may
+point at it. The English page is canonical; the Spanish page is a courtesy translation.
+
+## Permanent account deletion (admin tool)
+`adminCustomer.html` has the **DELETE** button next to DEACTIVATE. Use DEACTIVATE for a customer
+who stops paying (data kept, account restorable) and DELETE only when the owner asked for erasure.
 
 `docs/add_account_deletion.sql` adds `mt_purge_account_content(target)` and
 `mt_purge_account_profile(target)`. Both are SECURITY DEFINER, accept a service-role caller or an
@@ -294,10 +308,8 @@ Auth user with `auth.admin.deleteUser` (removes email, password and sessions) an
 profile row. Deploy with JWT verification on (`supabase functions deploy account-deletion`); no extra
 secret is needed because Supabase injects the service-role key.
 
-`adminCustomer.html` has the **ELIMINAR** button; the admin must type the username to confirm. Keep
-the two actions separate: **DESACTIVAR** for "stops using it, keep the data", **ELIMINAR** only when
-the owner asked for deletion. Cloudinary images are not deleted by the function (their rows are), so
-purge them from the Cloudinary console if a full wipe is needed.
+The admin must type the username to confirm. Cloudinary images are not deleted by the function
+(their rows are), so purge them from the Cloudinary console if a full wipe is needed.
 
 ## Cloudinary images (`docs/cloudinary.js`)
 - Shared helpers: `optimizeCloudinaryUrl(url, {width,height,crop,quality})`,
@@ -481,12 +493,13 @@ drawer; status actions keep the drawer open instead of jumping tabs.
   module grid) linking Privacy Policy, Terms of Service and Delete your account, so the policies are
   reachable inside the platform itself. The contact address in all six legal pages is
   `development@menutech.info`.
-- `account-deletion.html` must stay **functional**, not just informative (Play reviews the flow):
-  the top action card and Option 2 are plain `mailto:` links with the request pre-written (subject +
-  body), so they work without JavaScript — the app WebView has JS disabled. A visible message
-  template covers devices with no mail app. The app's Settings → Delete my account opens a dialog
-  whose "Prepare email" button launches the same `mailto:` through `url_launcher`, and "Read policy"
-  opens the page, so the procedure described on the page is reachable and works.
+- `account-deletion.html` must stay **functional**, not just informative: the action card and the
+  cancel/delete buttons are plain `mailto:` links with the request pre-written (subject + body), so
+  they work without JavaScript — the app WebView has JS disabled. Visible message templates cover
+  devices with no mail app. The app's Settings → Delete my account opens a dialog whose "Prepare
+  email" button launches the same `mailto:` through `url_launcher`, and "Read policy" opens the page,
+  so the procedure described on the page is reachable and works. The page must keep saying that
+  accounts are created by Menutech and that cancellation is a request handled by the team.
 - Long documents use a sticky slim top bar, a "Contents" table of contents with in-page anchors, and
   a "Back to top" link. Tables stack into labelled cards under 640 px (`data-label` on each `td`), so
   the pages never scroll horizontally at 320-430 px. `html { scroll-behavior: smooth }` and

@@ -343,7 +343,7 @@
             <a href="laboratorio.html" class="bento-card hidden" id="card-lab">
                 <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:32px; height:32px;"><path d="M10 2v8L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45L14 10V2M8.5 2h7M7 16h10"/></svg></div>
                 <h3>Laboratorio</h3>
-                <p>Scanea QR y compila código</p>
+                <p>Scan QR and build the code</p>
             </a>
 
             <!-- Divider 2 -->
@@ -404,25 +404,16 @@
         };
 
         const DEACTIVATED_COPY = {
-            en: {
-                title: 'Account suspended',
-                text: 'This account has been deactivated and cannot access the platform. Your data is still saved. If you want to use Menutech again, write to us and we will review it.',
-                close: 'Close'
-            },
-            es: {
-                title: 'Cuenta suspendida',
-                text: 'Esta cuenta ha sido desactivada y no puede acceder a la plataforma. Tus datos siguen guardados. Si quieres volver a usar Menutech, escríbenos y lo revisamos.',
-                close: 'Cerrar'
-            }
+            title: 'Account suspended',
+            text: 'This account has been deactivated and cannot access the platform. Your data is still saved. If you want to use Menutech again, write to us and we will review it.',
+            close: 'Close'
         };
 
         function showDeactivatedNotice() {
-            const lang = (window.MenutechI18n?.getLanguage?.() || localStorage.getItem('menutech_restaurant_language') || 'en').toLowerCase();
-            const copy = DEACTIVATED_COPY[lang] || DEACTIVATED_COPY.en;
             const closeBtn = document.getElementById('deactivated-close');
-            document.getElementById('deactivated-title').textContent = copy.title;
-            document.getElementById('deactivated-text').textContent = copy.text;
-            closeBtn.textContent = copy.close;
+            document.getElementById('deactivated-title').textContent = DEACTIVATED_COPY.title;
+            document.getElementById('deactivated-text').textContent = DEACTIVATED_COPY.text;
+            closeBtn.textContent = DEACTIVATED_COPY.close;
             closeBtn.onclick = () => document.getElementById('deactivated-modal').classList.add('hidden');
             document.getElementById('auth-overlay').style.display = 'flex';
             document.getElementById('deactivated-modal').classList.remove('hidden');
