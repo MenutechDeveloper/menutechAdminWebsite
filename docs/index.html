@@ -320,6 +320,11 @@
                 <h3>Agents Control</h3>
                 <p>See which agents are online, review their daily activity, and close sessions.</p>
             </a>
+            <a href="restaurantControl.html" class="bento-card hidden" id="card-restaurant-control">
+                <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:32px; height:32px;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+                <h3>Restaurant Control</h3>
+                <p>Watch orders, reservations and cancellations arrive from every restaurant in real time.</p>
+            </a>
 
             <!-- Divider 1 -->
             <div class="bento-divider" id="divider-1"></div>
@@ -499,6 +504,7 @@
                     }
 
                     document.getElementById('card-control').classList.toggle('hidden', !canControlAgents);
+                    document.getElementById('card-restaurant-control').classList.toggle('hidden', !canControlAgents);
 
                     if (isAdminOrSuper) {
                         document.getElementById('card-buttons').classList.remove('hidden');

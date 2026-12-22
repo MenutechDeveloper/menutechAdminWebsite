@@ -249,6 +249,38 @@ per page load plus one tiny `session_revoked_at` read per visible minute (the fo
 check), and presence adds no database traffic. Do not add per-second polling or store full
 page payloads in `detail`; that is what the caps and retention are for.
 
+## Restaurant control (`docs/restaurantControl.html`)
+Read-only monitoring panel for **ADMIN / SUPERADMIN** (not DEVELOPER). It shows the orders,
+reservations and cancellations that arrive at every owner account, in a live table. The
+dashboard card (`card-restaurant-control`) is hidden by default and shown only for those two
+roles; the page re-checks the role and redirects everyone else.
+
+No SQL migration is needed: ADMIN/SUPERADMIN already read every order and reservation through
+the `is_admin_or_superadmin()` RLS policies, and both tables are in the `supabase_realtime`
+publication (`fix_public_orders_rls.sql`, `reservations_schema.sql`). If live rows do not move,
+check those two things before touching the page.
+
+- One subscription per table (`restaurant-control-orders`, `restaurant-control-reservations`),
+  no filter: `INSERT` prepends the row and adds a "New order/reservation" event to the live feed,
+  `UPDATE` replaces the row and emits a "cancelled" event the first time `status` becomes
+  `cancelled`/`rejected` (deduped with `state.announced`, seeded from the loaded rows), and
+  `DELETE` removes it. Cancellations are status changes, not separate rows.
+- The table is loaded from `menutech_orders` + `menutech_reservations` filtered by `created_at`
+  (local day boundaries converted to UTC), restaurant and a 2000-row cap per table. Type, status
+  and free-text filters are client-side; restaurant and date filters re-query.
+- Restaurant labels come from `profiles.username`/`domain`; `menutech_restaurants.name` is a
+  best-effort override because its RLS policy does not list SUPERADMIN.
+- The detail modal is the per-entry view: items ordered, order total, payment method + status
+  (Online/Unpaid vs pay at restaurant), ordered-by and contact, fulfillment or booking, every
+  item with quantity/size/toppings/notes and unit price, and the subtotal/delivery/discount/total.
+  It re-renders when the row changes while open.
+- `Export CSV` downloads the filtered rows (UTF-8 BOM, items flattened to one column) and
+  `Print / PDF` opens a print-ready report in a new window; the detail modal also prints a single
+  entry. Both are meant for sending a restaurant its history, so keep the totals excluding
+  cancellations.
+- A 60 s visibility-gated reload is a safety net for dropped Realtime sockets; the live feed is
+  in-memory only and is never written to the database.
+
 ## Account deactivation (platform access)
 `docs/add_account_deactivation.sql` (idempotent) adds `profiles.is_deactivated` / `deactivated_at`,
 the `mt_set_account_deactivation(target_user_id, deactivate)` RPC (ADMIN/SUPERADMIN only, cannot

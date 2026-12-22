@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Control | Menutech</title>
+    <link rel="icon" type="image/png" href="https://menutech.services/assets/img/logomt.png">
+    <script src="authGuard.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
+
+        :root {
+            --orange: #ff9533;
+            --purple: #8b5cf6;
+            --bg: #fffcf0;
+            --card: #ffffff;
+            --input: #fffef5;
+            --text: #1a1c1e;
+            --text-dim: #4a5568;
+            --border: #f8e8d8;
+            --success: #10b981;
+            --error: #dc2626;
+            --info: #f59e0b;
+        }
+
+        body.dark-mode {
+            --bg: #121418;
+            --card: #1c1f26;
+            --input: #242933;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --border: #2d333f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; transition: background 0.3s, color 0.3s; }
+
+        .bg-mesh { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 0% 0%, rgba(255, 149, 51, 0.12) 0%, transparent 40%), radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.08) 0%, transparent 40%); }
+
+        .container { width: 100%; max-width: 1400px; margin: 0 auto; padding: 100px 24px 60px; animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #top-nav { position: fixed; top: 24px; left: 24px; right: 24px; display: flex; align-items: center; justify-content: space-between; z-index: 5000; pointer-events: none; }
+        #top-nav > * { pointer-events: auto; }
+        .nav-right { display: flex; align-items: center; gap: 15px; }
+
+        .btn-panel-top { background: var(--card); border: 1.5px solid var(--border); color: var(--text); padding: 12px 22px; border-radius: 40px; font-weight: 800; font-size: 0.72rem; letter-spacing: 1.5px; cursor: pointer; transition: 0.3s; }
+        .btn-panel-top:hover { border-color: var(--orange); color: var(--orange); }
+
+        .theme-switch { width: 60px; height: 32px; border-radius: 20px; background: var(--card); border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 6px; cursor: pointer; position: relative; }
+        .theme-switch svg { width: 16px; height: 16px; color: var(--text-dim); z-index: 2; }
+        .theme-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--orange); transition: transform 0.3s; }
+        body.dark-mode .theme-switch::after { transform: translateX(28px); }
+
+        #user-display-pill { background: var(--card); backdrop-filter: blur(20px); padding: 8px 24px; border-radius: 40px; border: 1.5px solid var(--border); display: flex; align-items: center; gap: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); cursor: pointer; position: relative; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); min-width: 220px; justify-content: flex-start; }
+        #user-display-pill:hover { transform: translateY(-2px); border-color: var(--orange); box-shadow: 0 15px 45px rgba(255,149,51,0.15); }
+        #user-display-pill.admin-glow { background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 20%, #b38728 40%, #fbf5b7 60%, #aa771c 80%, #bf953f 100%); background-size: 400% 400%; animation: foil-shine 25s ease infinite; border: none !important; }
+        #user-display-pill.admin-glow #user-name, #user-display-pill.admin-glow #user-role-label { color: #3e2b14 !important; }
+        #user-display-pill.superadmin-glow { background: linear-gradient(135deg, #ff416c, #ff4b2b) !important; color: #fff !important; box-shadow: 0 4px 15px rgba(255, 65, 108, 0.4) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; }
+        #user-display-pill.superadmin-glow #user-name, #user-display-pill.superadmin-glow #user-role-label { color: #fff !important; }
+        @keyframes foil-shine { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .pill-info { display: flex; flex-direction: column; line-height: 1.2; }
+        #user-name { font-weight: 800; font-size: 0.85rem; }
+        #user-role-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.8; }
+        .pill-menu { position: absolute; top: calc(100% + 10px); right: 0; background: var(--card); border: 1.5px solid var(--border); border-radius: 18px; padding: 8px; min-width: 170px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); display: none; flex-direction: column; gap: 4px; }
+        #user-display-pill.active .pill-menu { display: flex; }
+        .pill-menu-item { padding: 10px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; color: var(--text); text-decoration: none; cursor: pointer; }
+        .pill-menu-item:hover { background: var(--input); }
+        .pill-menu-item.danger { color: var(--error); }
+        body.dark-mode .pill-menu-item.danger { color: #fca5a5; }
+
+        .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
+        .page-head h1 { font-family: 'Outfit', sans-serif; font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; }
+        .page-head p { color: var(--text-dim); font-size: 0.95rem; margin-top: 6px; }
+        .head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { border: 1.5px solid var(--border); background: var(--card); color: var(--text); padding: 12px 18px; border-radius: 14px; font-weight: 800; font-size: 0.75rem; cursor: pointer; transition: 0.25s; font-family: inherit; }
+        .btn:hover { border-color: var(--orange); color: var(--orange); }
+        .btn.primary { background: var(--orange); border-color: var(--orange); color: #000; }
+        .btn.primary:hover { filter: brightness(1.05); color: #000; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .setup-banner { background: rgba(245, 158, 11, 0.1); border: 1.5px solid rgba(245, 158, 11, 0.35); color: var(--text); padding: 16px 20px; border-radius: 18px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 22px; overflow-wrap: anywhere; }
+        .setup-banner code { background: var(--input); padding: 2px 6px; border-radius: 6px; font-size: 0.8rem; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 22px; padding: 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.05); }
+        .stat-label { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+        .stat-value { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 800; margin-top: 8px; }
+        .stat-hint { font-size: 0.72rem; color: var(--text-dim); margin-top: 4px; }
+        .stat-card.orders .stat-value { color: var(--orange); }
+        .stat-card.reservations .stat-value { color: var(--purple); }
+        .stat-card.cancellations .stat-value { color: var(--error); }
+        .stat-card.revenue .stat-value { color: var(--success); }
+
+        .panel { background: var(--card); border: 1.5px solid var(--border); border-radius: 26px; padding: 24px; box-shadow: 0 18px 40px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+        .panel-head h2 { font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; }
+        .panel-head .muted { color: var(--text-dim); font-size: 0.78rem; font-weight: 600; display: block; margin-top: 2px; }
+
+        .live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--input); border: 1.5px solid var(--border); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-dim); }
+        .live-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #cbd5e1; }
+        .live-pill.live { color: #047857; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); }
+        .live-pill.live .dot { background: var(--success); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18); animation: pulse 1.8s infinite; }
+        .live-pill.offline { color: var(--error); border-color: rgba(220, 38, 38, 0.3); background: rgba(220, 38, 38, 0.08); }
+        .live-pill.offline .dot { background: var(--error); }
+        body.dark-mode .live-pill.live { color: #6ee7b7; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+        .feed { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+        .feed-item { display: grid; grid-template-columns: 60px 176px minmax(0, 1fr) 16px; gap: 12px; align-items: center; text-align: left; background: var(--input); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 14px; cursor: pointer; font-family: inherit; color: var(--text); transition: 0.2s; }
+        .feed-item:hover { border-color: var(--orange); }
+        .feed-time { font-weight: 800; font-size: 0.72rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+        .feed-badge { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; padding: 5px 8px; border-radius: 8px; justify-self: start; white-space: nowrap; }
+        .feed-badge.new { background: rgba(16, 185, 129, 0.14); color: #047857; }
+        .feed-badge.cancel { background: rgba(220, 38, 38, 0.12); color: var(--error); }
+        body.dark-mode .feed-badge.new { color: #6ee7b7; }
+        body.dark-mode .feed-badge.cancel { color: #fca5a5; }
+        .feed-main { font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .feed-arrow { color: var(--text-dim); font-size: 1.2rem; }
+
+        .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .filters input, .filters select { background: var(--input); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 14px; color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 600; max-width: 100%; }
+        .filters select { cursor: pointer; }
+        .filters input[type="search"] { min-width: 260px; flex: 1 1 240px; }
+        .filters input:focus, .filters select:focus { outline: none; border-color: var(--orange); }
+
+        .table-wrap { overflow-x: auto; border: 1.5px solid var(--border); border-radius: 18px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1120px; font-size: 0.78rem; }
+        thead th { background: var(--input); color: var(--text-dim); font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; text-align: left; padding: 12px 14px; border-bottom: 1.5px solid var(--border); white-space: nowrap; }
+        thead th.num { text-align: right; }
+        tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr[data-id] { cursor: pointer; transition: background 0.2s; }
+        tbody tr[data-id]:hover { background: var(--input); }
+        .row-new { animation: rowFlash 1.8s ease-out 2; }
+        @keyframes rowFlash { 0% { background: rgba(16, 185, 129, 0.22); } 100% { background: transparent; } }
+        .strong { font-weight: 800; }
+        .muted-line { display: block; font-size: 0.68rem; color: var(--text-dim); font-weight: 600; margin-top: 2px; word-break: break-word; }
+        .cell-lines { display: flex; flex-direction: column; gap: 2px; font-size: 0.73rem; color: var(--text-dim); font-weight: 600; }
+        .cell-total { text-align: right; font-weight: 800; white-space: nowrap; }
+        .cell-actions { text-align: right; }
+        .btn-link { background: none; border: none; color: var(--orange); font-family: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer; padding: 4px 2px; }
+        .btn-link:hover { text-decoration: underline; }
+
+        .type-badge { display: inline-block; padding: 5px 9px; border-radius: 8px; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+        .type-badge.order { background: rgba(255, 149, 51, 0.14); color: #b45309; }
+        .type-badge.reservation { background: rgba(139, 92, 246, 0.14); color: #6d28d9; }
+        body.dark-mode .type-badge.order { color: #fdba74; }
+        body.dark-mode .type-badge.reservation { color: #c4b5fd; }
+
+        .status-badge { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+        .status-badge.pending { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+        .status-badge.active { background: rgba(139, 92, 246, 0.14); color: #6d28d9; }
+        .status-badge.ready { background: rgba(16, 185, 129, 0.14); color: #047857; }
+        .status-badge.completed { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
+        .status-badge.cancelled { background: rgba(220, 38, 38, 0.12); color: var(--error); }
+        body.dark-mode .status-badge.pending { color: #fcd34d; }
+        body.dark-mode .status-badge.active { color: #c4b5fd; }
+        body.dark-mode .status-badge.ready { color: #6ee7b7; }
+        body.dark-mode .status-badge.completed { color: #93c5fd; }
+        body.dark-mode .status-badge.cancelled { color: #fca5a5; }
+
+        .empty-state { text-align: center; color: var(--text-dim); padding: 30px 10px; font-size: 0.85rem; font-weight: 600; }
+
+        .modal { position: fixed; inset: 0; z-index: 6000; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center; padding: 40px 18px; overflow-y: auto; }
+        .modal.open { display: flex; }
+        .modal-card { position: relative; width: 100%; max-width: 760px; background: var(--card); border: 1.5px solid var(--border); border-radius: 24px; padding: 26px; box-shadow: 0 30px 80px rgba(0,0,0,0.3); animation: fadeIn 0.25s ease-out; }
+        .modal-close { position: absolute; top: 16px; right: 16px; background: var(--input); border: 1.5px solid var(--border); border-radius: 50%; width: 34px; height: 34px; font-size: 0.9rem; cursor: pointer; color: var(--text); }
+        .modal-close:hover { border-color: var(--orange); color: var(--orange); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+        .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-right: 40px; }
+        .detail-head h2 { font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; margin-top: 8px; }
+        .detail-head .muted { color: var(--text-dim); font-size: 0.75rem; font-weight: 600; margin-top: 3px; }
+        .detail-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+        .detail-highlight { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 18px; }
+        .detail-chip { background: var(--input); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+        .detail-chip-label { display: block; font-size: 0.58rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); }
+        .detail-chip-value { display: block; font-size: 0.9rem; font-weight: 800; margin-top: 3px; overflow-wrap: anywhere; }
+        .detail-chip.accent { border-color: rgba(255, 149, 51, 0.45); background: rgba(255, 149, 51, 0.08); }
+        .detail-chip.good .detail-chip-value { color: var(--success); }
+        .detail-chip.bad .detail-chip-value { color: var(--error); }
+        .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 20px 0; }
+        .detail-cell { background: var(--input); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+        .detail-label { display: block; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 4px; }
+        .detail-value { font-size: 0.82rem; font-weight: 700; overflow-wrap: anywhere; }
+        .detail-section h3 { font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 800; margin-bottom: 10px; }
+        .detail-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .detail-item:last-child { border-bottom: none; }
+        .detail-item-name { font-size: 0.82rem; font-weight: 800; }
+        .detail-item-meta { font-size: 0.72rem; color: var(--text-dim); font-weight: 600; margin-top: 3px; }
+        .detail-item-price { font-size: 0.82rem; font-weight: 800; white-space: nowrap; text-align: right; }
+        .detail-unit { display: block; font-size: 0.65rem; color: var(--text-dim); font-weight: 600; }
+        .detail-totals { margin-top: 16px; padding-top: 12px; border-top: 1.5px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+        .total-row { display: flex; justify-content: space-between; gap: 14px; font-size: 0.8rem; font-weight: 600; color: var(--text-dim); }
+        .total-row.discount { color: var(--success); }
+        .total-row.grand { font-size: 1rem; font-weight: 800; color: var(--text); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+
+        .hidden { display: none !important; }
+
+        #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 7000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--card); border: 1.5px solid var(--border); border-left: 4px solid var(--success); padding: 14px 18px; border-radius: 14px; font-size: 0.8rem; font-weight: 700; box-shadow: 0 16px 40px rgba(0,0,0,0.18); max-width: 360px; animation: slideIn 0.35s ease; }
+        .toast.error { border-left-color: var(--error); }
+        .toast.warning { border-left-color: var(--info); }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastFadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        @media (max-width: 1100px) {
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .container { padding: 90px 14px 40px; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .page-head h1 { font-size: 1.8rem; }
+            .filters input[type="search"] { min-width: 100%; }
+            .filters select, .filters input[type="date"] { flex: 1 1 140px; }
+            #top-nav { left: 12px; right: 12px; }
+            #user-display-pill { min-width: 0; padding: 8px 14px; }
+            #user-display-pill .pill-info { display: none; }
+            #toast-container { left: 14px; right: 14px; bottom: 14px; }
+            .toast { max-width: none; }
+            .feed-item { grid-template-columns: 56px 1fr; }
+            .feed-main { grid-column: 1 / -1; white-space: normal; }
+            .feed-arrow { display: none; }
+            .modal { padding: 16px 10px; }
+            .modal-card { padding: 20px 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+    <div id="toast-container"></div>
+
+    <div id="top-nav" class="hidden">
+        <div><button class="btn-panel-top" onclick="location.href='index.html'">PANEL</button></div>
+        <div class="nav-right">
+            <div class="theme-switch" id="theme-toggle">
+                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </div>
+            <div id="user-display-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px; height:20px; color: inherit;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <div class="pill-info">
+                    <div id="user-name">&nbsp;</div>
+                    <div id="user-role-label">&nbsp;</div>
+                </div>
+                <div class="pill-menu">
+                    <a href="index.html" class="pill-menu-item">Home</a>
+                    <div class="pill-menu-item danger" onclick="logout()">Logout</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container hidden" id="main-app">
+        <div class="page-head">
+            <div>
+                <h1>Restaurant Control</h1>
+                <p>Live orders, reservations and cancellations from every restaurant account.</p>
+            </div>
+            <div class="head-actions">
+                <button class="btn" id="btn-refresh">Refresh</button>
+                <button class="btn" id="btn-export">Export CSV</button>
+                <button class="btn primary" id="btn-print">Print / PDF</button>
+            </div>
+        </div>
+
+        <div class="setup-banner hidden" id="setup-banner">
+            <strong>Could not load orders and reservations.</strong>
+            <span id="setup-error"></span>
+            <div class="muted" style="margin-top: 6px; font-size: 0.75rem;">
+                Admins and superadmins can read every order through the existing RLS policies. For live updates, make sure
+                <code>menutech_orders</code> and <code>menutech_reservations</code> are in the <code>supabase_realtime</code> publication.
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card orders">
+                <div class="stat-label">Orders</div>
+                <div class="stat-value" id="stat-orders">0</div>
+                <div class="stat-hint">In the current filter</div>
+            </div>
+            <div class="stat-card reservations">
+                <div class="stat-label">Reservations</div>
+                <div class="stat-value" id="stat-reservations">0</div>
+                <div class="stat-hint">In the current filter</div>
+            </div>
+            <div class="stat-card cancellations">
+                <div class="stat-label">Cancellations</div>
+                <div class="stat-value" id="stat-cancellations">0</div>
+                <div class="stat-hint">Cancelled or rejected</div>
+            </div>
+            <div class="stat-card revenue">
+                <div class="stat-label">Total value</div>
+                <div class="stat-value" id="stat-revenue">$0.00</div>
+                <div class="stat-hint">Excluding cancellations</div>
+            </div>
+        </div>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h2>Live feed</h2>
+                    <span class="muted" id="feed-caption">Waiting for events…</span>
+                </div>
+                <span class="live-pill" id="live-pill"><span class="dot"></span><span id="live-text">Connecting…</span></span>
+            </div>
+            <div class="feed" id="feed"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h2>History</h2>
+                    <span class="muted" id="table-caption">Loading…</span>
+                </div>
+            </div>
+
+            <div class="filters">
+                <select id="filter-restaurant" aria-label="Restaurant">
+                    <option value="">All restaurants</option>
+                </select>
+                <select id="filter-type" aria-label="Type">
+                    <option value="all">All types</option>
+                    <option value="order">Orders</option>
+                    <option value="reservation">Reservations</option>
+                    <option value="cancelled">Cancellations</option>
+                </select>
+                <select id="filter-status" aria-label="Status">
+                    <option value="all">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="in_progress">In progress</option>
+                    <option value="ready">Ready</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled / rejected</option>
+                </select>
+                <select id="filter-period" aria-label="Period">
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="7d">Last 7 days</option>
+                    <option value="30d">Last 30 days</option>
+                    <option value="month">This month</option>
+                    <option value="all">All time</option>
+                    <option value="custom">Custom range</option>
+                </select>
+                <input type="date" id="filter-from" aria-label="From date">
+                <input type="date" id="filter-to" aria-label="To date">
+                <input type="search" id="filter-search" placeholder="Search customer, phone, email, ID..." aria-label="Search">
+                <button class="btn" id="btn-clear-filters">Clear</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Received</th>
+                            <th>Restaurant</th>
+                            <th>Type</th>
+                            <th>Customer</th>
+                            <th>Details</th>
+                            <th>Items</th>
+                            <th>Payment</th>
+                            <th>Status</th>
+                            <th class="num">Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody">
+                        <tr><td colspan="10"><div class="empty-state">Loading…</div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal" id="detail-modal" role="dialog" aria-modal="true" aria-label="Entry details">
+        <div class="modal-card">
+            <button class="modal-close" id="detail-close" type="button" aria-label="Close">✕</button>
+            <div id="detail-content"></div>
+            <div class="modal-actions">
+                <button class="btn" id="btn-print-entry" type="button">Print this entry</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { supabase as sb } from './supabase.js';
+
+        const PAGE_LIMIT = 2000;
+        const FEED_LIMIT = 40;
+        const CANCEL_STATUSES = ['cancelled', 'rejected'];
+
+        const STATUS_GROUPS = {
+            all: null,
+            pending: ['pending'],
+            in_progress: ['accepted', 'preparing', 'confirmed'],
+            ready: ['finished', 'attended', 'ready'],
+            completed: ['delivered', 'completed'],
+            cancelled: CANCEL_STATUSES
+        };
+
+        const STATUS_LABELS = {
+            pending: 'Pending',
+            accepted: 'Accepted',
+            preparing: 'Preparing',
+            confirmed: 'Confirmed',
+            finished: 'Ready',
+            attended: 'Attended',
+            ready: 'Ready',
+            delivered: 'Delivered',
+            completed: 'Completed',
+            cancelled: 'Cancelled',
+            rejected: 'Rejected'
+        };
+
+        const FEED_KINDS = {
+            order_new: { label: 'New order', cls: 'new' },
+            reservation_new: { label: 'New reservation', cls: 'new' },
+            order_cancelled: { label: 'Order cancelled', cls: 'cancel' },
+            reservation_cancelled: { label: 'Reservation cancelled', cls: 'cancel' }
+        };
+
+        const PRINT_CSS = `
+            * { box-sizing: border-box; }
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #1a1c1e; margin: 0; padding: 24px; }
+            h1 { font-size: 20px; margin: 0 0 4px; }
+            .brand { font-size: 11px; letter-spacing: 2px; font-weight: 800; color: #ff9533; text-transform: uppercase; }
+            .meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: #4a5568; margin: 12px 0 18px; }
+            .summary { display: flex; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+            .summary .box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; min-width: 110px; }
+            .summary .box span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; }
+            .summary .box strong { font-size: 16px; }
+            table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+            th, td { border: 1px solid #e5e7eb; padding: 6px 7px; text-align: left; vertical-align: top; }
+            th { background: #f9fafb; text-transform: uppercase; font-size: 9px; letter-spacing: .5px; color: #4b5563; }
+            td.num { text-align: right; white-space: nowrap; }
+            .empty { color: #6b7280; font-size: 12px; }
+            .sub { color: #6b7280; font-size: 9.5px; }
+            footer { margin-top: 18px; font-size: 10px; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 8px; }
+            .receipt { max-width: 720px; margin: 0 auto; }
+            .receipt-head { border-bottom: 2px solid #ff9533; padding-bottom: 10px; margin-bottom: 14px; }
+            .receipt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; font-size: 12px; margin-bottom: 16px; }
+            .receipt-grid span.label { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; }
+            .receipt-total { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 800; border-top: 2px solid #1a1c1e; margin-top: 10px; padding-top: 8px; }
+            .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 9px; font-weight: 800; text-transform: uppercase; border: 1px solid #e5e7eb; }
+            @page { margin: 12mm; }
+            @media print { body { padding: 0; } }
+        `;
+
+        const state = {
+            me: null,
+            role: null,
+            profiles: [],
+            profileById: new Map(),
+            restaurantNames: new Map(),
+            items: [],
+            events: [],
+            announced: new Set(),
+            filters: { restaurant: '', type: 'all', status: 'all', period: 'today', from: '', to: '', search: '' },
+            loading: false,
+            truncated: false,
+            channels: [],
+            liveStatus: { orders: 'connecting', reservations: 'connecting' },
+            lastLoad: 0,
+            detail: null,
+            newTimer: null
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
+        function roleLabel(role) {
+            return String(role || '').trim().toUpperCase();
+        }
+
+        function num(value) {
+            const parsed = parseFloat(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        function money(value) {
+            return '$' + num(value).toFixed(2);
+        }
+
+        function parseArray(value) {
+            if (Array.isArray(value)) return value;
+            if (typeof value === 'string' && value.trim()) {
+                try {
+                    const parsed = JSON.parse(value);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch {
+                    return [];
+                }
+            }
+            return [];
+        }
+
+        function startOfLocalDay(value) {
+            const date = new Date(value);
+            date.setHours(0, 0, 0, 0);
+            return date;
+        }
+
+        function addDays(value, days) {
+            const date = new Date(value);
+            date.setDate(date.getDate() + days);
+            return date;
+        }
+
+        function dayKey(value) {
+            const date = startOfLocalDay(value);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        function dayFromKey(key) {
+            const [year, month, day] = String(key || '').split('-').map(Number);
+            if (!year || !month || !day) return null;
+            return new Date(year, month - 1, day);
+        }
+
+        function formatDate(iso) {
+            if (!iso) return '—';
+            const date = new Date(iso);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function formatTime(iso) {
+            if (!iso) return '—';
+            const date = new Date(iso);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatDateTime(iso) {
+            if (!iso) return '—';
+            const date = new Date(iso);
+            return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        }
+
+        function mapOrder(row) {
+            return {
+                ...row,
+                entryType: 'order',
+                items: parseArray(row.items),
+                total: num(row.total ?? row.total_amount),
+                timestamp: new Date(row.created_at).getTime()
+            };
+        }
+
+        function mapReservation(row) {
+            const preorder = parseArray(row.preorder_items);
+            const computed = preorder.reduce((sum, item) => sum + num(item.price) * (parseInt(item.quantity, 10) || 1), 0);
+            return {
+                ...row,
+                entryType: 'reservation',
+                preorder_items: preorder,
+                party_size: row.party_size || row.guests_count || 2,
+                total: num(row.preorder_total) || computed,
+                timestamp: new Date(row.created_at).getTime()
+            };
+        }
+
+        function itemKey(item) {
+            return `${item.entryType}:${item.id}`;
+        }
+
+        function isCancelled(item) {
+            return CANCEL_STATUSES.includes(String(item.status || '').toLowerCase());
+        }
+
+        function byCreatedDesc(a, b) {
+            return (b.timestamp || 0) - (a.timestamp || 0);
+        }
+
+        function statusLabel(status) {
+            const key = String(status || 'pending').toLowerCase();
+            return STATUS_LABELS[key] || key.charAt(0).toUpperCase() + key.slice(1);
+        }
+
+        function statusClass(status) {
+            const key = String(status || 'pending').toLowerCase();
+            if (key === 'pending') return 'pending';
+            if (['accepted', 'preparing', 'confirmed'].includes(key)) return 'active';
+            if (['finished', 'attended', 'ready'].includes(key)) return 'ready';
+            if (['delivered', 'completed'].includes(key)) return 'completed';
+            if (CANCEL_STATUSES.includes(key)) return 'cancelled';
+            return 'pending';
+        }
+
+        function restaurantLabel(userId) {
+            const name = state.restaurantNames.get(userId);
+            if (name) return name;
+            const profile = state.profileById.get(userId);
+            if (profile) return profile.username || profile.domain || profile.email || 'Unknown restaurant';
+            return 'Unknown restaurant';
+        }
+
+        function restaurantSub(userId) {
+            const profile = state.profileById.get(userId);
+            if (!profile) return '';
+            if (state.restaurantNames.has(userId)) return profile.username || profile.domain || '';
+            return profile.domain || '';
+        }
+
+        function resolveRange() {
+            const period = state.filters.period;
+            const today = startOfLocalDay(new Date());
+            let from = null;
+            let to = null;
+
+            if (period === 'custom') {
+                from = state.filters.from ? dayFromKey(state.filters.from) : null;
+                to = state.filters.to ? dayFromKey(state.filters.to) : null;
+                if (from && to && from.getTime() > to.getTime()) {
+                    const swap = from;
+                    from = to;
+                    to = swap;
+                }
+            } else if (period === 'today') {
+                from = today;
+                to = today;
+            } else if (period === 'yesterday') {
+                from = addDays(today, -1);
+                to = from;
+            } else if (period === '7d') {
+                from = addDays(today, -6);
+                to = today;
+            } else if (period === '30d') {
+                from = addDays(today, -29);
+                to = today;
+            } else if (period === 'month') {
+                from = new Date(today.getFullYear(), today.getMonth(), 1);
+                to = today;
+            }
+
+            return {
+                from,
+                to,
+                startIso: from ? from.toISOString() : null,
+                endIso: to ? addDays(to, 1).toISOString() : null
+            };
+        }
+
+        function isInRange(iso) {
+            if (!iso) return false;
+            const time = new Date(iso).getTime();
+            if (Number.isNaN(time)) return false;
+            const { startIso, endIso } = resolveRange();
+            if (startIso && time < new Date(startIso).getTime()) return false;
+            if (endIso && time >= new Date(endIso).getTime()) return false;
+            return true;
+        }
+
+        function periodLabel() {
+            const { from, to } = resolveRange();
+            if (!from && !to) return 'All time';
+            return `${from ? dayKey(from) : 'Start'} → ${to ? dayKey(to) : 'now'}`;
+        }
+
+        window.showToast = (message, type = 'success') => {
+            const container = $('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'toastFadeOut 0.5s forwards';
+                setTimeout(() => toast.remove(), 500);
+            }, 5000);
+        };
+
+        window.logout = async () => {
+            try {
+                sessionStorage.removeItem('mt_activity_context');
+                sessionStorage.removeItem('mt_activity_session');
+            } catch { /* ignore */ }
+            try { await sb.auth.signOut(); } catch {
+                try { await sb.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+            }
+            location.href = 'index.html';
+        };
+
+        function initTheme() {
+            let savedTheme = null;
+            try { savedTheme = localStorage.getItem('theme'); } catch { /* ignore */ }
+            if (savedTheme === 'dark') document.body.classList.add('dark-mode');
+
+            const toggle = $('theme-toggle');
+            if (toggle) {
+                toggle.onclick = () => {
+                    document.body.classList.toggle('dark-mode');
+                    try {
+                        localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+                    } catch { /* ignore */ }
+                };
+            }
+
+            const pill = $('user-display-pill');
+            if (pill) {
+                pill.onclick = (event) => { event.stopPropagation(); pill.classList.toggle('active'); };
+                document.addEventListener('click', () => pill.classList.remove('active'));
+            }
+        }
+
+        function showSetupBanner(message) {
+            $('setup-banner').classList.remove('hidden');
+            $('setup-error').textContent = message || '';
+        }
+
+        function hideSetupBanner() {
+            $('setup-banner').classList.add('hidden');
+            $('setup-error').textContent = '';
+        }
+
+        async function loadProfiles() {
+            const { data, error } = await sb
+                .from('profiles')
+                .select('id,username,domain,email,role')
+                .order('username', { ascending: true });
+
+            if (error) showToast('Could not load restaurant accounts: ' + error.message, 'error');
+
+            state.profiles = data || [];
+            state.profileById = new Map(state.profiles.map((profile) => [profile.id, profile]));
+
+            await loadRestaurantNames();
+            renderRestaurantOptions();
+        }
+
+        async function loadRestaurantNames() {
+            try {
+                const { data, error } = await sb.from('menutech_restaurants').select('user_id,name');
+                if (error) return;
+                (data || []).forEach((row) => {
+                    if (row.user_id && row.name) state.restaurantNames.set(row.user_id, row.name);
+                });
+            } catch {
+                // Restaurant names are optional: the profile username is the fallback.
+            }
+        }
+
+        function renderRestaurantOptions() {
+            const select = $('filter-restaurant');
+            const ids = new Set();
+
+            state.profiles.forEach((profile) => {
+                const role = roleLabel(profile.role);
+                if (role === 'OWNER' || role === '') ids.add(profile.id);
+            });
+            state.items.forEach((item) => {
+                if (item.user_id) ids.add(item.user_id);
+            });
+
+            const options = Array.from(ids)
+                .map((id) => ({ id, label: restaurantLabel(id), sub: restaurantSub(id) }))
+                .sort((a, b) => a.label.localeCompare(b.label));
+
+            const current = state.filters.restaurant;
+            select.innerHTML = '<option value="">All restaurants</option>' + options.map((option) => {
+                const text = option.sub ? `${option.label} · ${option.sub}` : option.label;
+                return `<option value="${esc(option.id)}">${esc(text)}</option>`;
+            }).join('');
+
+            if (current && options.some((option) => option.id === current)) {
+                select.value = current;
+            } else if (current) {
+                state.filters.restaurant = '';
+                select.value = '';
+            }
+        }
+
+        async function loadData() {
+            if (state.loading) return false;
+            state.loading = true;
+            $('history-tbody').innerHTML = '<tr><td colspan="10"><div class="empty-state">Loading…</div></td></tr>';
+
+            const { startIso, endIso } = resolveRange();
+
+            try {
+                let ordersQuery = sb.from('menutech_orders').select('*').order('created_at', { ascending: false }).limit(PAGE_LIMIT);
+                let reservationsQuery = sb.from('menutech_reservations').select('*').order('created_at', { ascending: false }).limit(PAGE_LIMIT);
+
+                if (state.filters.restaurant) {
+                    ordersQuery = ordersQuery.eq('user_id', state.filters.restaurant);
+                    reservationsQuery = reservationsQuery.eq('user_id', state.filters.restaurant);
+                }
+                if (startIso) {
+                    ordersQuery = ordersQuery.gte('created_at', startIso);
+                    reservationsQuery = reservationsQuery.gte('created_at', startIso);
+                }
+                if (endIso) {
+                    ordersQuery = ordersQuery.lt('created_at', endIso);
+                    reservationsQuery = reservationsQuery.lt('created_at', endIso);
+                }
+
+                const [ordersResult, reservationsResult] = await Promise.all([ordersQuery, reservationsQuery]);
+                if (ordersResult.error) throw ordersResult.error;
+                if (reservationsResult.error) throw reservationsResult.error;
+
+                const orders = (ordersResult.data || []).map(mapOrder);
+                const reservations = (reservationsResult.data || []).map(mapReservation);
+
+                state.truncated = orders.length >= PAGE_LIMIT || reservations.length >= PAGE_LIMIT;
+                state.items = [...orders, ...reservations].sort(byCreatedDesc);
+                state.announced = new Set(state.items.filter(isCancelled).map(itemKey));
+                state.lastLoad = Date.now();
+
+                hideSetupBanner();
+                renderRestaurantOptions();
+                renderAll();
+                return true;
+            } catch (error) {
+                showSetupBanner(error?.message || String(error));
+                renderAll();
+                return false;
+            } finally {
+                state.loading = false;
+            }
+        }
+
+        function searchText(item) {
+            const list = (item.entryType === 'order' ? item.items : item.preorder_items) || [];
+            return [
+                item.customer_name,
+                item.customer_phone,
+                item.customer_email,
+                item.id,
+                item.address,
+                item.reference,
+                item.comments,
+                item.customer_notes,
+                item.status,
+                restaurantLabel(item.user_id),
+                restaurantSub(item.user_id),
+                ...list.map((entry) => entry?.name)
+            ].filter(Boolean).join(' ').toLowerCase();
+        }
+
+        function filteredItems() {
+            const type = state.filters.type;
+            const statusAllowed = STATUS_GROUPS[state.filters.status] || null;
+            const term = state.filters.search.trim().toLowerCase();
+
+            return state.items.filter((item) => {
+                if (state.filters.restaurant && item.user_id !== state.filters.restaurant) return false;
+                if (type === 'order' && item.entryType !== 'order') return false;
+                if (type === 'reservation' && item.entryType !== 'reservation') return false;
+                if (type === 'cancelled' && !isCancelled(item)) return false;
+                if (statusAllowed && !statusAllowed.includes(String(item.status || '').toLowerCase())) return false;
+                if (!term) return true;
+                return searchText(item).includes(term);
+            });
+        }
+
+        function renderAll() {
+            renderStats();
+            renderTable();
+        }
+
+        function renderStats() {
+            const rows = filteredItems();
+            const orders = rows.filter((item) => item.entryType === 'order');
+            const reservations = rows.filter((item) => item.entryType === 'reservation');
+            const cancellations = rows.filter(isCancelled);
+            const revenue = rows.filter((item) => !isCancelled(item)).reduce((sum, item) => sum + (item.total || 0), 0);
+
+            $('stat-orders').textContent = orders.length;
+            $('stat-reservations').textContent = reservations.length;
+            $('stat-cancellations').textContent = cancellations.length;
+            $('stat-revenue').textContent = money(revenue);
+
+            const suffix = state.truncated ? ` · latest ${PAGE_LIMIT} per table` : '';
+            $('table-caption').textContent = `${rows.length} of ${state.items.length} entries · ${periodLabel()}${suffix}`;
+        }
+
+        function paymentInfo(item) {
+            const method = String(item.payment_method || (item.entryType === 'order' ? 'cash' : 'restaurant')).toLowerCase();
+            const methodLabel = method === 'online' ? 'Online' : (method === 'cash' ? 'Cash' : 'At restaurant');
+            let status;
+            if (item.payment_status === 'paid') status = 'Paid';
+            else if (method === 'online') status = item.payment_status === 'failed' ? 'Failed' : 'Unpaid';
+            else status = 'Pay later';
+            return { method: methodLabel, status };
+        }
+
+        function fulfillmentLines(item) {
+            if (item.entryType === 'reservation') {
+                return [
+                    item.reservation_date || '',
+                    item.reservation_time || '',
+                    `${item.party_size || 2} guests`,
+                    item.comments || ''
+                ].filter(Boolean);
+            }
+            const mode = item.order_type === 'delivery' ? 'Delivery' : 'Pickup';
+            const time = item.delivery_time_mode === 'later'
+                ? `${item.delivery_date || ''} ${item.delivery_time || ''}`.trim()
+                : 'ASAP';
+            return [mode, time, item.address || '', item.reference ? `Ref: ${item.reference}` : ''].filter(Boolean);
+        }
+
+        function summarizeItems(item) {
+            const list = (item.entryType === 'order' ? item.items : item.preorder_items) || [];
+            const lines = list.map((entry) => {
+                const qty = (parseInt(entry?.quantity, 10) || 1) > 1 ? `${entry.quantity}× ` : '';
+                const size = entry?.size ? ` (${entry.size})` : '';
+                return `${qty}${entry?.name || 'Item'}${size}`;
+            });
+            if (lines.length > 3) return [...lines.slice(0, 3), `+${lines.length - 3} more`];
+            return lines;
+        }
+
+        function rowHtml(item) {
+            const isOrder = item.entryType === 'order';
+            const status = item.status || 'pending';
+            const payment = paymentInfo(item);
+            const fulfillment = fulfillmentLines(item);
+            const items = summarizeItems(item);
+            const sub = restaurantSub(item.user_id);
+            const isNew = item.newUntil && item.newUntil > Date.now();
+
+            return `
+                <tr class="${isNew ? 'row-new' : ''}" data-id="${esc(item.id)}" data-type="${item.entryType}">
+                    <td class="cell-time">
+                        <span class="strong">${esc(formatDate(item.created_at))}</span>
+                        <span class="muted-line">${esc(formatTime(item.created_at))}</span>
+                    </td>
+                    <td>
+                        <span class="strong">${esc(restaurantLabel(item.user_id))}</span>
+                        ${sub ? `<span class="muted-line">${esc(sub)}</span>` : ''}
+                    </td>
+                    <td><span class="type-badge ${item.entryType}">${isOrder ? 'Order' : 'Reservation'}</span></td>
+                    <td>
+                        <span class="strong">${esc(item.customer_name || '—')}</span>
+                        ${item.customer_phone ? `<span class="muted-line">${esc(item.customer_phone)}</span>` : ''}
+                        ${item.customer_email ? `<span class="muted-line">${esc(item.customer_email)}</span>` : ''}
+                    </td>
+                    <td><div class="cell-lines">${fulfillment.map((line) => `<span>${esc(line)}</span>`).join('') || '<span>—</span>'}</div></td>
+                    <td><div class="cell-lines">${items.map((line) => `<span>${esc(line)}</span>`).join('') || '<span>—</span>'}</div></td>
+                    <td>
+                        <span class="strong">${esc(payment.method)}</span>
+                        <span class="muted-line">${esc(payment.status)}</span>
+                    </td>
+                    <td><span class="status-badge ${statusClass(status)}">${esc(statusLabel(status))}</span></td>
+                    <td class="cell-total">${esc(money(item.total))}</td>
+                    <td class="cell-actions"><button class="btn-link" type="button">View</button></td>
+                </tr>
+            `;
+        }
+
+        function renderTable() {
+            const tbody = $('history-tbody');
+            const rows = filteredItems();
+
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="10"><div class="empty-state">No orders or reservations match these filters.</div></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = rows.map(rowHtml).join('');
+        }
+
+        function renderFeed() {
+            const feed = $('feed');
+            const caption = $('feed-caption');
+            const events = state.events.filter((event) => !state.filters.restaurant || event.item.user_id === state.filters.restaurant);
+
+            if (!events.length) {
+                caption.textContent = 'Waiting for events…';
+                feed.innerHTML = '<div class="empty-state">No new events yet. New orders, reservations and cancellations will appear here instantly.</div>';
+                return;
+            }
+
+            caption.textContent = `${events.length} recent event${events.length === 1 ? '' : 's'}`;
+            feed.innerHTML = events.map((event) => {
+                const kind = FEED_KINDS[event.kind] || { label: event.kind, cls: 'new' };
+                const item = event.item;
+                const amount = item.total ? ` · ${money(item.total)}` : '';
+                return `
+                    <button class="feed-item" type="button" data-id="${esc(item.id)}" data-type="${item.entryType}">
+                        <span class="feed-time">${esc(formatTime(event.at))}</span>
+                        <span class="feed-badge ${kind.cls}">${esc(kind.label)}</span>
+                        <span class="feed-main"><strong>${esc(restaurantLabel(item.user_id))}</strong> · ${esc(item.customer_name || 'Customer')}${esc(amount)}</span>
+                        <span class="feed-arrow">›</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function pushEvent(item, kind, at) {
+            state.events.unshift({
+                key: `${kind}:${item.entryType}:${item.id}:${Date.now()}`,
+                kind,
+                item,
+                at: at || new Date().toISOString()
+            });
+            if (state.events.length > FEED_LIMIT) state.events.length = FEED_LIMIT;
+            renderFeed();
+        }
+
+        function setLiveStatus(which, status) {
+            state.liveStatus[which] = status;
+            const values = Object.values(state.liveStatus);
+            const live = values.every((value) => value === 'SUBSCRIBED');
+            const failed = values.some((value) => ['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(value));
+            const pill = $('live-pill');
+            pill.classList.toggle('live', live);
+            pill.classList.toggle('offline', failed && !live);
+            $('live-text').textContent = live ? 'Live' : (failed ? 'Reconnecting…' : 'Connecting…');
+        }
+
+        function subscribeRealtime() {
+            const ordersChannel = sb.channel('restaurant-control-orders')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'menutech_orders' }, (payload) => handleRealtime('order', payload))
+                .subscribe((status) => setLiveStatus('orders', status));
+
+            const reservationsChannel = sb.channel('restaurant-control-reservations')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'menutech_reservations' }, (payload) => handleRealtime('reservation', payload))
+                .subscribe((status) => setLiveStatus('reservations', status));
+
+            state.channels.push(ordersChannel, reservationsChannel);
+        }
+
+        function handleRealtime(type, payload) {
+            if (payload.eventType === 'INSERT' && payload.new) {
+                const item = type === 'order' ? mapOrder(payload.new) : mapReservation(payload.new);
+                if (state.filters.restaurant && item.user_id !== state.filters.restaurant) return;
+
+                pushEvent(item, type === 'order' ? 'order_new' : 'reservation_new', item.created_at);
+                if (isCancelled(item)) state.announced.add(itemKey(item));
+
+                if (!isInRange(item.created_at)) return;
+                if (state.items.some((existing) => itemKey(existing) === itemKey(item))) return;
+
+                item.newUntil = Date.now() + 20000;
+                state.items.unshift(item);
+                state.items.sort(byCreatedDesc);
+                renderAll();
+                scheduleNewExpiry();
+                showToast(`${type === 'order' ? 'New order' : 'New reservation'} — ${restaurantLabel(item.user_id)}`, 'success');
+                return;
+            }
+
+            if (payload.eventType === 'UPDATE' && payload.new) {
+                const item = type === 'order' ? mapOrder(payload.new) : mapReservation(payload.new);
+                const key = itemKey(item);
+                const index = state.items.findIndex((existing) => itemKey(existing) === key);
+                const relevant = index !== -1 || isInRange(item.created_at);
+
+                if (isCancelled(item) && relevant && !state.announced.has(key)) {
+                    state.announced.add(key);
+                    if (!state.filters.restaurant || item.user_id === state.filters.restaurant) {
+                        pushEvent(item, type === 'order' ? 'order_cancelled' : 'reservation_cancelled', new Date().toISOString());
+                        showToast(`${type === 'order' ? 'Order' : 'Reservation'} cancelled — ${restaurantLabel(item.user_id)}`, 'warning');
+                    }
+                }
+
+                let feedChanged = false;
+                state.events.forEach((event) => {
+                    if (event.item.id === item.id && event.item.entryType === item.entryType) {
+                        event.item = item;
+                        feedChanged = true;
+                    }
+                });
+                if (feedChanged) renderFeed();
+
+                if (state.detail && state.detail.id === item.id && state.detail.entryType === item.entryType) {
+                    state.detail = item;
+                    $('detail-content').innerHTML = detailHtml(item);
+                }
+
+                if (index !== -1) {
+                    state.items[index] = { ...item, newUntil: state.items[index].newUntil };
+                    renderAll();
+                }
+                return;
+            }
+
+            if (payload.eventType === 'DELETE' && payload.old) {
+                const key = `${type}:${payload.old.id}`;
+                const before = state.items.length;
+                state.items = state.items.filter((existing) => itemKey(existing) !== key);
+                if (state.items.length !== before) renderAll();
+            }
+        }
+
+        function scheduleNewExpiry() {
+            if (state.newTimer) clearTimeout(state.newTimer);
+            state.newTimer = setTimeout(() => {
+                state.newTimer = null;
+                renderTable();
+            }, 21000);
+        }
+
+        function syncPeriodInputs() {
+            if (state.filters.period === 'custom') {
+                $('filter-from').value = state.filters.from || '';
+                $('filter-to').value = state.filters.to || '';
+                return;
+            }
+            const { from, to } = resolveRange();
+            $('filter-from').value = from ? dayKey(from) : '';
+            $('filter-to').value = to ? dayKey(to) : '';
+        }
+
+        function onPeriodChange(value) {
+            state.filters.period = value;
+            if (value === 'custom') {
+                if (!state.filters.from) state.filters.from = dayKey(new Date());
+                if (!state.filters.to) state.filters.to = dayKey(new Date());
+            }
+            syncPeriodInputs();
+            loadData();
+        }
+
+        function onDateInputChange() {
+            state.filters.from = $('filter-from').value;
+            state.filters.to = $('filter-to').value;
+            state.filters.period = 'custom';
+            $('filter-period').value = 'custom';
+            syncPeriodInputs();
+            loadData();
+        }
+
+        function clearFilters() {
+            state.filters = { restaurant: '', type: 'all', status: 'all', period: 'today', from: '', to: '', search: '' };
+            $('filter-restaurant').value = '';
+            $('filter-type').value = 'all';
+            $('filter-status').value = 'all';
+            $('filter-period').value = 'today';
+            $('filter-search').value = '';
+            syncPeriodInputs();
+            loadData();
+        }
+
+        async function refreshNow() {
+            const button = $('btn-refresh');
+            button.disabled = true;
+            button.textContent = 'Refreshing...';
+            try {
+                const ok = await loadData();
+                showToast(ok ? 'Updated.' : 'Updated with errors; check the banner.', ok ? 'success' : 'warning');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Refresh';
+            }
+        }
+
+        function initControls() {
+            $('btn-refresh').onclick = () => refreshNow();
+            $('btn-export').onclick = () => exportCsv();
+            $('btn-print').onclick = () => printReport();
+
+            $('filter-restaurant').onchange = (event) => {
+                state.filters.restaurant = event.target.value;
+                renderFeed();
+                loadData();
+            };
+            $('filter-type').onchange = (event) => {
+                state.filters.type = event.target.value;
+                renderAll();
+            };
+            $('filter-status').onchange = (event) => {
+                state.filters.status = event.target.value;
+                renderAll();
+            };
+            $('filter-period').onchange = (event) => onPeriodChange(event.target.value);
+            $('filter-from').onchange = () => onDateInputChange();
+            $('filter-to').onchange = () => onDateInputChange();
+            $('filter-search').oninput = (event) => {
+                state.filters.search = event.target.value;
+                renderAll();
+            };
+            $('btn-clear-filters').onclick = () => clearFilters();
+
+            $('detail-close').onclick = () => closeDetail();
+            $('detail-modal').addEventListener('click', (event) => {
+                if (event.target.id === 'detail-modal') closeDetail();
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') closeDetail();
+            });
+            $('btn-print-entry').onclick = () => {
+                if (state.detail) printEntry(state.detail);
+            };
+
+            $('history-tbody').addEventListener('click', (event) => {
+                const row = event.target.closest('tr[data-id]');
+                if (!row) return;
+                openDetail(row.dataset.id, row.dataset.type);
+            });
+            $('feed').addEventListener('click', (event) => {
+                const button = event.target.closest('.feed-item');
+                if (!button) return;
+                openDetail(button.dataset.id, button.dataset.type);
+            });
+        }
+
+        function openDetail(id, type) {
+            let item = state.items.find((entry) => entry.id === id && entry.entryType === type);
+            if (!item) {
+                const event = state.events.find((entry) => entry.item.id === id && entry.item.entryType === type);
+                if (event) item = event.item;
+            }
+            if (!item) return;
+            state.detail = item;
+            $('detail-content').innerHTML = detailHtml(item);
+            $('detail-modal').classList.add('open');
+        }
+
+        function closeDetail() {
+            state.detail = null;
+            $('detail-modal').classList.remove('open');
+        }
+
+        function detailHtml(item) {
+            const isOrder = item.entryType === 'order';
+            const payment = paymentInfo(item);
+            const list = (isOrder ? item.items : item.preorder_items) || [];
+            const deliveryFee = num(item.delivery_fee);
+            const discount = num(item.discount_amount);
+            const subtotal = item.subtotal !== undefined && item.subtotal !== null && item.subtotal !== ''
+                ? num(item.subtotal)
+                : (isOrder ? Math.max(0, num(item.total) - deliveryFee + discount) : 0);
+            const promo = item.applied_promo || null;
+            const itemCount = list.reduce((sum, entry) => sum + (parseInt(entry?.quantity, 10) || 1), 0);
+            const paymentTone = item.payment_status === 'paid'
+                ? 'good'
+                : (String(item.payment_method || '').toLowerCase() === 'online' ? 'bad' : '');
+            const fulfillmentLabel = isOrder
+                ? (item.order_type === 'delivery' ? 'Delivery' : 'Pickup')
+                : `Table · ${item.party_size || 2} guests`;
+
+            const info = [
+                ['Restaurant', restaurantLabel(item.user_id) + (restaurantSub(item.user_id) ? ` · ${restaurantSub(item.user_id)}` : '')],
+                ['Received', formatDateTime(item.created_at)],
+                [isOrder ? 'Ordered by' : 'Booked by', item.customer_name || '—'],
+                ['Phone', item.customer_phone || '—'],
+                ['Email', item.customer_email || '—'],
+                ['Payment', `${payment.method} · ${payment.status}`]
+            ];
+
+            if (isOrder) {
+                info.push(['Order type', item.order_type === 'delivery' ? 'Delivery' : 'Pickup']);
+                info.push(['Expected', item.delivery_time_mode === 'later' ? `${item.delivery_date || ''} ${item.delivery_time || ''}`.trim() : 'As soon as possible']);
+                if (item.address) info.push(['Address', item.address]);
+                if (item.reference) info.push(['Reference', item.reference]);
+                if (item.delivery_zone_name) info.push(['Delivery zone', item.delivery_zone_name]);
+                if (item.customer_notes) info.push(['Customer notes', item.customer_notes]);
+            } else {
+                info.push(['Reservation', `${item.reservation_date || '—'} · ${item.reservation_time || '—'}`]);
+                info.push(['Guests', String(item.party_size || 2)]);
+                if (item.comments) info.push(['Comments', item.comments]);
+                if (item.rejection_reason) info.push(['Rejection reason', item.rejection_reason]);
+            }
+
+            const itemsHtml = list.length ? list.map((entry) => {
+                const qty = parseInt(entry?.quantity, 10) || 1;
+                const unit = num(entry?.price);
+                const price = num(entry?.total) || unit * qty;
+                const meta = [
+                    entry?.size ? `Size: ${entry.size}` : '',
+                    Array.isArray(entry?.toppings) && entry.toppings.length ? `Toppings: ${entry.toppings.join(', ')}` : '',
+                    entry?.instructions ? `Note: "${entry.instructions}"` : ''
+                ].filter(Boolean);
+                return `
+                    <div class="detail-item">
+                        <div>
+                            <div class="detail-item-name">${qty > 1 ? `${qty}× ` : ''}${esc(entry?.name || 'Item')}</div>
+                            ${meta.length ? `<div class="detail-item-meta">${esc(meta.join(' · '))}</div>` : ''}
+                        </div>
+                        <div class="detail-item-price">
+                            ${esc(money(price))}
+                            ${qty > 1 && unit ? `<span class="detail-unit">${esc(money(unit))} each</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('') : '<div class="empty-state" style="padding:14px;">No items.</div>';
+
+            return `
+                <div class="detail-head">
+                    <div>
+                        <span class="type-badge ${item.entryType}">${isOrder ? 'Order' : 'Reservation'}</span>
+                        <h2>${esc(item.customer_name || 'Customer')}</h2>
+                        <p class="muted">#${esc(String(item.id || '').substring(0, 8))} · ${esc(formatDateTime(item.created_at))}</p>
+                    </div>
+                    <div class="detail-badges">
+                        <span class="status-badge ${statusClass(item.status)}">${esc(statusLabel(item.status))}</span>
+                    </div>
+                </div>
+                <div class="detail-highlight">
+                    <div class="detail-chip">
+                        <span class="detail-chip-label">${isOrder ? 'Items ordered' : 'Pre-order items'}</span>
+                        <span class="detail-chip-value">${itemCount}</span>
+                    </div>
+                    <div class="detail-chip accent">
+                        <span class="detail-chip-label">${isOrder ? 'Order total' : 'Pre-order total'}</span>
+                        <span class="detail-chip-value">${esc(money(item.total))}</span>
+                    </div>
+                    <div class="detail-chip ${paymentTone}">
+                        <span class="detail-chip-label">Payment</span>
+                        <span class="detail-chip-value">${esc(payment.method)} · ${esc(payment.status)}</span>
+                    </div>
+                    <div class="detail-chip">
+                        <span class="detail-chip-label">${isOrder ? 'Fulfillment' : 'Booking'}</span>
+                        <span class="detail-chip-value">${esc(fulfillmentLabel)}</span>
+                    </div>
+                </div>
+                <div class="detail-grid">
+                    ${info.map(([label, value]) => `<div class="detail-cell"><span class="detail-label">${esc(label)}</span><span class="detail-value">${esc(value)}</span></div>`).join('')}
+                </div>
+                <div class="detail-section">
+                    <h3>${isOrder ? 'Items' : 'Pre-ordered items'} (${itemCount})</h3>
+                    ${itemsHtml}
+                </div>
+                <div class="detail-totals">
+                    ${isOrder ? `
+                        <div class="total-row"><span>Subtotal</span><span>${esc(money(subtotal))}</span></div>
+                        ${deliveryFee > 0 ? `<div class="total-row"><span>Delivery fee${item.delivery_zone_name ? ` (${esc(item.delivery_zone_name)})` : ''}</span><span>${esc(money(deliveryFee))}</span></div>` : ''}
+                        ${discount > 0 ? `<div class="total-row discount"><span>Promo discount${promo && (promo.headline || promo.name) ? ` (${esc(promo.headline || promo.name)})` : ''}</span><span>-${esc(money(discount))}</span></div>` : ''}
+                    ` : ''}
+                    <div class="total-row grand"><span>${isOrder ? 'Total' : 'Pre-order total'}</span><span>${esc(money(item.total))}</span></div>
+                </div>
+            `;
+        }
+
+        function buildEntryHtml(item) {
+            const isOrder = item.entryType === 'order';
+            const payment = paymentInfo(item);
+            const list = (isOrder ? item.items : item.preorder_items) || [];
+            const deliveryFee = num(item.delivery_fee);
+            const discount = num(item.discount_amount);
+            const subtotal = item.subtotal !== undefined && item.subtotal !== null && item.subtotal !== ''
+                ? num(item.subtotal)
+                : (isOrder ? Math.max(0, num(item.total) - deliveryFee + discount) : 0);
+
+            const itemCount = list.reduce((sum, entry) => sum + (parseInt(entry?.quantity, 10) || 1), 0);
+            const rows = list.map((entry) => {
+                const qty = parseInt(entry?.quantity, 10) || 1;
+                const price = num(entry?.total) || num(entry?.price) * qty;
+                const meta = [
+                    entry?.size ? `Size: ${entry.size}` : '',
+                    Array.isArray(entry?.toppings) && entry.toppings.length ? `Toppings: ${entry.toppings.join(', ')}` : '',
+                    entry?.instructions ? `Note: ${entry.instructions}` : ''
+                ].filter(Boolean).join(' · ');
+                return `<tr><td>${qty}× ${esc(entry?.name || 'Item')}${meta ? `<br><span class="sub">${esc(meta)}</span>` : ''}</td><td class="num">${esc(money(price))}</td></tr>`;
+            }).join('');
+
+            const details = [
+                ['Restaurant', restaurantLabel(item.user_id)],
+                ['Received', formatDateTime(item.created_at)],
+                [isOrder ? 'Ordered by' : 'Booked by', item.customer_name || '—'],
+                ['Phone', item.customer_phone || '—'],
+                ['Email', item.customer_email || '—'],
+                ['Payment', `${payment.method} · ${payment.status}`],
+                ['Items', String(itemCount)]
+            ];
+
+            if (isOrder) {
+                details.push(['Order type', item.order_type === 'delivery' ? 'Delivery' : 'Pickup']);
+                details.push(['Expected', item.delivery_time_mode === 'later' ? `${item.delivery_date || ''} ${item.delivery_time || ''}`.trim() : 'ASAP']);
+                details.push(['Address', item.address || '—']);
+                details.push(['Reference', item.reference || '—']);
+                details.push(['Notes', item.customer_notes || '—']);
+            } else {
+                details.push(['Reservation', `${item.reservation_date || '—'} · ${item.reservation_time || '—'}`]);
+                details.push(['Guests', String(item.party_size || 2)]);
+                details.push(['Comments', item.comments || '—']);
+                if (item.rejection_reason) details.push(['Rejection reason', item.rejection_reason]);
+            }
+
+            return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${isOrder ? 'Order' : 'Reservation'}</title><style>${PRINT_CSS}</style></head><body>
+                <div class="receipt">
+                    <div class="receipt-head">
+                        <div class="brand">Menutech</div>
+                        <h1>${isOrder ? 'Order' : 'Reservation'} #${esc(String(item.id || '').substring(0, 8))}</h1>
+                        <span class="badge">${esc(statusLabel(item.status))}</span>
+                    </div>
+                    <div class="receipt-grid">
+                        ${details.map(([label, value]) => `<div><span class="label">${esc(label)}</span>${esc(value)}</div>`).join('')}
+                    </div>
+                    <table>
+                        <thead><tr><th>${isOrder ? 'Items' : 'Pre-ordered items'}</th><th class="num">Amount</th></tr></thead>
+                        <tbody>${rows || '<tr><td colspan="2" class="empty">No items.</td></tr>'}</tbody>
+                    </table>
+                    ${isOrder ? `
+                        <div class="receipt-total" style="border-top:1px solid #e5e7eb;font-weight:400;font-size:11px;margin-top:8px;padding-top:6px;"><span>Subtotal</span><span>${esc(money(subtotal))}</span></div>
+                        ${deliveryFee > 0 ? `<div class="receipt-total" style="border:0;font-weight:400;font-size:11px;margin:0;padding:0;"><span>Delivery fee</span><span>${esc(money(deliveryFee))}</span></div>` : ''}
+                        ${discount > 0 ? `<div class="receipt-total" style="border:0;font-weight:400;font-size:11px;margin:0;padding:0;"><span>Discount</span><span>-${esc(money(discount))}</span></div>` : ''}
+                    ` : ''}
+                    <div class="receipt-total"><span>${isOrder ? 'Total' : 'Pre-order total'}</span><span>${esc(money(item.total))}</span></div>
+                    <footer>Generated by Menutech · ${esc(formatDateTime(new Date().toISOString()))}</footer>
+                </div>
+            </body></html>`;
+        }
+
+        function buildReportHtml(rows) {
+            const restaurant = state.filters.restaurant ? restaurantLabel(state.filters.restaurant) : 'All restaurants';
+            const orders = rows.filter((item) => item.entryType === 'order');
+            const reservations = rows.filter((item) => item.entryType === 'reservation');
+            const cancellations = rows.filter(isCancelled);
+            const revenue = rows.filter((item) => !isCancelled(item)).reduce((sum, item) => sum + (item.total || 0), 0);
+
+            const bodyRows = rows.map((item) => {
+                const isOrder = item.entryType === 'order';
+                const payment = paymentInfo(item);
+                const contact = [item.customer_phone, item.customer_email].filter(Boolean).map(esc).join(' · ');
+                return `<tr>
+                    <td>${esc(formatDateTime(item.created_at))}</td>
+                    <td>${isOrder ? 'Order' : 'Reservation'}</td>
+                    <td>${esc(restaurantLabel(item.user_id))}</td>
+                    <td>${esc(item.customer_name || '—')}${contact ? `<br><span class="sub">${contact}</span>` : ''}</td>
+                    <td>${fulfillmentLines(item).map(esc).join('<br>')}</td>
+                    <td>${summarizeItems(item).map(esc).join('<br>')}</td>
+                    <td>${esc(payment.method)} · ${esc(payment.status)}</td>
+                    <td>${esc(statusLabel(item.status))}</td>
+                    <td class="num">${esc(money(item.total))}</td>
+                </tr>`;
+            }).join('');
+
+            return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orders report</title><style>${PRINT_CSS}</style></head><body>
+                <div class="brand">Menutech</div>
+                <h1>Orders &amp; Reservations Report</h1>
+                <div class="meta">
+                    <span><strong>Restaurant:</strong> ${esc(restaurant)}</span>
+                    <span><strong>Period:</strong> ${esc(periodLabel())}</span>
+                    <span><strong>Generated:</strong> ${esc(formatDateTime(new Date().toISOString()))}</span>
+                </div>
+                <div class="summary">
+                    <div class="box"><span>Orders</span><strong>${orders.length}</strong></div>
+                    <div class="box"><span>Reservations</span><strong>${reservations.length}</strong></div>
+                    <div class="box"><span>Cancellations</span><strong>${cancellations.length}</strong></div>
+                    <div class="box"><span>Value (excl. cancellations)</span><strong>${esc(money(revenue))}</strong></div>
+                </div>
+                <table>
+                    <thead><tr><th>Received</th><th>Type</th><th>Restaurant</th><th>Customer</th><th>Details</th><th>Items</th><th>Payment</th><th>Status</th><th class="num">Total</th></tr></thead>
+                    <tbody>${bodyRows || '<tr><td colspan="9" class="empty">No entries.</td></tr>'}</tbody>
+                </table>
+                <footer>Generated by Menutech · ${esc(restaurant)} · ${esc(periodLabel())}</footer>
+            </body></html>`;
+        }
+
+        function openPrintWindow(html) {
+            const win = window.open('', '_blank', 'width=1100,height=800');
+            if (!win) {
+                showToast('Allow pop-ups for this site to print or save as PDF.', 'error');
+                return;
+            }
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+            win.focus();
+            setTimeout(() => {
+                try { win.print(); } catch (error) { console.warn('Print failed:', error); }
+            }, 400);
+        }
+
+        function printReport() {
+            const rows = filteredItems();
+            if (!rows.length) {
+                showToast('Nothing to print for these filters.', 'warning');
+                return;
+            }
+            openPrintWindow(buildReportHtml(rows));
+        }
+
+        function printEntry(item) {
+            openPrintWindow(buildEntryHtml(item));
+        }
+
+        function summarizeAllItems(item) {
+            const list = (item.entryType === 'order' ? item.items : item.preorder_items) || [];
+            return list.map((entry) => {
+                const qty = parseInt(entry?.quantity, 10) || 1;
+                const size = entry?.size ? ` (${entry.size})` : '';
+                const toppings = Array.isArray(entry?.toppings) && entry.toppings.length ? ` [${entry.toppings.join(', ')}]` : '';
+                const note = entry?.instructions ? ` {${entry.instructions}}` : '';
+                return `${qty}× ${entry?.name || 'Item'}${size}${toppings}${note}`;
+            }).join(' | ');
+        }
+
+        function csvCell(value) {
+            const text = String(value ?? '');
+            return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+
+        function exportCsv() {
+            const rows = filteredItems();
+            if (!rows.length) {
+                showToast('Nothing to export for these filters.', 'warning');
+                return;
+            }
+
+            const header = ['Received', 'Restaurant', 'Type', 'Status', 'Customer', 'Phone', 'Email', 'Details', 'Items', 'Payment method', 'Payment status', 'Subtotal', 'Delivery fee', 'Discount', 'Total', 'ID'];
+            const lines = [header.map(csvCell).join(',')];
+
+            rows.forEach((item) => {
+                const isOrder = item.entryType === 'order';
+                const payment = paymentInfo(item);
+                const deliveryFee = num(item.delivery_fee);
+                const discount = num(item.discount_amount);
+                const subtotal = item.subtotal !== undefined && item.subtotal !== null && item.subtotal !== ''
+                    ? num(item.subtotal)
+                    : (isOrder ? Math.max(0, num(item.total) - deliveryFee + discount) : 0);
+
+                lines.push([
+                    formatDateTime(item.created_at),
+                    restaurantLabel(item.user_id),
+                    isOrder ? 'Order' : 'Reservation',
+                    statusLabel(item.status),
+                    item.customer_name || '',
+                    item.customer_phone || '',
+                    item.customer_email || '',
+                    fulfillmentLines(item).join(' | '),
+                    summarizeAllItems(item),
+                    payment.method,
+                    payment.status,
+                    subtotal.toFixed(2),
+                    deliveryFee.toFixed(2),
+                    discount.toFixed(2),
+                    num(item.total).toFixed(2),
+                    item.id
+                ].map(csvCell).join(','));
+            });
+
+            const slug = (state.filters.restaurant ? restaurantLabel(state.filters.restaurant) : 'all-restaurants')
+                .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'restaurants';
+            const { from, to } = resolveRange();
+            const range = `${from ? dayKey(from) : 'all'}_${to ? dayKey(to) : 'all'}`;
+
+            downloadBlob(
+                new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }),
+                `menutech-${slug}-${range}.csv`
+            );
+            showToast(`Exported ${rows.length} entr${rows.length === 1 ? 'y' : 'ies'}.`, 'success');
+        }
+
+        function showApp(profile) {
+            if (window.revealPage) window.revealPage();
+            $('main-app').classList.remove('hidden');
+            $('top-nav').classList.remove('hidden');
+            $('user-name').textContent = profile.username || state.me.email?.split('@')[0] || 'Admin';
+            $('user-role-label').textContent = state.role;
+
+            const pill = $('user-display-pill');
+            if (state.role === 'SUPERADMIN') pill.classList.add('superadmin-glow');
+            else pill.classList.add('admin-glow');
+        }
+
+        function startAutoRefresh() {
+            setInterval(() => {
+                if (document.visibilityState === 'visible' && !state.loading && Date.now() - state.lastLoad > 50000) loadData();
+            }, 60000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && !state.loading && Date.now() - state.lastLoad > 50000) loadData();
+            });
+        }
+
+        async function init() {
+            initTheme();
+            initControls();
+            renderFeed();
+
+            const { data: { session } } = await sb.auth.getSession();
+            if (!session) { location.href = 'index.html'; return; }
+            state.me = session.user;
+
+            const { data: profile, error: profileError } = await sb
+                .from('profiles')
+                .select('*')
+                .eq('id', state.me.id)
+                .single();
+
+            if (profileError || !profile) { location.href = 'index.html'; return; }
+
+            const signedInAt = new Date(session.user?.last_sign_in_at || session.user?.created_at || Date.now()).getTime();
+            const revokedAt = profile.session_revoked_at ? new Date(profile.session_revoked_at).getTime() : 0;
+            if (Number.isFinite(revokedAt) && revokedAt > signedInAt) {
+                try {
+                    sessionStorage.setItem('mt_force_logout_notice', '1');
+                    sessionStorage.removeItem('mt_activity_context');
+                    sessionStorage.removeItem('mt_activity_session');
+                } catch { /* ignore */ }
+                try { await sb.auth.signOut(); } catch {
+                    try { await sb.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+                }
+                location.replace('index.html?session_closed=1');
+                return;
+            }
+
+            state.role = roleLabel(profile.role);
+            if (!['ADMIN', 'SUPERADMIN'].includes(state.role)) { location.href = 'index.html'; return; }
+
+            showApp(profile);
+            syncPeriodInputs();
+            await loadProfiles();
+            await loadData();
+            subscribeRealtime();
+            startAutoRefresh();
+        }
+
+        init().catch((error) => {
+            console.error('Restaurant control failed to start:', error);
+            showToast('Could not start the restaurant control: ' + (error?.message || error), 'error');
+            if (window.revealPage) window.revealPage();
+            $('main-app').classList.remove('hidden');
+            $('top-nav').classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
