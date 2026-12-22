@@ -86,7 +86,10 @@
             "Add": "Agregar",
             "Create": "Crear",
             "Update": "Actualizar",
-            "Back": "Volver"
+            "Back": "Volver",
+            "Privacy Policy": "Política de Privacidad",
+            "Terms of Service": "Términos del Servicio",
+            "Delete your account": "Eliminar tu cuenta"
         }
     };
 
