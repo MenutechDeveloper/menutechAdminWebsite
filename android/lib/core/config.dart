@@ -9,5 +9,5 @@ class AppConfig {
   static const String privacyPolicyUrl = "https://menutech.io/privacy.html";
   static const String termsOfServiceUrl = "https://menutech.io/terms.html";
   static const String accountDeletionUrl = "https://menutech.io/account-deletion.html";
-  static const String supportEmail = "admin@menutech.io";
+  static const String supportEmail = "development@menutech.info";
 }

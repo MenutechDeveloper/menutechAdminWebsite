@@ -131,15 +131,41 @@ class _LegalScreenState extends State<LegalScreen>
 
   Future<void> _contactSupport() async {
     final isEs = _lang == 'es';
-    final subject = Uri.encodeComponent(isEs
-        ? 'Solicitud de privacidad - App Menutech'
-        : 'Privacy request - Menutech app');
-    final body = Uri.encodeComponent(isEs
-        ? 'Hola, escribo desde la app de Menutech.\n\nRestaurante:\nCorreo de la cuenta:\nSolicitud:\n'
-        : 'Hello, I am writing from the Menutech app.\n\nRestaurant:\nAccount email:\nRequest:\n');
-    await launchUrl(
-      Uri.parse('mailto:${AppConfig.supportEmail}?subject=$subject&body=$body'),
-    );
+    final isDeletion = _documents[_index] == LegalDocument.accountDeletion;
+
+    final String subject;
+    final String body;
+    if (isDeletion) {
+      subject = Uri.encodeComponent(
+          isEs ? 'Solicitud de eliminación de cuenta' : 'Account deletion request');
+      body = Uri.encodeComponent(isEs
+          ? 'Hola equipo de Menutech:\n\nSolicito la eliminación de mi cuenta de Menutech y de los datos asociados.\n\nCorreo de la cuenta:\nNombre del restaurante:\nEliminar también los datos del restaurante (sí/no):\n\nGracias.'
+          : 'Hello Menutech team,\n\nI request the deletion of my Menutech account and the data associated with it.\n\nAccount email:\nRestaurant name:\nAlso delete the restaurant data (yes/no):\n\nThank you.');
+    } else {
+      subject = Uri.encodeComponent(isEs
+          ? 'Solicitud de privacidad - App Menutech'
+          : 'Privacy request - Menutech app');
+      body = Uri.encodeComponent(isEs
+          ? 'Hola, escribo desde la app de Menutech.\n\nRestaurante:\nCorreo de la cuenta:\nSolicitud:\n'
+          : 'Hello, I am writing from the Menutech app.\n\nRestaurant:\nAccount email:\nRequest:\n');
+    }
+
+    bool opened;
+    try {
+      opened = await launchUrl(
+        Uri.parse('mailto:${AppConfig.supportEmail}?subject=$subject&body=$body'),
+      );
+    } catch (_) {
+      opened = false;
+    }
+
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isEs
+            ? 'No se pudo abrir una app de correo. Escribe a ${AppConfig.supportEmail}.'
+            : 'No email app could be opened. Write to ${AppConfig.supportEmail}.')),
+      );
+    }
   }
 
   @override

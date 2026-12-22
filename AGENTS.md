@@ -427,6 +427,16 @@ drawer; status actions keep the drawer open instead of jumping tabs.
   Spanish translation (`privacy-es.html`, `terms-es.html`, `account-deletion-es.html`) through the
   globe button in the sticky top bar; the Spanish pages carry a "the English version prevails" note.
   Do not add a Spanish summary block to the English pages.
+- The dashboard (`index.html`) ends with a discreet `.app-footer` (small, dim, centred under the
+  module grid) linking Privacy Policy, Terms of Service and Delete your account, so the policies are
+  reachable inside the platform itself. The contact address in all six legal pages is
+  `development@menutech.info`.
+- `account-deletion.html` must stay **functional**, not just informative (Play reviews the flow):
+  the top action card and Option 2 are plain `mailto:` links with the request pre-written (subject +
+  body), so they work without JavaScript — the app WebView has JS disabled. A visible message
+  template covers devices with no mail app. The app's Settings → Delete my account opens a dialog
+  whose "Prepare email" button launches the same `mailto:` through `url_launcher`, and "Read policy"
+  opens the page, so the procedure described on the page is reachable and works.
 - Long documents use a sticky slim top bar, a "Contents" table of contents with in-page anchors, and
   a "Back to top" link. Tables stack into labelled cards under 640 px (`data-label` on each `td`), so
   the pages never scroll horizontally at 320-430 px. `html { scroll-behavior: smooth }` and

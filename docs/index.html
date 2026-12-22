@@ -154,6 +154,11 @@
         @keyframes rotate { to { transform: rotate(360deg); } }
         .hidden { display: none !important; }
 
+        .app-footer { margin-top: 70px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; font-size: 0.75rem; font-weight: 600; color: var(--text-dim); }
+        .app-footer a { color: var(--text-dim); text-decoration: none; transition: color 0.3s; }
+        .app-footer a:hover { color: var(--orange); }
+        .app-footer .sep { opacity: 0.35; }
+
         @media (max-width: 768px) { .bento-grid { grid-template-columns: 1fr; } header h1 { font-size: 2.8rem; } }
 
         #toast-container { position: fixed; top: 24px; right: 24px; z-index: 10000; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
@@ -347,6 +352,14 @@
                 <p>Manage website types and completion status.</p>
             </a>
         </div>
+
+        <footer class="app-footer" aria-label="Legal">
+            <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="account-deletion.html" target="_blank" rel="noopener">Delete your account</a>
+        </footer>
     </div>
 
     <script type="module">
